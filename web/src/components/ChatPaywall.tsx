@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { getSocialProofCount } from '@/lib/social-proof';
 
 interface ChatPaywallProps {
   /** Topic the user just tried to ask — keeps the unfinished thought visible */
@@ -20,7 +21,8 @@ export default function ChatPaywall({ pendingQuestion, turnsSpent = 3 }: ChatPay
   const returnUrl = encodeURIComponent(typeof window !== 'undefined' ? window.location.pathname + window.location.search : '/reading');
   const chatPayUrl = `/pay?plan=chat&returnUrl=${returnUrl}`;
   const proPayUrl = `/pay?plan=pro&returnUrl=${returnUrl}`;
-  const [counter] = useState(() => Math.floor(Math.random() * 30) + 71);
+  const [counter, setCounter] = useState(86);
+  useEffect(() => { setCounter(getSocialProofCount(71, 142)); }, []);
 
   // Lightly fade in
   const [shown, setShown] = useState(false);
@@ -89,13 +91,13 @@ export default function ChatPaywall({ pendingQuestion, turnsSpent = 3 }: ChatPay
             </p>
           </div>
 
-          {/* Trust strip */}
+          {/* Trust strip — refund link makes the promise actionable */}
           <div className="flex items-center justify-center gap-4 text-[10px] text-gray-600 mt-3">
             <span>安全支付</span>
             <span>·</span>
             <span>即時解鎖</span>
             <span>·</span>
-            <span>不滿意可退</span>
+            <Link href="/refund" className="hover:text-gold-500/80 transition-colors underline-offset-2 hover:underline">7 天內可退</Link>
           </div>
         </div>
       </div>

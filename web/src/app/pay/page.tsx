@@ -3,8 +3,15 @@
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useState, useEffect, Suspense } from 'react';
 import { useLocale } from '@/components/LocaleProvider';
-import { grantSingleReading, activatePro, grantChatPack } from '@/lib/subscription';
+import { grantSingleReading, activatePro, grantChatPack, wasEverPro } from '@/lib/subscription';
+import { getSocialProofCount } from '@/lib/social-proof';
 import Image from 'next/image';
+
+// Returning-user 20% discount on pro/master only (not trial/chat/deep).
+const RETURNING_DISCOUNT_PRICE: Partial<Record<string, string>> = {
+  pro: '47',
+  master: '99',
+};
 
 // Plan configs — four-tier Ariely decoy pricing + chat-pack SKU
 const PLANS = {
@@ -28,11 +35,19 @@ function PayContent() {
 
   const plan = (searchParams.get('plan') as PlanType) || 'trial';
   const returnUrl = searchParams.get('returnUrl') || '/';
+  const couponParam = searchParams.get('coupon');
   const config = PLANS[plan] || PLANS.trial;
 
-  // Simulated "others viewing" for social proof
+  // Returning-user discount only applies if (a) coupon present, (b) plan is pro/master,
+  // (c) the user was actually a previous pro/master. Prevents coupon-URL abuse.
+  const [isReturning, setIsReturning] = useState(false);
+  useEffect(() => { setIsReturning(wasEverPro()); }, []);
+  const discountActive = couponParam === 'returning' && isReturning && !!RETURNING_DISCOUNT_PRICE[plan];
+  const displayPrice = discountActive ? RETURNING_DISCOUNT_PRICE[plan]! : config.price;
+
+  // Refresh-stable social-proof counter (grows during the day)
   useEffect(() => {
-    setViewerCount(Math.floor(Math.random() * 30) + 48);
+    setViewerCount(getSocialProofCount(48, 124));
   }, []);
 
   const handleUnlock = () => {
@@ -195,10 +210,18 @@ function PayContent() {
                   {plan === 'trial' && (
                     <span className="ml-2 text-xs px-2 py-0.5 rounded-full bg-gold-500/10 text-gold-500 border border-gold-500/20">結緣價</span>
                   )}
+                  {discountActive && (
+                    <span className="ml-2 text-xs px-2 py-0.5 rounded-full bg-gold-500/15 text-gold-500 border border-gold-500/30">回歸命主 8 折</span>
+                  )}
                 </div>
-                <span className="text-3xl font-bold text-gold-500 font-display">
-                  &yen;{config.price}
-                </span>
+                <div className="flex items-baseline gap-2">
+                  {discountActive && (
+                    <span className="text-sm text-gray-600 line-through font-display">&yen;{config.price}</span>
+                  )}
+                  <span className="text-3xl font-bold text-gold-500 font-display">
+                    &yen;{displayPrice}
+                  </span>
+                </div>
               </div>
 
               <button
@@ -262,7 +285,7 @@ function PayContent() {
                     <p className="text-xs text-gray-500">即時生效</p>
                   </div>
                 </div>
-                <span className="text-xl font-bold text-gold-500 font-display">&yen;{config.price}</span>
+                <span className="text-xl font-bold text-gold-500 font-display">&yen;{displayPrice}</span>
               </div>
             </div>
 
@@ -273,7 +296,7 @@ function PayContent() {
               <div className="text-center mb-5">
                 <h2 className="text-lg font-bold text-gray-200 mb-1">完成支付</h2>
                 <p className="text-xs text-gray-500">
-                  支付寶掃碼，輸入 <span className="text-gold-500 font-bold">&yen;{config.price}</span>
+                  支付寶掃碼，輸入 <span className="text-gold-500 font-bold">&yen;{displayPrice}</span>
                 </p>
               </div>
 
@@ -315,7 +338,7 @@ function PayContent() {
                 </svg>
                 <div className="flex items-center gap-1.5">
                   <span className="w-5 h-5 rounded-full bg-gold-500/10 border border-gold-500/25 flex items-center justify-center text-gold-500 text-[10px] font-bold">2</span>
-                  <span>輸入 &yen;{config.price}</span>
+                  <span>輸入 &yen;{displayPrice}</span>
                 </div>
                 <svg className="w-3 h-3 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />

@@ -11,6 +11,9 @@ export interface UserPlan {
   chatTurnsUsedToday?: number;       // free turns spent today
   chatPackTurns?: number;             // turns purchased via ¥19 chat-pack (cumulative)
   chatDayKey?: string;
+  // Loyalty marker — true once a user has ever activated pro/master,
+  // so we can offer a returning-user discount after expiration.
+  hadPro?: boolean;
 }
 
 const STORAGE_KEY = 'daimon_user_plan';
@@ -64,10 +67,12 @@ export function getUserPlan(): UserPlan {
       setUserPlan(parsed);
     }
 
-    // Check if pro/master subscription expired
+    // Check if pro/master subscription expired — preserve loyalty marker so
+    // returning users see a renewal discount instead of full price.
     if (parsed.plan !== 'free' && parsed.expiresAt) {
       if (new Date(parsed.expiresAt) < new Date()) {
         const reset = getDefaultPlan();
+        reset.hadPro = true;
         setUserPlan(reset);
         return reset;
       }
@@ -122,8 +127,13 @@ export function activatePro(sessionId: string, planType: 'pro' | 'master' = 'pro
     sessionId,
     dayKey: getCurrentDayKey(),
     expiresAt: new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString(),
+    hadPro: true,
   };
   setUserPlan(plan);
+}
+
+export function wasEverPro(): boolean {
+  return getUserPlan().hadPro === true;
 }
 
 export function grantSingleReading(): void {

@@ -1,12 +1,16 @@
 'use client';
 
-import { useState, Suspense } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { wasEverPro } from '@/lib/subscription';
 
 function PricingContent() {
   const router = useRouter();
   const [openFaq, setOpenFaq] = useState<number | null>(null);
+  const [returning, setReturning] = useState(false);
+  useEffect(() => { setReturning(wasEverPro()); }, []);
+  const couponSuffix = returning ? '&coupon=returning' : '';
 
   const checkIcon = (
     <svg className="w-5 h-5 text-gold-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
@@ -74,6 +78,12 @@ function PricingContent() {
           <p className="text-lg text-gray-400 max-w-xl mx-auto slide-up slide-up-delay-1">
             命運報告已生成，選擇查閱的深度。
           </p>
+          {returning && (
+            <div className="mt-7 max-w-md mx-auto px-4 py-3 rounded-xl bg-gradient-to-r from-gold-500/10 via-gold-500/15 to-gold-500/10 border border-gold-500/30 slide-up slide-up-delay-2">
+              <p className="text-sm text-gold-500 font-medium">回歸命主專屬 · 8 折續費券已自動抵扣</p>
+              <p className="text-xs text-gray-500 mt-0.5">命主專業 ¥47 · 命主尊享 ¥99</p>
+            </div>
+          )}
         </div>
       </section>
 
@@ -219,10 +229,10 @@ function PricingContent() {
             </ul>
 
             <Link
-              href="/pay?plan=pro"
+              href={`/pay?plan=pro${couponSuffix}`}
               className="block w-full text-center py-3.5 rounded-xl bg-gradient-to-r from-gold-700 via-gold-500 to-gold-700 hover:from-gold-600 hover:via-gold-400 hover:to-gold-600 text-void font-bold text-base glow-gold-soft hover:glow-gold press-effect btn-shimmer transition-all duration-300"
             >
-              開通命主專業
+              {returning ? '回歸命主 ¥47' : '開通命主專業'}
             </Link>
             <p className="text-xs text-gray-600 text-center mt-2.5">到期自動停止，無隱藏費用</p>
           </div>
@@ -231,7 +241,7 @@ function PricingContent() {
         {/* -- High anchor: ¥128 Master 90 天 -- */}
         <div className="max-w-3xl mx-auto mt-8 sm:mt-10">
           <Link
-            href="/pay?plan=master"
+            href={`/pay?plan=master${couponSuffix}`}
             className="relative block rounded-2xl border border-gold-500/25 bg-gradient-to-r from-void-lighter/90 via-void to-void-lighter/90 p-6 sm:p-7 press-effect hover:border-gold-500/45 transition-all overflow-hidden group"
           >
             <div className="absolute inset-0 bg-gradient-to-r from-transparent via-gold-500/[0.03] to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -245,15 +255,24 @@ function PricingContent() {
                     <h3 className="font-display text-lg font-semibold text-gold-500">命主尊享 90 天</h3>
                     <span className="px-2 py-0.5 rounded-full bg-gold-500/10 border border-gold-500/25 text-gold-500 text-[10px] font-bold">最超值</span>
                   </div>
-                  <p className="text-xs text-gray-500 leading-relaxed">全功能 90 天通行 · 平均每月 &yen;42 · 比專業版省 <span className="text-gold-500/80 font-medium">&yen;49</span></p>
+                  <p className="text-xs text-gray-500 leading-relaxed">{returning ? '回歸 8 折 · 全功能 90 天 · 平均每月 ¥33' : '全功能 90 天通行 · 平均每月 ¥42 · 比專業版省 ¥49'}</p>
                 </div>
               </div>
               <div className="flex items-center gap-4 sm:flex-col sm:items-end sm:gap-1">
                 <div>
-                  <span className="text-3xl font-bold text-gradient-gold font-display">&yen;128</span>
-                  <span className="text-xs text-gray-600 ml-1 line-through">&yen;177</span>
+                  {returning ? (
+                    <>
+                      <span className="text-3xl font-bold text-gradient-gold font-display">&yen;99</span>
+                      <span className="text-xs text-gray-600 ml-1 line-through">&yen;128</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="text-3xl font-bold text-gradient-gold font-display">&yen;128</span>
+                      <span className="text-xs text-gray-600 ml-1 line-through">&yen;177</span>
+                    </>
+                  )}
                 </div>
-                <span className="text-xs text-gold-500/80 font-medium">開通尊享 &rarr;</span>
+                <span className="text-xs text-gold-500/80 font-medium">{returning ? '回歸命主 →' : '開通尊享 →'}</span>
               </div>
             </div>
           </Link>
