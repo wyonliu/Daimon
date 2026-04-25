@@ -7,10 +7,15 @@ export interface UserPlan {
   expiresAt?: string; // ISO date
   sessionId?: string;
   dayKey?: string; // "YYYY-MM-DD" for daily reset tracking
+  // Chat turn quota (sunk-cost conversion lever)
+  chatTurnsUsedToday?: number;       // free turns spent today
+  chatPackTurns?: number;             // turns purchased via ¥19 chat-pack (cumulative)
+  chatDayKey?: string;
 }
 
 const STORAGE_KEY = 'daimon_user_plan';
 const MAX_FREE_READINGS_PER_DAY = 2;
+const MAX_FREE_CHAT_TURNS_PER_DAY = 3; // first 3 follow-up chats free, then paywall
 
 function getCurrentDayKey(): string {
   const now = new Date();
@@ -23,6 +28,9 @@ function getDefaultPlan(): UserPlan {
     freeReadingsUsed: 0,
     maxFreeReadings: MAX_FREE_READINGS_PER_DAY,
     dayKey: getCurrentDayKey(),
+    chatTurnsUsedToday: 0,
+    chatPackTurns: 0,
+    chatDayKey: getCurrentDayKey(),
   };
 }
 
@@ -46,6 +54,13 @@ export function getUserPlan(): UserPlan {
       parsed.freeReadingsUsed = 0;
       parsed.dayKey = currentDay;
       parsed.maxFreeReadings = MAX_FREE_READINGS_PER_DAY;
+      setUserPlan(parsed);
+    }
+
+    // Daily reset for free chat turns (independent of reading reset)
+    if (parsed.chatDayKey !== currentDay) {
+      parsed.chatTurnsUsedToday = 0;
+      parsed.chatDayKey = currentDay;
       setUserPlan(parsed);
     }
 
@@ -122,4 +137,57 @@ export function getReadingsRemaining(): number {
   const plan = getUserPlan();
   if (plan.plan === 'pro' || plan.plan === 'master') return Infinity;
   return Math.max(0, plan.maxFreeReadings - plan.freeReadingsUsed);
+}
+
+// ============ Chat turn quota — sunk-cost conversion lever ============
+
+export function canUseChatTurn(): boolean {
+  const plan = getUserPlan();
+  if (plan.plan === 'pro' || plan.plan === 'master') return true;
+  const freeLeft = MAX_FREE_CHAT_TURNS_PER_DAY - (plan.chatTurnsUsedToday || 0);
+  const packLeft = plan.chatPackTurns || 0;
+  return freeLeft > 0 || packLeft > 0;
+}
+
+export function useChatTurn(): void {
+  const plan = getUserPlan();
+  if (plan.plan === 'pro' || plan.plan === 'master') return;
+  const freeLeft = MAX_FREE_CHAT_TURNS_PER_DAY - (plan.chatTurnsUsedToday || 0);
+  if (freeLeft > 0) {
+    plan.chatTurnsUsedToday = (plan.chatTurnsUsedToday || 0) + 1;
+  } else if ((plan.chatPackTurns || 0) > 0) {
+    plan.chatPackTurns = (plan.chatPackTurns || 0) - 1;
+  }
+  plan.chatDayKey = getCurrentDayKey();
+  setUserPlan(plan);
+}
+
+export interface ChatQuota {
+  freeLeftToday: number;
+  packLeft: number;
+  total: number;
+  unlimited: boolean;
+  maxFreePerDay: number;
+}
+
+export function getChatQuota(): ChatQuota {
+  const plan = getUserPlan();
+  if (plan.plan === 'pro' || plan.plan === 'master') {
+    return { freeLeftToday: Infinity, packLeft: Infinity, total: Infinity, unlimited: true, maxFreePerDay: MAX_FREE_CHAT_TURNS_PER_DAY };
+  }
+  const freeLeftToday = Math.max(0, MAX_FREE_CHAT_TURNS_PER_DAY - (plan.chatTurnsUsedToday || 0));
+  const packLeft = plan.chatPackTurns || 0;
+  return {
+    freeLeftToday,
+    packLeft,
+    total: freeLeftToday + packLeft,
+    unlimited: false,
+    maxFreePerDay: MAX_FREE_CHAT_TURNS_PER_DAY,
+  };
+}
+
+export function grantChatPack(turns: number = 30): void {
+  const plan = getUserPlan();
+  plan.chatPackTurns = (plan.chatPackTurns || 0) + turns;
+  setUserPlan(plan);
 }

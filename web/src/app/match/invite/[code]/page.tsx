@@ -202,6 +202,7 @@ export default function InvitePage() {
   const [compatibility, setCompatibility] = useState<CompatibilityResult | null>(null);
   const [aiReading, setAiReading] = useState('');
   const [userIsPro, setUserIsPro] = useState(false);
+  const [selfData, setSelfData] = useState<PersonFormData | null>(null);
 
   useEffect(() => {
     setUserIsPro(isPro() || canUseReading());
@@ -216,6 +217,7 @@ export default function InvitePage() {
   const handleSubmit = useCallback(async (formData: PersonFormData) => {
     if (!invite) return;
     setLoading(true);
+    setSelfData(formData);
 
     try {
       const response = await fetch('/api/match', {
@@ -441,17 +443,35 @@ export default function InvitePage() {
             />
           )}
 
-          {/* CTA: Do your own match */}
+          {/* CTA: pull friend into the high-LTV solo reading funnel using their already-typed birth data */}
           <div className="text-center space-y-3 pb-8">
+            {selfData && (
+              <button
+                onClick={() => {
+                  const params = new URLSearchParams({
+                    y: selfData.year,
+                    m: selfData.month,
+                    d: selfData.day,
+                    n: selfData.name || '你',
+                    g: selfData.gender,
+                  });
+                  if (selfData.hour) params.set('h', selfData.hour);
+                  router.push(`/reading?${params.toString()}`);
+                }}
+                className="w-full py-3.5 rounded-lg font-semibold text-base bg-gradient-to-r from-gold-700 via-gold-500 to-gold-700 text-void hover:from-gold-600 hover:via-gold-400 hover:to-gold-600 transition-all press-effect btn-shimmer"
+              >
+                查看你完整命運報告 →
+              </button>
+            )}
             <button
               onClick={() => router.push('/match')}
-              className="w-full py-3.5 rounded-lg font-semibold text-base bg-gradient-to-r from-gold-700 via-gold-500 to-gold-700 text-void hover:from-gold-600 hover:via-gold-400 hover:to-gold-600 transition-all press-effect btn-shimmer"
+              className="w-full py-2.5 rounded-lg border border-gold-500/30 text-sm text-gold-500 hover:bg-gold-500/5 transition-all press-effect"
             >
               開始你自己的配對
             </button>
             <button
               onClick={() => router.push('/')}
-              className="w-full py-2.5 rounded-lg border border-gray-700 text-sm text-gray-400 hover:border-gold-500/50 hover:text-gold-500 transition-all press-effect"
+              className="w-full py-2 text-xs text-gray-500 hover:text-gold-500/70 transition-all"
             >
               探索更多命理功能
             </button>

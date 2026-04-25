@@ -3,12 +3,13 @@
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useState, useEffect, Suspense } from 'react';
 import { useLocale } from '@/components/LocaleProvider';
-import { grantSingleReading, activatePro } from '@/lib/subscription';
+import { grantSingleReading, activatePro, grantChatPack } from '@/lib/subscription';
 import Image from 'next/image';
 
-// Plan configs — four-tier Ariely decoy pricing
+// Plan configs — four-tier Ariely decoy pricing + chat-pack SKU
 const PLANS = {
   trial: { price: '9.9', label: '結緣解讀', char: '\u7B54', readings: 1 },
+  chat: { price: '19', label: '對話包', char: '\u8a9e', readings: 0, chatTurns: 30 },
   deep: { price: '49', label: '深度解讀', char: '\u547D', readings: 5 },
   pro: { price: '59', label: '命主專業', char: '\u9053', readings: Infinity },
   master: { price: '128', label: '命主尊享', char: '\u5929', readings: Infinity },
@@ -40,6 +41,8 @@ function PayContent() {
       activatePro(`alipay_${Date.now()}`, 'pro'); // 30 days unlimited
     } else if (plan === 'master') {
       activatePro(`alipay_${Date.now()}`, 'master'); // 90 days unlimited
+    } else if (plan === 'chat') {
+      grantChatPack(30); // 30 follow-up chat turns
     } else {
       // trial = 1 reading, deep = 5 readings
       const grants = plan === 'deep' ? 5 : 1;
@@ -60,6 +63,12 @@ function PayContent() {
       { icon: '\u{1F300}', text: '八字四柱 + 西洋占星雙引擎推演' },
       { icon: '\u{2728}', text: '十神格局 · 五行強弱 · 命運走向' },
       { icon: '\u{1F4AC}', text: 'AI 命理師個性化解讀' },
+    ],
+    chat: [
+      { icon: '\u{1F4AC}', text: '30 次深度追問 AI 命理師' },
+      { icon: '\u{1F50D}', text: '針對你的命盤深挖任何議題' },
+      { icon: '\u{2728}', text: '事業 / 感情 / 健康 / 流年 任選' },
+      { icon: '\u{267E}\u{FE0F}', text: '永久有效，用完為止' },
     ],
     deep: [
       { icon: '\u{1F4DC}', text: '5 次完整命運深度解讀' },
@@ -132,13 +141,21 @@ function PayContent() {
                   <div className="absolute inset-0 rounded-full border border-gold-500/20 animate-ping" style={{ animationDuration: '2.5s' }} />
                 </div>
                 <h1 className="text-2xl font-bold text-gray-100 font-display mb-1.5">
-                  {plan === 'master' ? '開啟命主之道' : plan === 'pro' ? '開啟命理之道' : '您的命運報告已生成'}
+                  {plan === 'master'
+                    ? '開啟命主之道'
+                    : plan === 'pro'
+                    ? '開啟命理之道'
+                    : plan === 'chat'
+                    ? '與命理師繼續對話'
+                    : '您的命運報告已生成'}
                 </h1>
                 <p className="text-sm text-gray-500">
                   {plan === 'master'
                     ? '90天尊享通行，與命運深度對話'
                     : plan === 'pro'
                     ? '無限次探索命運的每一個維度'
+                    : plan === 'chat'
+                    ? '深入單一議題，30 次追問足夠挖透一個方向'
                     : '命盤已排定，以下內容已推演完成'}
                 </p>
               </div>
@@ -149,7 +166,7 @@ function PayContent() {
             {/* What you're getting */}
             <div className="px-6 py-5">
               <p className="text-xs text-gold-500/50 uppercase tracking-wider mb-4 font-medium">
-                {plan === 'master' ? '尊享版權益' : plan === 'pro' ? '專業版權益' : '報告包含以下內容'}
+                {plan === 'master' ? '尊享版權益' : plan === 'pro' ? '專業版權益' : plan === 'chat' ? '對話包權益' : '報告包含以下內容'}
               </p>
               <div className="space-y-3.5">
                 {benefits.map((b, i) => (
@@ -194,6 +211,8 @@ function PayContent() {
                   ? '開通命主專業版'
                   : plan === 'master'
                   ? '開通命主尊享版'
+                  : plan === 'chat'
+                  ? '解鎖 30 次對話'
                   : '查閱完整報告'}
               </button>
 
@@ -202,6 +221,8 @@ function PayContent() {
                   ? '30天全功能，到期自動停止'
                   : plan === 'master'
                   ? '90天全功能，到期自動停止'
+                  : plan === 'chat'
+                  ? '一次性費用，永久有效，用完為止'
                   : '一次性費用，即時生效，無需訂閱'}
               </p>
 

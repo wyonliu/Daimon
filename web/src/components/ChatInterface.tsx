@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
+import { canUseChatTurn, useChatTurn, getChatQuota } from '@/lib/subscription';
+import ChatPaywall from './ChatPaywall';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -94,18 +96,81 @@ function renderMarkdown(text: string): string {
   return result.join('');
 }
 
+// djb2 hash → short alphanumeric — used to key chat history per chart
+function chartHashKey(s: string): string {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return `daimon_chat_${Math.abs(h).toString(36)}`;
+}
+
 export default function ChatInterface({ baziText, zodiacText, initialReading, onReadingUpdate, disableChat }: ChatInterfaceProps) {
+  const storageKey = chartHashKey(baziText);
   const [messages, setMessages] = useState<Message[]>([
     { role: 'assistant', content: initialReading },
   ]);
   const [input, setInput] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
+  const [chatBlocked, setChatBlocked] = useState(false);
+  const [pendingQuestion, setPendingQuestion] = useState('');
+  const [quota, setQuota] = useState({ freeLeftToday: 3, packLeft: 0, total: 3, unlimited: false, maxFreePerDay: 3 });
+  const [hydrated, setHydrated] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  // Restore prior chat + pending question for this chart (post-payment continuity)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const saved = localStorage.getItem(storageKey);
+      if (saved) {
+        const parsed = JSON.parse(saved) as { messages?: Message[]; pendingQuestion?: string };
+        if (parsed.messages && parsed.messages.length > 1) {
+          // Keep the latest (possibly streamed) initialReading, then restore user/assistant turns
+          setMessages([{ role: 'assistant', content: initialReading }, ...parsed.messages.slice(1)]);
+        }
+        if (parsed.pendingQuestion) {
+          setInput(parsed.pendingQuestion);
+        }
+      }
+    } catch {
+      // Corrupt storage — ignore
+    }
+    setHydrated(true);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storageKey]);
+
+  // Sync messages[0] with the latest initialReading prop while no user message exists
+  useEffect(() => {
+    setMessages(prev => {
+      if (prev.length <= 1) {
+        return [{ role: 'assistant', content: initialReading }];
+      }
+      // initialReading streamed in late but user already chatted — refresh anchor only
+      if (prev[0].role === 'assistant' && prev[0].content !== initialReading && prev[0].content.length < initialReading.length) {
+        return [{ role: 'assistant', content: initialReading }, ...prev.slice(1)];
+      }
+      return prev;
+    });
+  }, [initialReading]);
+
+  // Persist chat + pending question once hydrated
+  useEffect(() => {
+    if (typeof window === 'undefined' || !hydrated) return;
+    try {
+      localStorage.setItem(storageKey, JSON.stringify({ messages, pendingQuestion }));
+    } catch {
+      // Storage full — drop silently
+    }
+  }, [messages, pendingQuestion, storageKey, hydrated]);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
+
+  // Hydrate quota on mount and after each turn
+  useEffect(() => {
+    setQuota(getChatQuota());
+  }, [messages.length]);
 
   const quickQuestions = [
     { label: '事業方向', text: '我的命盤對事業路徑和理想工作環境有什麼指引？' },
@@ -119,11 +184,22 @@ export default function ChatInterface({ baziText, zodiacText, initialReading, on
   const sendMessage = async (text: string) => {
     if (!text.trim() || isStreaming) return;
 
+    // Sunk-cost paywall: free users get 3 chat turns per day, then must pay
+    if (!canUseChatTurn()) {
+      setPendingQuestion(text.trim());
+      setChatBlocked(true);
+      // Keep input filled so they can resume after upgrade
+      setInput(text);
+      return;
+    }
+
     const userMessage: Message = { role: 'user', content: text.trim() };
     const newMessages = [...messages, userMessage];
     setMessages(newMessages);
     setInput('');
     setIsStreaming(true);
+    useChatTurn();
+    setQuota(getChatQuota());
 
     try {
       const response = await fetch('/api/chat', {
@@ -269,8 +345,24 @@ export default function ChatInterface({ baziText, zodiacText, initialReading, on
         </div>
       )}
 
+      {/* Sunk-cost ChatPaywall — blocks further sends once free quota burned */}
+      {chatBlocked && !disableChat && (
+        <ChatPaywall pendingQuestion={pendingQuestion} turnsSpent={quota.maxFreePerDay} />
+      )}
+
+      {/* Quota meter — only shown for free users mid-conversation */}
+      {!disableChat && !chatBlocked && !quota.unlimited && messages.length > 1 && quota.total <= 2 && (
+        <div className="text-center mb-2">
+          <p className="text-[11px] text-gold-500/70">
+            {quota.packLeft > 0
+              ? `對話包剩 ${quota.packLeft} 次 · 今日免費 ${quota.freeLeftToday} 次`
+              : `今日免費對話剩 ${quota.freeLeftToday}/${quota.maxFreePerDay} 次`}
+          </p>
+        </div>
+      )}
+
       {/* Input */}
-      {!disableChat && <div className="border-t border-gray-800 pt-4 safe-bottom">
+      {!disableChat && !chatBlocked && <div className="border-t border-gray-800 pt-4 safe-bottom">
         <div className="flex gap-2 sm:gap-3 items-end">
           <textarea
             ref={inputRef}
