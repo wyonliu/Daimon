@@ -1,0 +1,32 @@
+import { NextRequest } from 'next/server';
+import { createCheckoutSession, paymentsConfigured } from '@/lib/server/payments';
+import { getSessionUser } from '@/lib/server/auth';
+import { guardRequest } from '@/lib/api-guard';
+
+export async function POST(req: NextRequest) {
+  const blocked = guardRequest(req, 'checkout', 5);
+  if (blocked) return blocked;
+
+  if (!paymentsConfigured()) {
+    return Response.json({ error: 'Payments are not live yet' }, { status: 503 });
+  }
+
+  try {
+    const body = await req.json();
+    const sku = typeof body.sku === 'string' ? body.sku : '';
+    const anonymousId = typeof body.anonymousId === 'string' ? body.anonymousId : '';
+    const user = await getSessionUser(req.cookies.get('daimon_session')?.value);
+
+    const result = await createCheckoutSession({
+      sku,
+      userId: user?.id ?? null,
+      anonymousId,
+    });
+    if ('error' in result) {
+      return Response.json({ error: result.error }, { status: 400 });
+    }
+    return Response.json({ checkoutUrl: result.checkoutUrl, orderId: result.orderId });
+  } catch {
+    return Response.json({ error: 'Bad request' }, { status: 400 });
+  }
+}

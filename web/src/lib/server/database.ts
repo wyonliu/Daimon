@@ -5,6 +5,7 @@ type RunResult = { success?: boolean };
 interface BoundStatement {
   run(): Promise<RunResult>;
   first<T = Record<string, unknown>>(): Promise<T | null>;
+  all<T = Record<string, unknown>>(): Promise<{ results?: T[] }>;
 }
 
 export interface DaimonDatabase {
