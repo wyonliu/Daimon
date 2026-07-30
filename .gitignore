@@ -116,3 +116,11 @@ yarn-error.log*
 .vscode/
 *.swp
 *.swo
+
+# 无关项目与本地工具产物
+xyz-platform/
+.playwright-cli/
+web/output/
+web/.wrangler/
+test-results/
+playwright-report/
