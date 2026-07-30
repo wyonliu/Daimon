@@ -1,6 +1,7 @@
 import { DailyDestiny } from '../bazi/daily';
+import { DailyGuidance } from '../content/daily-fragments';
 
-export function getDailyReadingPrompt(dailyData: DailyDestiny, baziText: string, locale?: string): string {
+export function getDailyReadingPrompt(dailyData: DailyDestiny, baziText: string, locale?: string, guidance?: DailyGuidance): string {
   const zh = locale === 'zh-TW';
   const language = zh
     ? 'Write entirely in natural Traditional Chinese.'
@@ -29,13 +30,20 @@ Ten-God relation: ${dailyData.dayMasterRelation.tenGod} (${dailyData.dayMasterRe
 Branch interactions: ${dailyData.branchInteractions.length > 0
     ? dailyData.branchInteractions.map((item) => `${item.type} ${item.branches} with ${item.withPillar} pillar`).join('; ')
     : 'None identified'}
-
+${guidance ? `
+## Curated voice anchor (human-written; personalize, do not contradict)
+Theme: ${guidance.theme}
+Action: ${guidance.action}
+Caution: ${guidance.caution}
+Observation: ${guidance.observation}
+` : ''}
 ## Required output
 ${requiredStructure}
 
 Use only the strongest supplied interaction. Translate it into one observable question for a situation likely to occur in ordinary life, then one low-risk action taking no more than two minutes. Tonight the user must be able to record situation, first response, actual action, and result. Avoid covering every life domain.
 
 ## Hard safety boundaries
+- Stay within the curated voice anchor's theme and tone; personalize its wording, never contradict or contradict its meaning, and never replace it with generic horoscope content.
 - Never predict a specific event, time window, person, zodiac sign, gain, loss, conflict, illness, body organ, meridian, symptom, pregnancy outcome, or accident.
 - Never give medical, mental-health, legal, investment, trading, lending, gambling, or other high-stakes instructions.
 - Never recommend talismans, coins, crystals, rituals, feng-shui objects, food, supplements, colors, or directions as causes of luck or protection.

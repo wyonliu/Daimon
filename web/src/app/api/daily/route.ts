@@ -6,6 +6,7 @@ import { enforceDailyReadingSafety } from '@/lib/ai/daily-safety';
 import { guardRequest, isValidBirthDate } from '@/lib/api-guard';
 import { CITIES } from '@/lib/bazi/cities';
 import { callLlm, aiConfigured } from '@/lib/ai/provider';
+import { getDailyGuidance } from '@/lib/content/daily-fragments';
 
 export async function POST(req: NextRequest) {
   const blocked = guardRequest(req, 'daily', 8);
@@ -66,6 +67,13 @@ export async function POST(req: NextRequest) {
     const date = targetDate ? new Date(targetDate) : new Date();
     const dailyDestiny = calculateDailyDestiny(natalChart, date);
 
+    // 内容层：人工精写片段（品牌声音锚点，确定性输出的一部分）
+    const guidance = getDailyGuidance(
+      dailyDestiny.dayMasterRelation.tenGod,
+      dailyDestiny.dayMasterRelation.favorability,
+      locale,
+    );
+
     // Generate text for AI context
     const baziText = baziToText(natalChart);
     const dailyText = dailyDestinyToText(dailyDestiny, natalChart);
@@ -73,14 +81,14 @@ export async function POST(req: NextRequest) {
     // The deterministic daily result remains available even when the optional
     // generative layer is not configured or temporarily unavailable.
     if (!aiConfigured()) {
-      return new Response(JSON.stringify({ daily: dailyDestiny, aiConfigured: false }), {
+      return new Response(JSON.stringify({ daily: dailyDestiny, guidance, aiConfigured: false }), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
       });
     }
 
-    // Build AI prompt
-    const systemPrompt = getDailyReadingPrompt(dailyDestiny, baziText, locale);
+    // Build AI prompt（含人工片段锚点）
+    const systemPrompt = getDailyReadingPrompt(dailyDestiny, baziText, locale, guidance);
 
     // 统一 AI 层：供应商降级链 + 8s 超时 + 成本熔断
     const llm = await callLlm({
@@ -93,6 +101,7 @@ export async function POST(req: NextRequest) {
       console.error('AI daily unavailable:', llm.blockedBy || llm.attempts);
       return new Response(JSON.stringify({
         daily: dailyDestiny,
+        guidance,
         error: llm.blockedBy === 'budget-exceeded' ? 'AI daily budget reached' : 'AI reading temporarily unavailable',
       }), {
         status: 200,
@@ -102,7 +111,7 @@ export async function POST(req: NextRequest) {
 
     const safeReading = enforceDailyReadingSafety(llm.content, dailyDestiny, locale);
     const sseBody = [
-      `data: ${JSON.stringify({ daily: dailyDestiny })}`,
+      `data: ${JSON.stringify({ daily: dailyDestiny, guidance })}`,
       `data: ${JSON.stringify({ text: safeReading, provider: llm.provider })}`,
       'data: [DONE]',
       '',
