@@ -16,6 +16,7 @@
 
 import { calculateBazi, BaziResult } from './calculator';
 import { Shichen, SHICHEN } from './shichen';
+import { BRANCH_ELEMENT, ELEMENTS_EN } from './constants';
 
 // 时辰 data + Shichen type live in ./shichen (engine-free, client-safe).
 export type { Shichen };
@@ -40,6 +41,7 @@ export interface ChartQuality {
     nobleStars: number;  // 神煞吉凶
     harmony: number;     // 地支无冲刑
     useGod: number;      // 用神到位度
+    luck?: number;       // 早运顺逆（首三柱大运与喜用契合度；细评轮才有）
     parents?: number;    // 与父母合婚 (only if parents provided)
   };
   highlights: string[];  // auspicious reasons (Chinese)
@@ -87,10 +89,44 @@ const PATTERN_SCORE: Record<string, number> = {
 const clamp = (v: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
 
 /**
- * Score a single natal chart's structural quality on classical principles.
- * Optionally factor in harmony with the parents' charts.
+ * Score the early-life luck pillars (首三柱大运) against the chart's 喜用/忌神.
+ * A structurally fine chart whose first three luck pillars all run through
+ * unfavorable ground is classically read as "命好运背" — 择日 must weigh both.
+ * Requires daYun to be computed (skipLuck=false, hour known).
  */
-export function scoreChart(bazi: BaziResult, parentBazis?: BaziResult[]): ChartQuality {
+export function scoreEarlyLuck(bazi: BaziResult): { score: number; note?: string } {
+  if (bazi.daYun.length === 0) return { score: 60 };
+  const fav = bazi.favorableElements;
+  const unfav = bazi.unfavorableElements;
+  if (fav.length === 0) return { score: 60 };
+
+  let net = 0;
+  const first = bazi.daYun.slice(0, 3).filter(d => d.ganZhi);
+  for (const d of first) {
+    const stemEl = d.elementEn;
+    const branchEl = ELEMENTS_EN[BRANCH_ELEMENT[d.branch]];
+    if (fav.includes(stemEl)) net += 5;
+    if (fav.includes(branchEl)) net += 5;
+    if (unfav.includes(stemEl)) net -= 5;
+    if (unfav.includes(branchEl)) net -= 5;
+  }
+  const score = clamp(60 + net * 2);
+  let note: string | undefined;
+  if (net >= 18) note = '首三运皆行喜用之地，早运顺遂';
+  else if (net <= -12) note = '早运背逆喜用，童年少年需多护持';
+  return { score, note };
+}
+
+/**
+ * Score a single natal chart's structural quality on classical principles.
+ * Optionally factor in harmony with the parents' charts, and the early-luck
+ * assessment (细评轮, when daYun has been computed).
+ */
+export function scoreChart(
+  bazi: BaziResult,
+  parentBazis?: BaziResult[],
+  luck?: { score: number; note?: string },
+): ChartQuality {
   const highlights: string[] = [];
   const cautions: string[] = [];
 
@@ -187,8 +223,25 @@ export function scoreChart(bazi: BaziResult, parentBazis?: BaziResult[]): ChartQ
   }
 
   // --- Weighted total (用神到位 & 五行平衡 lead; 神煞 is only a reference layer) ---
+  // 细评轮加入早运维度：命与运并论，权重自其余维度等比例让出。
   let total: number;
-  if (parents !== undefined) {
+  if (luck !== undefined) {
+    if (luck.note) {
+      if (luck.score >= 72) highlights.push(luck.note);
+      else if (luck.score <= 46) cautions.push(luck.note);
+    }
+    if (parents !== undefined) {
+      total =
+        balance * 0.155 + dayMaster * 0.125 + pattern * 0.105 +
+        nobleStars * 0.09 + harmony * 0.14 + useGod * 0.16 +
+        luck.score * 0.11 + parents * 0.115;
+    } else {
+      total =
+        balance * 0.18 + dayMaster * 0.145 + pattern * 0.125 +
+        nobleStars * 0.105 + harmony * 0.16 + useGod * 0.175 +
+        luck.score * 0.11;
+    }
+  } else if (parents !== undefined) {
     total =
       balance * 0.175 + dayMaster * 0.14 + pattern * 0.12 +
       nobleStars * 0.10 + harmony * 0.155 + useGod * 0.18 + parents * 0.13;
@@ -200,7 +253,7 @@ export function scoreChart(bazi: BaziResult, parentBazis?: BaziResult[]): ChartQ
 
   return {
     total: Math.round(clamp(total)),
-    breakdown: { balance: Math.round(balance), dayMaster: Math.round(dayMaster), pattern, nobleStars: Math.round(nobleStars), harmony: Math.round(harmony), useGod: Math.round(useGod), ...(parents !== undefined ? { parents: Math.round(parents) } : {}) },
+    breakdown: { balance: Math.round(balance), dayMaster: Math.round(dayMaster), pattern, nobleStars: Math.round(nobleStars), harmony: Math.round(harmony), useGod: Math.round(useGod), ...(luck !== undefined ? { luck: Math.round(luck.score) } : {}), ...(parents !== undefined ? { parents: Math.round(parents) } : {}) },
     highlights: dedupe(highlights),
     cautions: dedupe(cautions),
   };
@@ -210,6 +263,11 @@ export function scoreChart(bazi: BaziResult, parentBazis?: BaziResult[]): ChartQ
 
 /**
  * Rank candidate birth times within the feasible window by chart quality.
+ *
+ * Two-pass search: the first pass scores every candidate without luck pillars
+ * (the heaviest computation); only the shortlist gets a full recalculation
+ * with 大运, so early-luck alignment (命与运并论) refines the final ranking
+ * without paying the luck-pillar cost on hundreds of charts.
  */
 export function searchAuspiciousBirthTimes(opts: TimingOptions): RankedBirthTime[] {
   const gender = opts.gender ?? 'male';
@@ -226,12 +284,13 @@ export function searchAuspiciousBirthTimes(opts: TimingOptions): RankedBirthTime
 
   const days = enumerateDays(opts.startDate, opts.endDate, 90);
 
-  const results: RankedBirthTime[] = [];
+  // ---- Pass 1: coarse structural scoring (no luck pillars) ----
+  const coarse: RankedBirthTime[] = [];
   for (const d of days) {
     for (const sc of allowed) {
       const bazi = calculateBazi(d.y, d.m, d.d, sc.hour, gender, { skipLuck: true, longitude: opts.longitude, tzMeridian: opts.tzMeridian });
       const quality = scoreChart(bazi, parentBazis.length ? parentBazis : undefined);
-      results.push({
+      coarse.push({
         date: `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}`,
         shichen: sc,
         ganZhi: {
@@ -247,9 +306,20 @@ export function searchAuspiciousBirthTimes(opts: TimingOptions): RankedBirthTime
       });
     }
   }
+  coarse.sort((a, b) => b.quality.total - a.quality.total);
 
-  results.sort((a, b) => b.quality.total - a.quality.total);
-  return results.slice(0, topN);
+  // ---- Pass 2: shortlist re-scored with early luck pillars ----
+  const shortlist = coarse.slice(0, Math.max(topN * 3, 24));
+  const refined = shortlist.map(r => {
+    const [y, m, d] = r.date.split('-').map(Number);
+    const full = calculateBazi(y, m, d, r.shichen.hour, gender, { skipLuck: false, longitude: opts.longitude, tzMeridian: opts.tzMeridian });
+    const luck = scoreEarlyLuck(full);
+    const quality = scoreChart(full, parentBazis.length ? parentBazis : undefined, luck);
+    return { ...r, bazi: full, quality };
+  });
+
+  refined.sort((a, b) => b.quality.total - a.quality.total);
+  return refined.slice(0, topN);
 }
 
 /** Compact text export of the ranked results for the AI report layer. */
@@ -264,7 +334,7 @@ export function timingResultsToText(results: RankedBirthTime[], opts: TimingOpti
     lines.push(`   Pillars: ${r.ganZhi.year} ${r.ganZhi.month} ${r.ganZhi.day} ${r.ganZhi.hour} | Day Master: ${r.dayMaster}`);
     lines.push(`   Pattern: ${r.bazi.chartPattern.name} | Strength: ${r.bazi.dayMasterStrength}`);
     const b = r.quality.breakdown;
-    lines.push(`   Scores — 平衡 ${b.balance} · 日主 ${b.dayMaster} · 格局 ${b.pattern} · 用神 ${b.useGod} · 神煞 ${b.nobleStars} · 和谐 ${b.harmony}${b.parents !== undefined ? ` · 父母 ${b.parents}` : ''}`);
+    lines.push(`   Scores — 平衡 ${b.balance} · 日主 ${b.dayMaster} · 格局 ${b.pattern} · 用神 ${b.useGod} · 神煞 ${b.nobleStars} · 和谐 ${b.harmony}${b.luck !== undefined ? ` · 早运 ${b.luck}` : ''}${b.parents !== undefined ? ` · 父母 ${b.parents}` : ''}`);
     if (r.quality.highlights.length) lines.push(`   吉: ${r.quality.highlights.join('、')}`);
     if (r.quality.cautions.length) lines.push(`   忌: ${r.quality.cautions.join('、')}`);
     lines.push('');
