@@ -5,7 +5,7 @@
  * based on Day Master, Year Branch, Month Branch, and pillar relationships.
  */
 
-import { HEAVENLY_STEMS, EARTHLY_BRANCHES } from './constants';
+import { HEAVENLY_STEMS, EARTHLY_BRANCHES, BRANCH_ELEMENT, ELEMENTS_EN } from './constants';
 
 // ==================== Types ====================
 
@@ -16,6 +16,12 @@ export interface ShenSha {
   description: string; // What it means for the person's life
   pillar?: string;    // Which pillar(s) it appears in
   type: 'auspicious' | 'inauspicious' | 'neutral';
+  /** 所落地支（用于落宫吉凶联动；干查的神煞如天德透干时为空） */
+  branch?: string;
+  /** 落宫评估后的力量：enhanced 增力 / normal 常态 / weakened 减力 */
+  potency?: 'enhanced' | 'normal' | 'weakened';
+  /** 落宫说明（空亡、逢冲、喜忌联动），可展示 */
+  palaceNote?: string;
 }
 
 export interface KongWang {
@@ -239,6 +245,7 @@ export function analyzeShenSha(
         'The most auspicious star in BaZi. Attracts help from benefactors and authority figures throughout life. When difficulties arise, noble people appear to offer guidance and rescue. Indicates natural charisma, social grace, and the ability to turn crises into opportunities. Career and relationships benefit from timely support.',
       pillar: [...new Set(tianyiPillars)].join(', '),
       type: 'auspicious',
+      branch: tianyiTargets.find(t => allBranches.includes(t)),
     });
   }
 
@@ -255,6 +262,7 @@ export function analyzeShenSha(
           'Bestows exceptional intellectual ability and academic fortune. The person excels in study, writing, examination, and any pursuit requiring mental acuity. Indicates talent in literature, communication, and scholarly achievement. Favorable for careers in education, publishing, law, and the arts.',
         pillar: pillars.join(', '),
         type: 'auspicious',
+        branch: wenchangTarget,
       });
     }
   }
@@ -272,6 +280,7 @@ export function analyzeShenSha(
           'Signifies a life of movement, travel, and change. The person is restless by nature, drawn to explore new places and ideas. Favorable for careers involving international business, transportation, diplomacy, or any role requiring mobility. May indicate relocation, frequent travel, or living abroad.',
         pillar: pillars.join(', '),
         type: 'neutral',
+        branch: yimaTarget,
       });
     }
   }
@@ -289,6 +298,7 @@ export function analyzeShenSha(
           'The star of romance, attractiveness, and social magnetism. Grants personal charm and the ability to captivate others. In the Year or Month pillar, it brings popularity and social success. In the Day pillar, it indicates a deeply romantic partner. In the Hour pillar, it can suggest romantic adventures later in life. When well-aspected, it enhances artistic talent and public appeal.',
         pillar: pillars.join(', '),
         type: 'neutral',
+        branch: taohuaTarget,
       });
     }
   }
@@ -306,6 +316,7 @@ export function analyzeShenSha(
           'The star of spiritual depth, solitude, and inner wisdom. Indicates a person drawn to philosophy, religion, metaphysics, or artistic contemplation. Grants a brilliant but somewhat isolated mind. The person may prefer solitary pursuits and finds fulfillment in creative or spiritual work rather than social acclaim. Highly favorable for researchers, artists, monks, and independent thinkers.',
         pillar: pillars.join(', '),
         type: 'neutral',
+        branch: huagaiTarget,
       });
     }
   }
@@ -323,6 +334,7 @@ export function analyzeShenSha(
           'A double-edged star of extreme energy. Grants the person fierce determination, courage, and the will to overcome any obstacle. In favorable configurations, it produces leaders, warriors, and entrepreneurs of extraordinary drive. However, it also brings risk of accidents, conflict, and impulsive decisions. The person must learn to channel this intense energy constructively to avoid self-destructive tendencies.',
         pillar: pillars.join(', '),
         type: 'inauspicious',
+        branch: yangrenTarget,
       });
     }
   }
@@ -340,6 +352,7 @@ export function analyzeShenSha(
           'The star of leadership, authority, and commanding presence. Indicates a person with natural executive ability who inspires loyalty and respect. Favorable for military, government, corporate leadership, and any role requiring strategic command. The person carries an air of authority and is often entrusted with important responsibilities from a young age.',
         pillar: pillars.join(', '),
         type: 'auspicious',
+        branch: jiangxingTarget,
       });
     }
   }
@@ -357,6 +370,7 @@ export function analyzeShenSha(
         description:
           'A powerful protective star that shields against calamity and misfortune. The person is blessed with innate moral integrity and receives cosmic protection during dangerous times. Accidents are averted, legal troubles dissolve, and crises resolve favorably. Indicates a kind and virtuous character that naturally attracts good fortune and the respect of others.',
         type: 'auspicious',
+        branch: allBranches.includes(tiandeTarget) ? tiandeTarget : undefined,
       });
     }
   }
@@ -543,4 +557,75 @@ export function analyzeChartPattern(
       'The month pillar reflects the Day Master\'s own energy. This pattern indicates a self-made individual who relies on personal effort and talent. Success comes through initiative and perseverance rather than external support. The person must actively seek outlets for their energy through career, relationships, and purposeful action.',
     quality: 'special',
   };
+}
+
+// ==================== 落宫吉凶联动 ====================
+
+/**
+ * 神煞落宫评估：同一颗星的吉凶随落宫变化——
+ * - 落空亡：力量减半（吉减吉、凶减凶）
+ * - 逢冲：吉神逢冲则动而减力；凶煞逢冲则激而增凶
+ * - 落喜用神之地：吉神增力、凶煞受制
+ * - 落忌神之地：吉神减色、凶煞增势
+ *
+ * 输出仍为流派性诠释标签，附可展示说明。
+ */
+export function assessShenShaPlacement(
+  stars: ShenSha[],
+  opts: {
+    voidBranches: string[];
+    clashedBranches: string[];
+    favorableElements: string[];   // English element names
+    unfavorableElements: string[];
+  },
+): ShenSha[] {
+  return stars.map(star => {
+    if (!star.branch) {
+      return { ...star, potency: 'normal' as const };
+    }
+    const notes: string[] = [];
+    let potency: 'enhanced' | 'normal' | 'weakened' = 'normal';
+    const elEn = ELEMENTS_EN[BRANCH_ELEMENT[star.branch]];
+    const isAuspicious = star.type === 'auspicious';
+    const isInauspicious = star.type === 'inauspicious';
+
+    if (opts.voidBranches.includes(star.branch)) {
+      potency = 'weakened';
+      notes.push(`落${star.branch}逢空亡，${isAuspicious ? '吉力减半' : isInauspicious ? '凶性亦减' : '力量减半'}`);
+    }
+    if (opts.clashedBranches.includes(star.branch)) {
+      if (isInauspicious) {
+        potency = 'enhanced';
+        notes.push(`落${star.branch}逢冲，凶煞被激起，动荡加剧`);
+      } else if (isAuspicious) {
+        potency = 'weakened';
+        notes.push(`落${star.branch}逢冲，吉神动摇减力`);
+      } else {
+        notes.push(`落${star.branch}逢冲，主变动`);
+      }
+    }
+    if (opts.favorableElements.includes(elEn)) {
+      if (isInauspicious) {
+        if (potency !== 'enhanced') potency = 'weakened';
+        notes.push(`落喜用(${elEn})之地，凶性受制`);
+      } else if (isAuspicious) {
+        if (potency !== 'weakened') potency = 'enhanced';
+        notes.push(`落喜用(${elEn})之地，吉力增辉`);
+      }
+    } else if (opts.unfavorableElements.includes(elEn)) {
+      if (isAuspicious) {
+        if (potency !== 'enhanced') potency = 'weakened';
+        notes.push(`落忌神(${elEn})之地，吉光受损`);
+      } else if (isInauspicious) {
+        if (potency !== 'weakened') potency = 'enhanced';
+        notes.push(`落忌神(${elEn})之地，凶势增盛`);
+      }
+    }
+
+    return {
+      ...star,
+      potency,
+      palaceNote: notes.length > 0 ? notes.join('；') : undefined,
+    };
+  });
 }

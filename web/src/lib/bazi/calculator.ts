@@ -17,7 +17,7 @@ import {
 } from './constants';
 
 import {
-  analyzeShenSha, analyzeKongWang, analyzeChartPattern,
+  analyzeShenSha, analyzeKongWang, analyzeChartPattern, assessShenShaPlacement,
   ShenSha, KongWang, ChartPattern,
 } from './shensha';
 
@@ -645,8 +645,18 @@ export function calculateBazi(
   // ShenSha, KongWang, ChartPattern
   const allStems = hourKnown ? [yearStem, monthStem, dayStem, hourStem] : [yearStem, monthStem, dayStem];
   const allBranches = hourKnown ? [yearBranch, monthBranch, dayBranch, hourBranch] : [yearBranch, monthBranch, dayBranch];
-  const shenSha = analyzeShenSha(dayStem, yearBranch, monthBranch, dayBranch, hourBranch, allStems, allBranches);
+  const shenShaRaw = analyzeShenSha(dayStem, yearBranch, monthBranch, dayBranch, hourBranch, allStems, allBranches);
   const kongWang = analyzeKongWang(dayStem, dayBranch, yearBranch, monthBranch, hourKnown ? hourBranch : '');
+  // 神煞落宫吉凶联动：空亡减半、逢冲动摇、喜忌增减
+  const clashedBranches = Array.from(new Set(
+    branchInteractions.filter(bi => bi.type === 'clash').flatMap(bi => bi.branches)
+  ));
+  const shenSha = assessShenShaPlacement(shenShaRaw, {
+    voidBranches: kongWang.branches,
+    clashedBranches,
+    favorableElements: favorable,
+    unfavorableElements: unfavorable,
+  });
 
   // Chart Pattern: 月令透干取格（子平法）+ 格成/格破判定
   const monthHiddenTenGods = ec.getMonthShiShenZhi();
@@ -829,7 +839,9 @@ export function baziToText(result: BaziResult): string {
     lines.push('Special Stars (神煞):');
     for (const s of result.shenSha) {
       const pillarInfo = s.pillar ? ` [${s.pillar}]` : '';
-      lines.push(`  ${s.name} (${s.nameEn} / ${s.pinyin})${pillarInfo} — ${s.type}`);
+      const potencyCn = s.potency === 'enhanced' ? '增力' : s.potency === 'weakened' ? '减力' : '';
+      lines.push(`  ${s.name} (${s.nameEn} / ${s.pinyin})${pillarInfo} — ${s.type}${potencyCn ? ` · ${potencyCn}` : ''}`);
+      if (s.palaceNote) lines.push(`    落宫: ${s.palaceNote}`);
       lines.push('    Low-weight traditional lookup label; it cannot establish a trait, event, relationship, talent, or source of support.');
     }
   }
