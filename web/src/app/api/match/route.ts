@@ -8,9 +8,7 @@ import { getDaimonDatabase } from '@/lib/server/database';
 import { buildSafeCompatibilityFallback, enforceCompatibilitySafety } from '@/lib/ai/compatibility-safety';
 import { CITIES } from '@/lib/bazi/cities';
 
-const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY || '';
-const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
-const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL || 'google/gemini-3.5-flash:nitro';
+import { callLlm, aiConfigured } from '@/lib/ai/provider';
 
 interface PersonInput {
   year: number;
@@ -149,7 +147,7 @@ export async function POST(req: NextRequest) {
       await getDaimonDatabase()?.prepare('DELETE FROM match_invites WHERE code_hash = ?').bind(inviteCodeHash).run();
     }
 
-    if (!OPENROUTER_API_KEY) {
+    if (!aiConfigured()) {
       return new Response(JSON.stringify({ compatibility, baziA: chartViewA, baziB: chartViewB, aiConfigured: false }), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
@@ -175,35 +173,16 @@ export async function POST(req: NextRequest) {
     );
 
     let safeReading = buildSafeCompatibilityFallback(safetyContext);
-    try {
-      const response = await fetch(OPENROUTER_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
-          'HTTP-Referer': 'https://daimon.app',
-          'X-Title': 'Daimon Destiny Match',
-        },
-        signal: AbortSignal.timeout(8_000),
-        body: JSON.stringify({
-          model: OPENROUTER_MODEL,
-          stream: false,
-          max_tokens: 900,
-          provider: { sort: 'throughput', data_collection: 'deny', preferred_max_latency: { p90: 4 } },
-          messages: [
-            { role: 'system', content: systemPrompt },
-            { role: 'user', content: getCompatibilityReadingPrompt() },
-          ],
-        }),
-      });
-      if (response.ok) {
-        const generated = await response.json() as { choices?: Array<{ message?: { content?: string } }> };
-        safeReading = enforceCompatibilitySafety(generated.choices?.[0]?.message?.content || '', safetyContext);
-      } else {
-        console.error('OpenRouter error:', response.status, await response.text());
-      }
-    } catch (error) {
-      console.error('Compatibility generation unavailable:', error);
+    const llm = await callLlm({
+      system: systemPrompt,
+      user: getCompatibilityReadingPrompt(),
+      maxTokens: 900,
+      timeoutMs: 8_000,
+    });
+    if (llm.ok) {
+      safeReading = enforceCompatibilitySafety(llm.content, safetyContext);
+    } else {
+      console.error('Compatibility generation unavailable:', llm.blockedBy || llm.attempts);
     }
 
     const sseBody = [

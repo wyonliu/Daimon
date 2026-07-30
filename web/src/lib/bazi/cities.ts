@@ -18,10 +18,12 @@ export interface City {
 export const CITIES: City[] = [
   // Greater China
   { key: 'beijing', zh: '北京', en: 'Beijing', lon: 116.4, tz: 120, timeZone: 'Asia/Shanghai' },
+  { key: 'xiayi', zh: '夏邑', en: 'Xiayi', lon: 116.1393, tz: 120, timeZone: 'Asia/Shanghai' },
   { key: 'shanghai', zh: '上海', en: 'Shanghai', lon: 121.5, tz: 120, timeZone: 'Asia/Shanghai' },
   { key: 'guangzhou', zh: '廣州', en: 'Guangzhou', lon: 113.3, tz: 120, timeZone: 'Asia/Shanghai' },
   { key: 'shenzhen', zh: '深圳', en: 'Shenzhen', lon: 114.1, tz: 120, timeZone: 'Asia/Shanghai' },
   { key: 'chengdu', zh: '成都', en: 'Chengdu', lon: 104.1, tz: 120, timeZone: 'Asia/Shanghai' },
+  { key: 'wuwei', zh: '武威', en: 'Wuwei', lon: 102.6349, tz: 120, timeZone: 'Asia/Shanghai' },
   { key: 'xian', zh: '西安', en: "Xi'an", lon: 108.9, tz: 120, timeZone: 'Asia/Shanghai' },
   { key: 'urumqi', zh: '烏魯木齊', en: 'Urumqi', lon: 87.6, tz: 120, timeZone: 'Asia/Shanghai' },
   { key: 'hongkong', zh: '香港', en: 'Hong Kong', lon: 114.2, tz: 120, timeZone: 'Asia/Hong_Kong' },

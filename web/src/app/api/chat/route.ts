@@ -2,10 +2,9 @@ import { NextRequest } from 'next/server';
 import { getSystemPrompt, getInitialReadingPrompt, getTruncatedReadingPrompt } from '@/lib/ai/system-prompt';
 import { buildSafeFollowupFallback, buildSafeReadingFallback, enforceFollowupSafety, enforceReadingSafety } from '@/lib/ai/reading-safety';
 import { guardAiRequest, isPlainText } from '@/lib/api-guard';
+import { callLlm } from '@/lib/ai/provider';
 
 const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY || '';
-const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
-const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL || 'google/gemini-3.5-flash:nitro';
 
 export async function POST(req: NextRequest) {
   const blocked = guardAiRequest(req, OPENROUTER_API_KEY, 'chat', 12);
@@ -44,42 +43,18 @@ export async function POST(req: NextRequest) {
     let safeReading = isInitial
       ? buildSafeReadingFallback(safetyContext)
       : buildSafeFollowupFallback(safetyContext, latestUserMessage);
-    try {
-      const response = await fetch(OPENROUTER_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
-          'HTTP-Referer': 'https://daimon.app',
-          'X-Title': 'Daimon Reflection Engine',
-        },
-        signal: AbortSignal.timeout(12_000),
-        body: JSON.stringify({
-          model: OPENROUTER_MODEL,
-          stream: false,
-          max_tokens: truncated ? 900 : 1600,
-          provider: {
-            sort: 'throughput',
-            data_collection: 'deny',
-            preferred_max_latency: { p90: 4 },
-          },
-          messages: [
-            { role: 'system', content: systemPrompt },
-            ...chatMessages,
-          ],
-        }),
-      });
-      if (response.ok) {
-        const generated = await response.json() as { choices?: Array<{ message?: { content?: string } }> };
-        const generatedText = generated.choices?.[0]?.message?.content || '';
-        safeReading = isInitial
-          ? enforceReadingSafety(generatedText, safetyContext)
-          : enforceFollowupSafety(generatedText, safetyContext, latestUserMessage);
-      } else {
-        console.error('OpenRouter error:', response.status, await response.text());
-      }
-    } catch (error) {
-      console.error('Reading generation unavailable:', error);
+    const llm = await callLlm({
+      system: systemPrompt,
+      messages: chatMessages,
+      maxTokens: truncated ? 900 : 1600,
+      timeoutMs: 12_000,
+    });
+    if (llm.ok) {
+      safeReading = isInitial
+        ? enforceReadingSafety(llm.content, safetyContext)
+        : enforceFollowupSafety(llm.content, safetyContext, latestUserMessage);
+    } else {
+      console.error('Reading generation unavailable:', llm.blockedBy || llm.attempts);
     }
     const events = [
       `data: ${JSON.stringify({ text: safeReading })}`,

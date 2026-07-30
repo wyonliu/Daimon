@@ -2,9 +2,9 @@ import { NextRequest } from 'next/server';
 import { searchAuspiciousBirthTimes, timingResultsToText, TimingOptions } from '@/lib/bazi/timing';
 import { getTimingReportPrompt } from '@/lib/ai/timing-prompt';
 import { guardAiRequest, isValidDateWindow } from '@/lib/api-guard';
+import { callLlm } from '@/lib/ai/provider';
 
 const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY || '';
-const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 
 export async function POST(req: NextRequest) {
   if (process.env.ENABLE_TIMING_RESEARCH !== 'true') {
@@ -66,75 +66,29 @@ export async function POST(req: NextRequest) {
     const contextText = timingResultsToText(results, opts);
     const systemPrompt = getTimingReportPrompt(locale);
 
-    const aiResp = await fetch(OPENROUTER_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
-        'HTTP-Referer': 'https://daimon.app',
-        'X-Title': 'Daimon Auspicious Timing',
-      },
-      body: JSON.stringify({
-        model: 'deepseek/deepseek-chat-v3-0324',
-        stream: true,
-        max_tokens: 1600,
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: `Here are the ranked candidate birth times for this family. Write the report.\n\n${contextText}` },
-        ],
-      }),
+    // 统一AI层：完整生成后一次性下发（基线口径：超时＋审查＋安全降级）
+    const llm = await callLlm({
+      system: systemPrompt,
+      user: `Here are the ranked candidate birth times for this family. Write the report.\n\n${contextText}`,
+      maxTokens: 1600,
     });
 
-    if (!aiResp.ok || !aiResp.body) {
+    if (!llm.ok) {
+      console.error('Timing AI unavailable:', llm.blockedBy || llm.attempts);
       return new Response(JSON.stringify({ results: lightResults, error: 'AI report temporarily unavailable' }), {
         status: 200, headers: { 'Content-Type': 'application/json' },
       });
     }
 
-    const encoder = new TextEncoder();
-    const reader = aiResp.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = '';
+    const sseBody = [
+      `data: ${JSON.stringify({ results: lightResults })}`,
+      `data: ${JSON.stringify({ text: llm.content, provider: llm.provider })}`,
+      'data: [DONE]',
+      '',
+    ].join('\n\n');
 
-    const stream = new ReadableStream({
-      async start(controller) {
-        let alive = true;
-        const send = (s: string): boolean => {
-          if (!alive) return false;
-          try { controller.enqueue(encoder.encode(s)); return true; }
-          catch { alive = false; return false; }
-        };
-        try {
-          if (!send(`data: ${JSON.stringify({ results: lightResults })}\n\n`)) return;
-          while (alive) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            buffer += decoder.decode(value, { stream: true });
-            const lines = buffer.split('\n');
-            buffer = lines.pop() || '';
-            for (const line of lines) {
-              if (!line.startsWith('data: ')) continue;
-              const data = line.slice(6).trim();
-              if (data === '[DONE]') { send('data: [DONE]\n\n'); continue; }
-              try {
-                const parsed = JSON.parse(data);
-                const delta = parsed.choices?.[0]?.delta;
-                if (delta?.content) send(`data: ${JSON.stringify({ text: delta.content })}\n\n`);
-              } catch { /* skip */ }
-            }
-          }
-          send('data: [DONE]\n\n');
-        } catch (e) {
-          console.error('Timing stream error:', e);
-        } finally {
-          try { await reader.cancel(); } catch { /* ignore */ }
-          if (alive) { try { controller.close(); } catch { /* already closed */ } }
-        }
-      },
-    });
-
-    return new Response(stream, {
-      headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', 'Connection': 'keep-alive' },
+    return new Response(sseBody, {
+      headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' },
     });
   } catch (error) {
     console.error('Timing error:', error);

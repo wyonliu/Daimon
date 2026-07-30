@@ -83,6 +83,31 @@ describe('BaZi calculation regression vectors', () => {
     expect(hongKong.calculation.civilTimeAdjustmentMinutes).toBe(0);
   });
 
+  it('locks the reported Xiayi and Wuwei profiles after location correction', () => {
+    const xiayi = calculateBazi(1986, 8, 12, 4, 'male', {
+      minute: 0,
+      longitude: 116.1393,
+      tzMeridian: 120,
+      timeZone: 'Asia/Shanghai',
+      timeBasis: 'true-solar',
+      skipLuck: true,
+    });
+    const wuwei = calculateBazi(1995, 4, 27, 13, 'female', {
+      minute: 30,
+      longitude: 102.6349,
+      tzMeridian: 120,
+      timeZone: 'Asia/Shanghai',
+      timeBasis: 'true-solar',
+      skipLuck: true,
+    });
+
+    expect(xiayi.calculation.calculatedTime).toBe('1986-08-12 02:39');
+    expect(`${xiayi.hour.stem}${xiayi.hour.branch}`).toBe('癸丑');
+    expect(wuwei.calculation.calculatedTime).toBe('1995-04-27 12:23');
+    expect(`${wuwei.hour.stem}${wuwei.hour.branch}`).toBe('戊午');
+    expect(wuwei.calculation.boundaryWarning).toBe(false);
+  });
+
   it('returns internally complete and bounded chart data', () => {
     const chart = calculateBazi(1992, 7, 18, 6, 'female', { skipLuck: true });
     const percentageTotal = chart.fiveElements.reduce((sum, element) => sum + element.percentage, 0);

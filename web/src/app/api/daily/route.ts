@@ -5,10 +5,7 @@ import { getDailyReadingPrompt } from '@/lib/ai/daily-prompt';
 import { enforceDailyReadingSafety } from '@/lib/ai/daily-safety';
 import { guardRequest, isValidBirthDate } from '@/lib/api-guard';
 import { CITIES } from '@/lib/bazi/cities';
-
-const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY || '';
-const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
-const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL || 'google/gemini-3.5-flash:nitro';
+import { callLlm, aiConfigured } from '@/lib/ai/provider';
 
 export async function POST(req: NextRequest) {
   const blocked = guardRequest(req, 'daily', 8);
@@ -75,7 +72,7 @@ export async function POST(req: NextRequest) {
 
     // The deterministic daily result remains available even when the optional
     // generative layer is not configured or temporarily unavailable.
-    if (!OPENROUTER_API_KEY) {
+    if (!aiConfigured()) {
       return new Response(JSON.stringify({ daily: dailyDestiny, aiConfigured: false }), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
@@ -85,49 +82,28 @@ export async function POST(req: NextRequest) {
     // Build AI prompt
     const systemPrompt = getDailyReadingPrompt(dailyDestiny, baziText, locale);
 
-    // Stream AI reading
-    const response = await fetch(OPENROUTER_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
-        'HTTP-Referer': 'https://daimon.app',
-        'X-Title': 'Daimon Daily Destiny',
-      },
-      body: JSON.stringify({
-        model: OPENROUTER_MODEL,
-        stream: false,
-        max_tokens: 450,
-        provider: { sort: 'throughput', data_collection: 'deny', preferred_max_latency: { p90: 4 } },
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: `Give me my personalized daily reading for ${dailyDestiny.date}. Here is today's calculated data:\n\n${dailyText}` },
-        ],
-      }),
+    // 统一 AI 层：供应商降级链 + 8s 超时 + 成本熔断
+    const llm = await callLlm({
+      system: systemPrompt,
+      user: `Give me my personalized daily reading for ${dailyDestiny.date}. Here is today's calculated data:\n\n${dailyText}`,
+      maxTokens: 450,
     });
 
-    if (!response.ok) {
-      const err = await response.text();
-      console.error('OpenRouter error:', response.status, err);
-      // Return daily data without AI reading
+    if (!llm.ok) {
+      console.error('AI daily unavailable:', llm.blockedBy || llm.attempts);
       return new Response(JSON.stringify({
         daily: dailyDestiny,
-        error: 'AI reading temporarily unavailable',
+        error: llm.blockedBy === 'budget-exceeded' ? 'AI daily budget reached' : 'AI reading temporarily unavailable',
       }), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
       });
     }
 
-    const generated = await response.json() as { choices?: Array<{ message?: { content?: string } }> };
-    const safeReading = enforceDailyReadingSafety(
-      generated.choices?.[0]?.message?.content || '',
-      dailyDestiny,
-      locale,
-    );
+    const safeReading = enforceDailyReadingSafety(llm.content, dailyDestiny, locale);
     const sseBody = [
       `data: ${JSON.stringify({ daily: dailyDestiny })}`,
-      `data: ${JSON.stringify({ text: safeReading })}`,
+      `data: ${JSON.stringify({ text: safeReading, provider: llm.provider })}`,
       'data: [DONE]',
       '',
     ].join('\n\n');
