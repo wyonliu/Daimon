@@ -115,14 +115,14 @@ export async function POST(req: NextRequest) {
       longitude: cityA?.lon,
       tzMeridian: cityA?.tz,
       timeZone: cityA?.timeZone,
-      timeBasis: cityA ? 'true-solar' : 'standard',
+      timeBasis: 'standard',
     });
     const exactBaziB = calculateBazi(personB.year, personB.month, personB.day, hourB, personB.gender || 'male', {
       minute: minuteB,
       longitude: cityB?.lon,
       tzMeridian: cityB?.tz,
       timeZone: cityB?.timeZone,
-      timeBasis: cityB ? 'true-solar' : 'standard',
+      timeBasis: 'standard',
     });
     const withoutBoundaryHour = (chart: typeof exactBaziA, genderValue: 'male' | 'female') => {
       if (!chart.calculation.boundaryWarning) return chart;

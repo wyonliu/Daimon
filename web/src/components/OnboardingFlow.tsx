@@ -319,7 +319,7 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                 value={cityKey}
                 onChange={(e) => {
                   setCityKey(e.target.value);
-                  setTimeBasis(e.target.value ? 'true-solar' : 'standard');
+                  setTimeBasis('standard');
                 }}
                 className="w-full bg-void-lighter border border-gray-700 rounded-xl px-3 py-3 text-sm text-gray-200 focus:border-gold-500 focus:outline-none appearance-none cursor-pointer"
               >
@@ -330,7 +330,7 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
             {cityKey && (
               <label className="flex items-start gap-2 text-xs leading-relaxed text-gray-500">
                 <input type="checkbox" checked={timeBasis === 'true-solar'} onChange={(e) => setTimeBasis(e.target.checked ? 'true-solar' : 'standard')} className="mt-0.5 accent-[#c8a96e]" />
-                <span>採用真太陽時：先按歷史時區還原夏令時，再計入出生地經度差與當日均時差。關閉後仍會還原夏令時，按標準時間排盤。</span>
+                <span>採用真太陽時（選填）：開啟後才會按歷史時區、出生地經度差與均時差修正；預設完全按你輸入的鐘表時間排盤。</span>
               </label>
             )}
           </div>

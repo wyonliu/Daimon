@@ -229,7 +229,7 @@ export default function BirthForm({ onSubmit, loading }: BirthFormProps) {
                     value={cityKey}
                     onChange={(e) => {
                       setCityKey(e.target.value);
-                      setTimeBasis(e.target.value ? 'true-solar' : 'standard');
+                      setTimeBasis('standard');
                     }}
                     className="w-full bg-void-lighter border border-gray-700 rounded-lg px-3 py-2.5 text-sm text-gray-200 focus:border-gold-500 focus:outline-none appearance-none cursor-pointer"
                   >
@@ -240,7 +240,7 @@ export default function BirthForm({ onSubmit, loading }: BirthFormProps) {
                 {cityKey && (
                   <label className="flex items-start gap-2 text-xs leading-relaxed text-gray-500">
                     <input type="checkbox" checked={timeBasis === 'true-solar'} onChange={(e) => setTimeBasis(e.target.checked ? 'true-solar' : 'standard')} className="mt-0.5 accent-[#c8a96e]" />
-                    <span>採用真太陽時：先按歷史時區還原夏令時，再計入經度差與均時差；關閉後按還原後的標準時間排盤。</span>
+                    <span>採用真太陽時（選填）：開啟後才會按歷史時區、經度差與均時差修正；預設完全按你輸入的鐘表時間排盤。</span>
                   </label>
                 )}
               </div>

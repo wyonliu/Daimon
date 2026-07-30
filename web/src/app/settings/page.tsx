@@ -7,6 +7,7 @@ import { getUserPlan, isPro, getReadingsRemaining } from '@/lib/subscription';
 import { useLocale } from '@/components/LocaleProvider';
 import Link from 'next/link';
 import FeedbackCard from '@/components/FeedbackCard';
+import PushOptIn from '@/components/PushOptIn';
 import { deleteAllDaimonData, downloadDaimonData } from '@/lib/data-control';
 import { getAnalyticsConsent, setAnalyticsConsent, track, type AnalyticsConsent } from '@/lib/analytics';
 
@@ -188,6 +189,11 @@ export default function SettingsPage() {
         </section>
 
         <FeedbackCard />
+
+        {/* Push reminder */}
+        <section className="glass-card rounded-2xl p-6">
+          <PushOptIn locale={locale} />
+        </section>
 
         {/* Subscription Section */}
         <section className="glass-card rounded-2xl p-6">

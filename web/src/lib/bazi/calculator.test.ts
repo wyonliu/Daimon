@@ -83,13 +83,13 @@ describe('BaZi calculation regression vectors', () => {
     expect(hongKong.calculation.civilTimeAdjustmentMinutes).toBe(0);
   });
 
-  it('locks the reported Xiayi and Wuwei profiles after location correction', () => {
+  it('keeps the reported Xiayi and Wuwei clock times unchanged by default', () => {
     const xiayi = calculateBazi(1986, 8, 12, 4, 'male', {
       minute: 0,
       longitude: 116.1393,
       tzMeridian: 120,
       timeZone: 'Asia/Shanghai',
-      timeBasis: 'true-solar',
+      timeBasis: 'standard',
       skipLuck: true,
     });
     const wuwei = calculateBazi(1995, 4, 27, 13, 'female', {
@@ -97,14 +97,14 @@ describe('BaZi calculation regression vectors', () => {
       longitude: 102.6349,
       tzMeridian: 120,
       timeZone: 'Asia/Shanghai',
-      timeBasis: 'true-solar',
+      timeBasis: 'standard',
       skipLuck: true,
     });
 
-    expect(xiayi.calculation.calculatedTime).toBe('1986-08-12 02:39');
-    expect(`${xiayi.hour.stem}${xiayi.hour.branch}`).toBe('癸丑');
-    expect(wuwei.calculation.calculatedTime).toBe('1995-04-27 12:23');
-    expect(`${wuwei.hour.stem}${wuwei.hour.branch}`).toBe('戊午');
+    expect(xiayi.calculation.calculatedTime).toBe('1986-08-12 04:00');
+    expect(`${xiayi.hour.stem}${xiayi.hour.branch}`).toBe('甲寅');
+    expect(wuwei.calculation.calculatedTime).toBe('1995-04-27 13:30');
+    expect(`${wuwei.hour.stem}${wuwei.hour.branch}`).toBe('己未');
     expect(wuwei.calculation.boundaryWarning).toBe(false);
   });
 

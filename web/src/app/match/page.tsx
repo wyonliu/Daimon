@@ -248,7 +248,7 @@ function PersonForm({ label, labelCn, data, onChange }: {
           </select>
         </div>
       )}
-      <p className="text-[10px] leading-relaxed text-gray-600">請按出生證明輸入到分鐘；選擇城市後會還原歷史夏令時，並按真太陽時排盤。</p>
+      <p className="text-[10px] leading-relaxed text-gray-600">請按出生證明輸入到分鐘；城市只作出生地記錄，排盤不會擅自修改你輸入的時間。</p>
     </div>
   );
 }

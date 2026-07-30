@@ -506,20 +506,22 @@ export function calculateBazi(
   const inputMinute = hourKnown && Number.isInteger(opts?.minute) ? Math.min(59, Math.max(0, opts!.minute!)) : 0;
   let minute = inputMinute;
   const hasLongitude = hourKnown && opts?.longitude !== undefined && Number.isFinite(opts.longitude);
-  const timeBasis: TimeBasis = opts?.timeBasis ?? (hasLongitude ? 'true-solar' : 'standard');
+  // Respect the recorded clock time by default. True-solar conversion is an
+  // explicit school choice and must never be inferred merely from a city.
+  const timeBasis: TimeBasis = opts?.timeBasis ?? 'standard';
   let longitudeCorrection = 0;
   let equationCorrection = 0;
   let civilTimeAdjustment = 0;
   let clockUtcOffset: number | null = null;
   let totalCorrection = 0;
   const standardMeridian = opts?.tzMeridian ?? 120;
-  if (hourKnown && opts?.timeZone) {
+  if (hourKnown && timeBasis === 'true-solar' && opts?.timeZone) {
     clockUtcOffset = historicalUtcOffsetMinutes(opts.timeZone, year, month, day, hour, minute);
     if (clockUtcOffset !== null) {
       civilTimeAdjustment = standardMeridian * 4 - clockUtcOffset;
     }
   }
-  if (hourKnown && (civilTimeAdjustment !== 0 || (hasLongitude && timeBasis === 'true-solar'))) {
+  if (hourKnown && timeBasis === 'true-solar' && (civilTimeAdjustment !== 0 || hasLongitude)) {
     totalCorrection = civilTimeAdjustment;
     if (hasLongitude && timeBasis === 'true-solar') {
       longitudeCorrection = (opts.longitude! - standardMeridian) * 4;
