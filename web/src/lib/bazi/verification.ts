@@ -74,8 +74,9 @@ export function generateVerification(
   month: number,
   day: number,
   hour: number | null,
+  minute = 0,
 ): VerificationData {
-  const hourStr = hour !== null ? `${String(hour).padStart(2, '0')}:00` : 'Unknown';
+  const hourStr = hour !== null ? `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}` : 'Unknown';
   const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
   const fullInputStr = hour !== null ? `${dateStr} ${hourStr}` : dateStr;
 
@@ -90,40 +91,49 @@ export function generateVerification(
     },
     {
       step: '2',
-      label: 'Lunar Calendar Conversion',
-      input: dateStr,
-      output: `${bazi.year.stem}${bazi.year.branch}年 ${bazi.birthInfo.lunarCn}`,
-      explanation: 'We use astronomical ephemeris data (not simplified calendar tables) to convert the solar date to the Chinese lunisolar calendar. This accounts for leap months, intercalary adjustments, and the precise solar-lunar cycle alignment.',
+      label: 'Time Convention',
+      input: bazi.calculation.inputClockTime,
+      output: bazi.calculation.calculatedTime,
+      explanation: bazi.calculation.timeBasis === 'true-solar'
+        ? `The recorded clock time is corrected by longitude (${bazi.calculation.longitudeCorrectionMinutes} minutes) and equation of time (${bazi.calculation.equationOfTimeMinutes} minutes). Total correction: ${bazi.calculation.totalCorrectionMinutes} minutes.`
+        : 'The recorded local standard time is used without solar-time correction. This convention is retained explicitly because BaZi schools differ on true-solar-time use.',
     },
     {
       step: '3',
+      label: 'Lunisolar Calendar Conversion',
+      input: bazi.calculation.calculatedTime,
+      output: `${bazi.year.stem}${bazi.year.branch}年 ${bazi.birthInfo.lunarCn}`,
+      explanation: 'The deterministic calendar engine converts the calculated civil date and time to Chinese lunisolar fields, including leap-month and solar-term boundaries.',
+    },
+    {
+      step: '4',
       label: 'Year Pillar (立春 Boundary)',
       input: `Year: ${year}`,
       output: `${bazi.year.stem}${bazi.year.branch} (${bazi.year.stemElementEn} ${bazi.year.stemPolarity} · ${bazi.year.animalCn}${bazi.year.animal})`,
       explanation: `The BaZi year does NOT start on January 1, nor on Lunar New Year. It starts at 立春 (Lichun, Start of Spring), typically February 3-5. Anyone born between January 1 and 立春 belongs to the PREVIOUS year's pillar. This is the #1 error made by AI chatbots.`,
     },
     {
-      step: '4',
+      step: '5',
       label: 'Month Pillar (节气 Boundary)',
       input: `Calendar month: ${month}`,
       output: `${bazi.month.stem}${bazi.month.branch} (${getMonthName(bazi.month.branch)})`,
       explanation: `BaZi months change at solar terms (节气), not on the 1st of each calendar month. This month is governed by ${getMonthSolarTerm(bazi.month.branch)}. A birth on May 3 vs May 8 could produce entirely different month pillars. The month stem is derived from the Year Stem using the 五虎遁 (Five Tigers) formula.`,
     },
     {
-      step: '5',
+      step: '6',
       label: 'Day Pillar (甲子 Cycle)',
       input: dateStr,
       output: `${bazi.day.stem}${bazi.day.branch} (${bazi.day.nayin} · ${bazi.day.nayinEn})`,
-      explanation: 'The day pillar follows the 60 甲子 (Jiazi) cycle — a continuous count that has run unbroken for thousands of years. There is no formula to "calculate" it from the date alone; it requires an authoritative ephemeris table. This is why LLMs frequently produce wrong day pillars.',
+      explanation: 'The day pillar follows the deterministic 60甲子 cycle implemented by the calendar engine. It is computed in code rather than guessed by the language model.',
     },
     {
-      step: '6',
+      step: '7',
       label: 'Hour Pillar (时辰 Mapping)',
       input: hour !== null ? `Birth hour: ${hourStr}` : 'Birth hour: Not provided',
-      output: `${bazi.hour.stem}${bazi.hour.branch}`,
+      output: bazi.hourKnown ? `${bazi.hour.stem}${bazi.hour.branch}` : 'Unknown — not calculated',
       explanation: hour !== null
         ? `Chinese hours (时辰) are 2-hour blocks. ${hourStr} falls in the ${bazi.hour.branch}时 period. We use sect=1 convention (子时换日): births at 23:00-00:59 (子时) use the NEXT day's stem for hour calculation. The hour stem is derived from the Day Stem using the 五鼠遁 (Five Rats) formula.`
-        : 'Hour was not provided. A default hour pillar is used. For maximum accuracy, providing the birth hour is recommended.',
+        : 'Hour was not provided. The Hour Pillar is marked unknown and excluded from element balance, interactions, and AI interpretation.',
     },
   ];
 
@@ -131,7 +141,7 @@ export function generateVerification(
   const yearPillarStr = `${bazi.year.stem}${bazi.year.branch}`;
   const monthPillarStr = `${bazi.month.stem}${bazi.month.branch}`;
   const dayPillarStr = `${bazi.day.stem}${bazi.day.branch}`;
-  const hourPillarStr = `${bazi.hour.stem}${bazi.hour.branch}`;
+  const hourPillarStr = bazi.hourKnown ? `${bazi.hour.stem}${bazi.hour.branch}` : 'Unknown';
 
   // Determine if this person's birth is in the danger zone for year pillar errors
   const isJanFeb = month === 1 || month === 2;
@@ -165,7 +175,9 @@ export function generateVerification(
       category: '子时 Day Boundary',
       whatLLMsGetWrong: 'Treat midnight (00:00) as the day boundary for BaZi. Births at 23:00-23:59 get the wrong day-hour combination.',
       correctMethod: '子时 (Zi hour, 23:00-00:59) bridges two calendar days. With sect=1 convention, 23:00 already counts as the next day\'s 子时, changing both day and hour pillars.',
-      ourResult: hour !== null && hour === 23
+      ourResult: hour === null
+        ? 'Birth hour was not provided, so Daimon does not present or interpret an Hour Pillar.'
+        : hour === 23
         ? `Your birth at 23:xx is in 子时 — we correctly advanced the day pillar. An LLM would likely keep the previous day's pillar.`
         : `Your hour pillar: ${hourPillarStr}. ${hour !== null && hour >= 23 ? 'Late-night birth — 子时换日 rule applied.' : 'Not in the 子时 danger zone, but the rule is critical for ~8% of births.'}`,
       typicalLLMError: 'Keeps the calendar date\'s day pillar even for 23:00-23:59 births, producing cascading errors in day stem, hour stem, and all Ten God calculations',
@@ -200,17 +212,17 @@ export function generateVerification(
   // --- Engine Info ---
   const engineInfo = {
     engine: 'lunar-javascript',
-    version: '1.6.12',
-    method: 'Astronomical Ephemeris Calculation',
+    version: bazi.calculation.engineVersion,
+    method: `${bazi.calculation.methodVersion} · ${bazi.calculation.timeBasis === 'true-solar' ? '真太阳时' : '标准时间'}`,
     features: [
       '节气-based month boundaries',
-      '子时换日 (sect=1)',
-      'Complete 神煞 analysis',
+      bazi.calculation.dayBoundarySect === 1 ? '子初换日（sect=1）' : '子正换日（sect=2）',
+      'Exact birth minute',
+      bazi.calculation.timeBasis === 'true-solar' ? 'Longitude + equation-of-time correction' : 'Explicit standard-time convention',
       '60甲子 nayin lookup',
       '大运/流年 calculation',
       'Branch interaction analysis (冲合害)',
-      '格局 chart pattern identification',
-      '空亡 void branch detection',
+      'Interpretation fields marked as school-dependent',
     ],
   };
 

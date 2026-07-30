@@ -17,26 +17,26 @@ export default function MatchShareCard({ compatibility, nameA, nameB }: MatchSha
   const [copied, setCopied] = useState(false);
 
   const handleCopyText = async () => {
-    const text = `${nameA} × ${nameB} | Daimon 命運配對
+    const text = `${nameA} × ${nameB}｜Daimon關係自省
 
-契合度: ${compatibility.overallScore}/100
+符號參考指數：${compatibility.overallScore}/100
 
-日主: ${compatibility.dayMasterRelation.stemA} (${compatibility.dayMasterRelation.elementA}) × ${compatibility.dayMasterRelation.stemB} (${compatibility.dayMasterRelation.elementB})
+日主：${compatibility.dayMasterRelation.stemA}（${compatibility.dayMasterRelation.elementA}）× ${compatibility.dayMasterRelation.stemB}（${compatibility.dayMasterRelation.elementB}）
 ${compatibility.dayMasterRelation.elementRelation}
 
-情感: ${compatibility.categoryScores.emotional}/100
-智識: ${compatibility.categoryScores.intellectual}/100
-感應: ${compatibility.categoryScores.physical}/100
-靈性: ${compatibility.categoryScores.spiritual}/100
-務實: ${compatibility.categoryScores.practical}/100
+情感：${compatibility.categoryScores.emotional}/100
+智識：${compatibility.categoryScores.intellectual}/100
+感應：${compatibility.categoryScores.physical}/100
+靈性：${compatibility.categoryScores.spiritual}/100
+務實：${compatibility.categoryScores.practical}/100
 
-優勢:
+可討論線索：
 ${compatibility.strengths.map(s => `+ ${s}`).join('\n')}
 
-挑戰:
+待核對線索：
 ${compatibility.challenges.map(c => `! ${c}`).join('\n')}
 
-解讀你的命運配對 👉 daimon.app`;
+分數是自省指數，不是關係概率。前往Daimon：daimon-aqa.pages.dev/match`;
 
     try {
       await navigator.clipboard.writeText(text);
@@ -55,11 +55,11 @@ ${compatibility.challenges.map(c => `! ${c}`).join('\n')}
   };
 
   const handleNativeShare = async () => {
-    const text = `${nameA} × ${nameB} — 契合度: ${compatibility.overallScore}/100 | 解讀你的命運配對 👉 daimon.app`;
+    const text = `${nameA} × ${nameB}｜Daimon關係自省：符號參考指數${compatibility.overallScore}/100。分數不是關係概率。`;
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `${nameA} × ${nameB} | Daimon 命運配對`,
+          title: `${nameA} × ${nameB}｜Daimon關係自省`,
           text,
           url: window.location.href,
         });
@@ -111,7 +111,7 @@ ${compatibility.challenges.map(c => `! ${c}`).join('\n')}
         <div className="relative z-10">
           {/* Header */}
           <div className="text-center mb-4">
-            <div className="text-gold-500 text-[10px] tracking-[0.2em] uppercase mb-2">DAIMON · 命運配對</div>
+            <div className="text-gold-500 text-[10px] tracking-[0.2em] uppercase mb-2">DAIMON · 關係自省</div>
             <div className="flex items-center justify-center gap-3 mb-3">
               <span className="text-white text-sm font-semibold">{nameA}</span>
               <span className="text-gold-500/50 text-xs chinese-char">x</span>

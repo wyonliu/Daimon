@@ -8,8 +8,9 @@ import MatchShareCard from '@/components/MatchShareCard';
 import InlinePaywall from '@/components/InlinePaywall';
 import { isPro, canUseReading, useReading } from '@/lib/subscription';
 import { useLocale } from '@/components/LocaleProvider';
-import { getInviteUrl } from '@/lib/invite';
 import { generateMatchCard, shareOrDownloadCanvas, MatchCardData } from '@/lib/share-image';
+import { getAnonymousId, track } from '@/lib/analytics';
+import { CITIES } from '@/lib/bazi/cities';
 
 // ==================== Types ====================
 
@@ -19,12 +20,29 @@ interface PersonData {
   month: string;
   day: string;
   hour: string;
+  minute: string;
+  cityKey: string;
   gender: 'male' | 'female';
 }
 
+type MatchChartView = Pick<BaziResult, 'fiveElements'> & { hourStatus?: 'included' | 'unknown' | 'boundary-excluded' };
+
 const defaultPerson = (): PersonData => ({
-  name: '', year: '', month: '', day: '', hour: '', gender: 'male',
+  name: '', year: '', month: '', day: '', hour: '', minute: '0', cityKey: '', gender: 'male',
 });
+
+function personPayload(person: PersonData, fallbackName: string) {
+  return {
+    year: parseInt(person.year),
+    month: parseInt(person.month),
+    day: parseInt(person.day),
+    hour: person.hour ? parseInt(person.hour) : null,
+    minute: person.hour ? parseInt(person.minute) : 0,
+    cityKey: person.cityKey,
+    gender: person.gender,
+    name: person.name || fallbackName,
+  };
+}
 
 // ==================== Markdown Renderer ====================
 
@@ -203,7 +221,8 @@ function PersonForm({ label, labelCn, data, onChange }: {
       </div>
 
       {/* Hour (optional) */}
-      <div className="select-premium">
+      <div className="grid grid-cols-2 gap-2">
+        <div className="select-premium">
         <select
           value={data.hour}
           onChange={(e) => onChange({ ...data, hour: e.target.value })}
@@ -214,7 +233,22 @@ function PersonForm({ label, labelCn, data, onChange }: {
             <option key={h.value} value={h.value}>{h.label}</option>
           ))}
         </select>
+        </div>
+        <div className="select-premium">
+          <select value={data.minute} onChange={(e) => onChange({ ...data, minute: e.target.value })} disabled={!data.hour} className={selectClass} aria-label="出生分鐘">
+            {Array.from({ length: 60 }, (_, value) => <option key={value} value={value}>{String(value).padStart(2, '0')}分</option>)}
+          </select>
+        </div>
       </div>
+      {data.hour && (
+        <div className="select-premium">
+          <select value={data.cityKey} onChange={(e) => onChange({ ...data, cityKey: e.target.value })} className={selectClass} aria-label="出生城市">
+            <option value="">出生城市未提供</option>
+            {CITIES.map((city) => <option key={city.key} value={city.key}>{city.zh}／{city.en}</option>)}
+          </select>
+        </div>
+      )}
+      <p className="text-[10px] leading-relaxed text-gray-600">請按出生證明輸入到分鐘；選擇城市後會還原歷史夏令時，並按真太陽時排盤。</p>
     </div>
   );
 }
@@ -375,22 +409,43 @@ export default function MatchPage() {
   const [error, setError] = useState('');
 
   const [compatibility, setCompatibility] = useState<CompatibilityResult | null>(null);
-  const [baziA, setBaziA] = useState<BaziResult | null>(null);
-  const [baziB, setBaziB] = useState<BaziResult | null>(null);
+  const [baziA, setBaziA] = useState<MatchChartView | null>(null);
+  const [baziB, setBaziB] = useState<MatchChartView | null>(null);
   const [aiReading, setAiReading] = useState('');
   const [showShare, setShowShare] = useState(false);
   const [userIsPro, setUserIsPro] = useState(false);
-  const [inviteUrl, setInviteUrl] = useState<string | null>(null);
-  const [inviteCopied, setInviteCopied] = useState(false);
   const [generatingCard, setGeneratingCard] = useState(false);
+  const [inviteCode, setInviteCode] = useState('');
+  const [inviteDisplayName, setInviteDisplayName] = useState('');
+  const [inviteLoading, setInviteLoading] = useState(false);
+  const [inviteCreating, setInviteCreating] = useState(false);
+  const [inviteLink, setInviteLink] = useState('');
+  const [inviteCopied, setInviteCopied] = useState(false);
 
   const resultsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setUserIsPro(isPro() || canUseReading());
+    const code = new URLSearchParams(window.location.search).get('invite') || '';
+    if (!code) return;
+    setInviteLoading(true);
+    void fetch(`/api/match/invite/${encodeURIComponent(code)}`, { cache: 'no-store' })
+      .then(async (response) => {
+        if (!response.ok) throw new Error('invalid-invite');
+        const preview = await response.json() as { valid: boolean; displayName?: string };
+        if (!preview.valid || !preview.displayName) throw new Error('invalid-invite');
+        const displayName = preview.displayName;
+        setInviteCode(code);
+        setInviteDisplayName(displayName);
+        setPersonA((current) => ({ ...current, name: displayName }));
+      })
+      .catch(() => setError('邀請已使用、過期或不存在。請讓建立者重新發送。'))
+      .finally(() => setInviteLoading(false));
   }, []);
 
-  const canSubmit = personA.year && personA.month && personA.day && personB.year && personB.month && personB.day;
+  const personAComplete = Boolean(personA.year && personA.month && personA.day);
+  const personBComplete = Boolean(personB.year && personB.month && personB.day);
+  const canSubmit = inviteCode ? personBComplete : personAComplete && personBComplete;
 
   // Auto-scroll to results when compatibility loads
   useEffect(() => {
@@ -417,23 +472,13 @@ export default function MatchPage() {
       const response = await fetch('/api/match', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          personA: {
-            year: parseInt(personA.year),
-            month: parseInt(personA.month),
-            day: parseInt(personA.day),
-            hour: personA.hour ? parseInt(personA.hour) : null,
-            gender: personA.gender,
-            name: personA.name || '甲方',
-          },
-          personB: {
-            year: parseInt(personB.year),
-            month: parseInt(personB.month),
-            day: parseInt(personB.day),
-            hour: personB.hour ? parseInt(personB.hour) : null,
-            gender: personB.gender,
-            name: personB.name || '乙方',
-          },
+        body: JSON.stringify(inviteCode ? {
+          inviteCode,
+          personB: personPayload(personB, '乙方'),
+          locale,
+        } : {
+          personA: personPayload(personA, '甲方'),
+          personB: personPayload(personB, '乙方'),
           locale,
         }),
       });
@@ -447,6 +492,7 @@ export default function MatchPage() {
           throw new Error(data.error);
         }
         setCompatibility(data.compatibility);
+        track('relationship_view', { source: 'match_result' });
         setBaziA(data.baziA);
         setBaziB(data.baziB);
         if (!isPro()) useReading();
@@ -480,6 +526,7 @@ export default function MatchPage() {
 
             if (parsed.type === 'data') {
               setCompatibility(parsed.compatibility);
+              track('relationship_view', { source: 'match_result' });
               setBaziA(parsed.baziA);
               setBaziB(parsed.baziB);
               if (!isPro()) useReading();
@@ -495,7 +542,7 @@ export default function MatchPage() {
       }
     } catch (err) {
       console.error('Match error:', err);
-      setError('計算緣分配對失敗，請再試一次。');
+      setError('計算關係參考失敗，請再試一次。');
       setLoading(false);
     }
   };
@@ -505,38 +552,44 @@ export default function MatchPage() {
 
   const [shareCopied, setShareCopied] = useState(false);
 
-  // Generate invite URL when compatibility loads
-  useEffect(() => {
-    if (compatibility && !inviteUrl) {
-      const url = getInviteUrl({
-        nameA,
-        yearA: parseInt(personA.year),
-        monthA: parseInt(personA.month),
-        dayA: parseInt(personA.day),
-        hourA: personA.hour ? parseInt(personA.hour) : null,
-        genderA: personA.gender,
+  const handleCreateInvite = async () => {
+    if (!personAComplete) return;
+    setInviteCreating(true);
+    setError('');
+    try {
+      const response = await fetch('/api/match/invite', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          anonymousId: getAnonymousId(),
+          person: personPayload(personA, ''),
+        }),
       });
-      setInviteUrl(url);
+      if (!response.ok) throw new Error('create-failed');
+      const data = await response.json() as { code: string };
+      const link = `${window.location.origin}/match/invite/${data.code}`;
+      setInviteLink(link);
+      track('share_created', { share_type: 'match_invite' });
+    } catch {
+      setError('建立私密邀請失敗，請稍後再試。');
+    } finally {
+      setInviteCreating(false);
     }
-  }, [compatibility, inviteUrl, nameA, personA]);
+  };
 
-  const handleShareInvite = async () => {
-    if (!inviteUrl || !compatibility) return;
-    const text = `${nameA} 想知道和你的緣分配對 — 輸入你的生辰，揭曉命中注定的連結 👉 ${inviteUrl}`;
-    if (navigator.share) {
-      try {
+  const handleCopyInvite = async () => {
+    if (!inviteLink) return;
+    const text = `${personA.name || '我'}邀請你在Daimon一起合盤：${inviteLink}`;
+    try {
+      if (navigator.share) {
         await navigator.share({ text });
-      } catch {
-        // user cancelled
-      }
-    } else {
-      try {
+      } else {
         await navigator.clipboard.writeText(text);
         setInviteCopied(true);
         setTimeout(() => setInviteCopied(false), 2500);
-      } catch {
-        // clipboard not available
       }
+    } catch {
+      // The user may cancel the native share sheet.
     }
   };
 
@@ -559,10 +612,10 @@ export default function MatchPage() {
         spiritual: compatibility.categoryScores.spiritual,
         practical: compatibility.categoryScores.practical,
         strengths: compatibility.strengths,
-        inviteCode: inviteUrl ? 'yes' : undefined,
       };
       const canvas = await generateMatchCard(cardData);
       await shareOrDownloadCanvas(canvas, `daimon-match-${nameA}-${nameB}.png`);
+      track('share_created', { share_type: 'match_card' });
     } catch (err) {
       console.error('Failed to generate match card:', err);
     }
@@ -571,18 +624,19 @@ export default function MatchPage() {
 
   const handleShare = async () => {
     if (!compatibility) return;
-    const score = compatibility.overallScore;
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://daimon-app.vercel.app';
-    const text = `我和 ${nameB} 的八字配對分數是 ${score}/100！來看看你們的緣分 👉 ${origin}/match`;
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://daimon-aqa.pages.dev';
+    const text = `我和${nameB}完成了Daimon關係對話地圖，用具體問題核對相處模式。你也可以試試：${origin}/match`;
     if (navigator.share) {
       try {
         await navigator.share({ text });
+        track('share_created', { share_type: 'match_link' });
       } catch {
         // user cancelled or error — fall through silently
       }
     } else {
       try {
         await navigator.clipboard.writeText(text);
+        track('share_created', { share_type: 'match_link' });
         setShareCopied(true);
         setTimeout(() => setShareCopied(false), 2500);
       } catch {
@@ -624,10 +678,45 @@ export default function MatchPage() {
           </p>
 
           {/* Two Person Forms */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-            <PersonForm label={t('match.personA')} labelCn={t('match.personACn')} data={personA} onChange={setPersonA} />
+          <div className={`grid grid-cols-1 ${inviteCode ? '' : 'sm:grid-cols-2'} gap-4 mb-6`}>
+            {inviteCode ? (
+              <div className="rounded-2xl bg-gold-500/[0.04] border border-gold-500/20 p-5 text-center">
+                <div className="text-xs text-gold-500/60 mb-1">已驗證私密邀請</div>
+                <div className="text-base text-gray-200 font-semibold">{inviteDisplayName}已填寫資料</div>
+                <p className="text-xs text-gray-500 mt-2">完成本次合盤後，邀請會立即失效。</p>
+              </div>
+            ) : (
+              <PersonForm label={t('match.personA')} labelCn={t('match.personACn')} data={personA} onChange={setPersonA} />
+            )}
             <PersonForm label={t('match.personB')} labelCn={t('match.personBCn')} data={personB} onChange={setPersonB} />
           </div>
+
+          {!inviteCode && (
+            <div className="mb-6 rounded-xl border border-white/[0.06] bg-white/[0.02] p-4">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <div className="text-sm font-medium text-gray-300">讓對方自行填寫</div>
+                  <p className="text-xs text-gray-600 mt-1 leading-relaxed">先填甲方資料，再建立7天有效的私密邀請。出生資料不會出現在URL，成功合盤後服務端立即刪除邀請。</p>
+                </div>
+                <button
+                  type="button"
+                  disabled={!personAComplete || inviteCreating}
+                  onClick={handleCreateInvite}
+                  className="flex-shrink-0 px-3 py-2 rounded-lg border border-gold-500/30 text-xs text-gold-500 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-gold-500/5 transition-colors"
+                >
+                  {inviteCreating ? '建立中' : '建立邀請'}
+                </button>
+              </div>
+              {inviteLink && (
+                <div className="mt-3 flex gap-2">
+                  <input readOnly value={inviteLink} aria-label="私密邀請連結" className="min-w-0 flex-1 bg-void-lighter border border-gray-700 rounded-lg px-3 py-2 text-xs text-gray-400" />
+                  <button type="button" onClick={handleCopyInvite} className="px-3 py-2 rounded-lg bg-gold-500 text-void text-xs font-semibold">
+                    {inviteCopied ? '已複製' : '發送'}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Error */}
           {error && (
@@ -639,7 +728,7 @@ export default function MatchPage() {
           {/* Submit */}
           <button
             type="submit"
-            disabled={loading || !canSubmit}
+            disabled={loading || inviteLoading || !canSubmit}
             className="w-full py-3.5 rounded-lg font-semibold text-base transition-all duration-300 disabled:opacity-40 disabled:cursor-not-allowed bg-gradient-to-r from-gold-700 via-gold-500 to-gold-700 hover:from-gold-600 hover:via-gold-400 hover:to-gold-600 text-void glow-gold-soft hover:glow-gold press-effect btn-shimmer"
           >
             {loading ? (
@@ -661,17 +750,23 @@ export default function MatchPage() {
         {/* Results Section */}
         {compatibility && (
           <div ref={resultsRef} className="mt-10 space-y-6 fade-in">
-            {/* Overall Score */}
+            {/* Conversation map summary */}
             <div className="glass-card rounded-2xl p-6 text-center">
-              <div className="text-xs text-gray-500 uppercase tracking-wider mb-1">契合度</div>
-              <div className="text-xs text-gold-500/50 chinese-char mb-4">缘分指数</div>
-              <ScoreRing score={compatibility.overallScore} size={140} />
+              <div className="text-xs text-gray-500 uppercase tracking-wider mb-1">關係自省</div>
+              <div className="text-2xl font-display text-gradient-gold mb-3">對話地圖已生成</div>
+              <p className="mx-auto max-w-md text-xs text-gray-500 leading-relaxed">以下只整理兩張命盤的共同符號、差異與可討論問題，不對關係品質、吸引力、忠誠或未來結果打分。</p>
               <div className="mt-4 flex items-center justify-center gap-3">
                 <span className="text-sm text-gray-300 font-medium">{nameA}</span>
                 <span className="text-gold-500/50 text-xs">x</span>
                 <span className="text-sm text-gray-300 font-medium">{nameB}</span>
               </div>
             </div>
+
+            {(baziA?.hourStatus === 'boundary-excluded' || baziB?.hourStatus === 'boundary-excluded') && (
+              <div className="rounded-xl border border-amber-400/20 bg-amber-400/[0.06] p-3 text-xs leading-relaxed text-amber-200/80">
+                至少一方的校正時間距時辰邊界不超過15分鐘。本次已自動排除該方時柱及其衍生互動，避免把邊界誤差當成關係結論。
+              </div>
+            )}
 
             {/* Day Master Face-off */}
             <div className="glass-card rounded-2xl p-5">
@@ -695,21 +790,6 @@ export default function MatchPage() {
 
             {userIsPro ? (
               <>
-                {/* Category Scores */}
-                <div className="glass-card rounded-2xl p-5">
-                  <div className="flex items-center gap-2 mb-4">
-                    <h3 className="text-sm font-semibold text-gray-300 uppercase tracking-wider">契合維度</h3>
-                    <span className="text-sm text-gold-500/50 chinese-char">維度分析</span>
-                  </div>
-                  <div className="space-y-3">
-                    <CategoryBar label="情感" labelCn="情感" score={compatibility.categoryScores.emotional} />
-                    <CategoryBar label="智識" labelCn="智識" score={compatibility.categoryScores.intellectual} />
-                    <CategoryBar label="感應" labelCn="感應" score={compatibility.categoryScores.physical} />
-                    <CategoryBar label="靈性" labelCn="靈性" score={compatibility.categoryScores.spiritual} />
-                    <CategoryBar label="務實" labelCn="務實" score={compatibility.categoryScores.practical} />
-                  </div>
-                </div>
-
                 {/* Branch Interactions */}
                 <div className="glass-card rounded-2xl p-5">
                   <div className="flex items-center gap-2 mb-4">
@@ -839,30 +919,6 @@ export default function MatchPage() {
                 branchClashes={compatibility.branchInteractions.filter(bi => bi.type === 'clash').length}
                 onUpgrade={() => router.push('/pricing')}
               />
-            )}
-
-            {/* Invite Section — viral loop core */}
-            {inviteUrl && (
-              <div className="glass-card rounded-2xl p-5 border border-gold-500/20">
-                <div className="flex items-center gap-2.5 mb-3">
-                  <div className="w-8 h-8 rounded-full bg-gold-500/10 flex items-center justify-center flex-shrink-0">
-                    <span className="text-lg chinese-char text-gold-500">{'\u7de3'}</span>
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-semibold text-gray-200">邀請對方查看緣分</h3>
-                    <p className="text-xs text-gray-500">發送邀請連結，讓對方輸入生辰揭曉配對</p>
-                  </div>
-                </div>
-                <button
-                  onClick={handleShareInvite}
-                  className="w-full py-3 rounded-lg font-semibold text-sm bg-gradient-to-r from-gold-700 via-gold-500 to-gold-700 text-void hover:from-gold-600 hover:via-gold-400 hover:to-gold-600 transition-all press-effect btn-shimmer flex items-center justify-center gap-2"
-                >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
-                  </svg>
-                  {inviteCopied ? '已複製邀請連結！' : '發送緣分邀請'}
-                </button>
-              </div>
             )}
 
             {/* Share Section */}

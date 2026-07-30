@@ -1,131 +1,39 @@
-# ✦ Daimon — 你的命运引擎
+# Daimon
 
-> **八字四柱 × 西洋占星，全球首创跨传统命理平台**
->
-> *The world's first BaZi × Astrology cross-tradition destiny engine.*
+Daimon是一款面向香港及海外华人的八字自省产品。它用固定规则生成四柱、十神、五行、神煞、大运、流年与合盘结果，再通过AI把结果整理成每日记录、关系讨论和下一步行动问题。
 
-<div align="center">
+## 当前能力边界
 
-### [🌏 国际版 → daimon-app.vercel.app](https://daimon-app.vercel.app)　　[🇨🇳 中国版 → daimon-aqa.pages.dev](https://daimon-aqa.pages.dev)
+| 能力 | 当前状态 | 对外承诺 |
+|---|---|---|
+| 八字四柱 | 已实现，基于`lunar-javascript` | 结果可复现，建议与可信万年历交叉核对 |
+| 每日流日 | 已实现 | 作为记录与自省提示，不是确定性预测 |
+| 双人合盘 | 已实现，支持7天私密邀请与双方同意 | 分数仅为固定规则的自省指数，不是关系概率 |
+| 西方占星 | 太阳星座+近似月亮星座 | 不声称具备上升、完整行星或宫位能力 |
+| AI解读 | 通过OpenRouter调用模型 | 可能出错，不替代医疗、法律、投资等专业意见 |
+| 付费 | 尚未上线 | 测试阶段不收款，不通过客户端按钮伪造解锁 |
 
-**免费使用 · 无需注册 · 即开即算**
+## Web开发
 
-</div>
-
----
-
-## 什么是 Daimon？ *What is Daimon?*
-
-Daimon 是一个精密命理引擎，将中国**八字四柱**（天文历算）与**西洋占星**（行星运行）融合为一体。它不是 AI 瞎猜——它是基于 2000 年命理传统的数学运算，算出你真正的命盘。
-
-*Daimon is a precision destiny engine that fuses Chinese BaZi Four Pillars (astronomical calendar math) with Western Astrology into one unified reading. Not AI guesswork — actual calculation verified against traditional almanacs.*
-
----
-
-## 核心功能 *Core Features*
-
-### 1. 八字排盘 — Four Pillars Reading
-**输入生日，秒算命盘。** 精确到时柱，格局分析、神煞定位、大运流年一次看透。
-
-*Enter your birth date and get your complete Four Pillars chart instantly — chart structure, Spirit Sha stars, decade luck pillars, and annual forecasting.*
-
-- 格局 Chart structure type
-- 神煞 Spirit Sha identification
-- 大运 Decade luck pillars
-- 流年 Annual & monthly forecasting
-
-### 2. 每日流日运势 — Daily Destiny
-**每天不一样。** 用你的本命盘 × 今日天干地支交叉分析，精确到"今天适合做什么、要避免什么"。不是给全体摩羯座看的那种废话星座运程。
-
-*Your personalized daily destiny — your natal chart crossed with today's exact heavenly stems and earthly branches. Precision, not generic horoscope content.*
-
-→ [daimon-aqa.pages.dev/daily](https://daimon-aqa.pages.dev/daily)
-
-### 3. 缘分合盘 — Compatibility Analysis
-**16 组地支交互检测，数学级合盘。** 六合、六冲、相刑、三合……输入两人生日，算出感情底层逻辑。
-
-*16-pair earthly branch interaction matrix — Six Harmonies, Six Clashes, Penalties, Three Harmonies. Mathematical compatibility, not vibe-based guessing.*
-
-→ [daimon-aqa.pages.dev/match](https://daimon-aqa.pages.dev/match)
-
-### 4. 东西融合解读 — East × West Reading
-全球唯一将**四柱八字**与**西洋星盘**（太阳/月亮/上升星座 + 行星宫位）并列解读的工具。两套传统互相印证，命运轮廓更清晰。
-
-*The only tool that reads BaZi Four Pillars alongside Western natal chart (Sun/Moon/Rising + planetary houses) in a unified report.*
-
----
-
-## 为什么选 Daimon，不用 ChatGPT？ *Why Daimon, Not ChatGPT?*
-
-| 对比项 | ChatGPT / 通用 AI | **Daimon** |
-|--------|------------------|------------|
-| 八字排盘 | 经常算错天干地支 | 天文历算，100% 准确 |
-| 每日运势 | 通用生成，与你无关 | 基于你的本命盘精算 |
-| 合盘分析 | 模糊描述，无具体交互 | 16 组地支数学检测 |
-| 数据来源 | 语言模式拟合 | 2000 年命理传统 + 天文历 |
-| 隐私 | 你的信息训练模型 | 无服务器端存储，本地计算 |
-
-**ChatGPT 猜你的命。Daimon 算你的命。**
-
-*ChatGPT guesses. Daimon calculates.*
-
----
-
-## 运作原理 *How It Works*
-
-```
-输入生辰 → 天文历算 → 四柱八字盘 → AI 解读层 → 个性化报告
-Birth date → Astronomical calendar math → Four Pillars chart → AI interpretation → Personalized report
-         ↓
-    西洋星盘并列
-    Western natal chart
+```bash
+cd web
+npm install
+npm run dev
+npm run build
 ```
 
-1. **输入生日**（年/月/日/时） — Enter birth year, month, day, hour
-2. **引擎计算** 天干地支、格局、神煞 — Engine calculates stems, branches, structure, stars
-3. **AI 解读** 融合两套传统生成报告 — AI interprets fusing both traditions
-4. **每日更新** 流日运势基于今天日柱实时计算 — Daily destiny recalculated fresh each day
+环境变量：
 
----
+```bash
+OPENROUTER_API_KEY=your_key
+```
 
-## 技术栈 *Tech Stack*
+当前生产体验地址：[daimon-aqa.pages.dev](https://daimon-aqa.pages.dev)。非支付产品链路、匿名D1数据底座、可导出／删除的数据权利及私密合盘邀请已经上线；订单、权益、退款与恢复购买将在支付账户开通后接入。
 
-| 层 Layer | 技术 Tech |
-|---------|-----------|
-| Frontend | Next.js 14 · TypeScript · Tailwind CSS |
-| 命理引擎 BaZi Engine | 纯 TypeScript 天文历算 Pure TS astronomical calendar math |
-| AI 解读层 AI Layer | Claude API (Anthropic) |
-| 部署 Deploy | Vercel (国际) · Cloudflare Pages (中国) |
-| 支付 Payment | 支付宝 Alipay |
+## 产品方向
 
----
+90天商业化指标、竞品拆解、上线闸门与停止条件见[商业化作战基线](docs/DAIMON_90天商业化作战基线_2026-07-30.md)。核心路径不是继续堆算命功能，而是打穿四个闭环：首次命盘激活、每日自省、关系邀请、可信付费。
 
-## 快速体验 *Try It Now*
+## 名称
 
-**中国大陆用户：** [daimon-aqa.pages.dev](https://daimon-aqa.pages.dev)
-
-**海外 / 港台用户：** [daimon-app.vercel.app](https://daimon-app.vercel.app)
-
-- 命盘解读 → [/reading](https://daimon-app.vercel.app)
-- 每日运势 → [/daily](https://daimon-app.vercel.app/daily)
-- 缘分合盘 → [/match](https://daimon-app.vercel.app/match)
-
----
-
-## 名称由来 *The Name*
-
-苏格拉底说他脑子里有个声音指引他，他称之为 **Daimon**——不是恶魔，而是守护神，真我的声音。
-
-*Socrates said he had an inner voice that guided him. He called it his Daimon — not a demon, but a guardian spirit. The voice of the true self.*
-
----
-
-<div align="center">
-
-**"你的命运不是星座写的通稿。它是专属于你的数学。"**
-
-*"Your destiny isn't generic horoscope copy. It's mathematics, written specifically for you."*
-
-[立即开始 → daimon-aqa.pages.dev](https://daimon-aqa.pages.dev)
-
-</div>
+苏格拉底把内在指引之声称为Daimon。产品因此强调“帮助用户看清自己”，而不是替用户宣判命运。

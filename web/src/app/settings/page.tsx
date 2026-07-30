@@ -5,6 +5,10 @@ import { useRouter } from 'next/navigation';
 import { getProfile, clearProfile, UserProfile } from '@/lib/user-profile';
 import { getUserPlan, isPro, getReadingsRemaining } from '@/lib/subscription';
 import { useLocale } from '@/components/LocaleProvider';
+import Link from 'next/link';
+import FeedbackCard from '@/components/FeedbackCard';
+import { deleteAllDaimonData, downloadDaimonData } from '@/lib/data-control';
+import { getAnalyticsConsent, setAnalyticsConsent, track, type AnalyticsConsent } from '@/lib/analytics';
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -14,6 +18,8 @@ export default function SettingsPage() {
   const [readingsLeft, setReadingsLeft] = useState(0);
   const [maxReadings, setMaxReadings] = useState(3);
   const [mounted, setMounted] = useState(false);
+  const [analyticsConsent, setConsentState] = useState<AnalyticsConsent>('unknown');
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     setProfile(getProfile());
@@ -21,6 +27,7 @@ export default function SettingsPage() {
     setReadingsLeft(getReadingsRemaining());
     const plan = getUserPlan();
     setMaxReadings(plan.maxFreeReadings);
+    setConsentState(getAnalyticsConsent());
     setMounted(true);
   }, []);
 
@@ -29,6 +36,28 @@ export default function SettingsPage() {
       clearProfile();
       setProfile(null);
     }
+  };
+
+  const handleExport = () => {
+    downloadDaimonData();
+    track('data_exported');
+  };
+
+  const handleDeleteAll = async () => {
+    const warning = locale === 'zh-TW'
+      ? '這會永久刪除此瀏覽器內的生日、日記、對話、偏好與匿名產品資料。請先匯出備份。確定繼續？'
+      : 'This permanently deletes birth data, journals, chats, preferences, and anonymous product data. Export a backup first. Continue?';
+    if (!confirm(warning)) return;
+    setDeleting(true);
+    await deleteAllDaimonData();
+    window.location.assign('/');
+  };
+
+  const handleConsent = (enabled: boolean) => {
+    const next = enabled ? 'granted' : 'denied';
+    setAnalyticsConsent(next);
+    setConsentState(next);
+    if (enabled) track('analytics_consent', { enabled: true });
   };
 
   if (!mounted) {
@@ -124,6 +153,41 @@ export default function SettingsPage() {
             </div>
           )}
         </section>
+
+        {/* Privacy and data controls */}
+        <section className="glass-card rounded-2xl p-6">
+          <h2 className="font-display text-lg font-semibold text-gray-200">
+            {locale === 'zh-TW' ? '隱私與資料控制' : 'Privacy and data controls'}
+          </h2>
+          <p className="mt-1 text-xs leading-relaxed text-gray-500">
+            {locale === 'zh-TW' ? '生日、命盤、日記與對話保存在這個瀏覽器。你可以隨時匯出或完整刪除。' : 'Birth data, charts, journals, and chats stay in this browser. Export or delete them anytime.'}
+          </p>
+
+          <div className="mt-4 flex items-center justify-between gap-4 rounded-xl border border-gray-800 px-4 py-3">
+            <div>
+              <div className="text-sm text-gray-300">{locale === 'zh-TW' ? '匿名產品分析' : 'Anonymous product analytics'}</div>
+              <div className="mt-0.5 text-[11px] text-gray-600">{locale === 'zh-TW' ? '不含姓名、生日、命盤、日記或對話' : 'Never includes names, birth data, charts, journals, or chats'}</div>
+            </div>
+            <button onClick={() => handleConsent(analyticsConsent !== 'granted')} role="switch" aria-checked={analyticsConsent === 'granted'} className={`relative h-7 w-12 flex-shrink-0 rounded-full transition-colors ${analyticsConsent === 'granted' ? 'bg-gold-500' : 'bg-gray-700'}`}>
+              <span className={`absolute top-1 h-5 w-5 rounded-full bg-white transition-transform ${analyticsConsent === 'granted' ? 'translate-x-6' : 'translate-x-1'}`} />
+            </button>
+          </div>
+
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            <button onClick={handleExport} className="rounded-lg border border-gold-500/25 py-2.5 text-sm text-gold-500 hover:bg-gold-500/5">
+              {locale === 'zh-TW' ? '匯出我的資料' : 'Export my data'}
+            </button>
+            <button onClick={handleDeleteAll} disabled={deleting} className="rounded-lg border border-red-500/25 py-2.5 text-sm text-red-400 hover:bg-red-500/5 disabled:opacity-40">
+              {deleting ? (locale === 'zh-TW' ? '刪除中…' : 'Deleting…') : (locale === 'zh-TW' ? '完整刪除資料' : 'Delete all data')}
+            </button>
+          </div>
+          <div className="mt-4 flex justify-center gap-4 text-xs text-gray-600">
+            <Link href="/privacy" className="hover:text-gold-500">{locale === 'zh-TW' ? '隱私政策' : 'Privacy'}</Link>
+            <Link href="/terms" className="hover:text-gold-500">{locale === 'zh-TW' ? '使用條款' : 'Terms'}</Link>
+          </div>
+        </section>
+
+        <FeedbackCard />
 
         {/* Subscription Section */}
         <section className="glass-card rounded-2xl p-6">

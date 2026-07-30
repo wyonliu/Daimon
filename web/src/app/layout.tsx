@@ -3,6 +3,7 @@ import './globals.css'
 import BottomNav from '@/components/BottomNav'
 import InstallPrompt from '@/components/InstallPrompt'
 import { LocaleProvider } from '@/components/LocaleProvider'
+import PrivacyNotice from '@/components/PrivacyNotice'
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -12,12 +13,13 @@ export const viewport: Viewport = {
 }
 
 export const metadata: Metadata = {
-  title: 'Daimon — 東西方命理引擎',
-  description: '全球首創跨傳統命理分析。八字四柱命理結合西方占星術，專業級命運解讀引擎。',
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://daimon-aqa.pages.dev'),
+  title: 'Daimon — 八字自省與每日指引',
+  description: '以可核對的八字排盤、每日記錄與AI對話，幫助您整理感受、關係與下一步行動。',
   keywords: '八字, 四柱命理, 占星, 命運, 命理分析, bazi, astrology, 星座, 運勢, 合盤',
   openGraph: {
     title: 'Daimon — 知命・改運',
-    description: '專業級八字命理 + 西方占星分析引擎。東西方命理傳統，一次深度解讀。',
+    description: '可核對的八字排盤、每日記錄與AI自省對話。',
     type: 'website',
     siteName: 'Daimon',
     locale: 'zh_TW',
@@ -25,7 +27,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Daimon — 知命・改運',
-    description: '專業級八字命理 + 西方占星分析引擎',
+    description: '可核對的八字排盤、每日記錄與AI自省對話',
   },
   appleWebApp: {
     capable: true,
@@ -49,14 +51,14 @@ export default function RootLayout({
               "@context": "https://schema.org",
               "@type": "WebApplication",
               "name": "Daimon",
-              "description": "專業級八字命理與西洋占星分析引擎",
-              "url": "https://daimon-app.vercel.app",
+              "description": "以八字排盤、每日記錄與AI對話提供自省指引",
+              "url": process.env.NEXT_PUBLIC_SITE_URL || "https://daimon-aqa.pages.dev",
               "applicationCategory": "LifestyleApplication",
               "operatingSystem": "Web",
               "offers": {
                 "@type": "Offer",
                 "price": "0",
-                "priceCurrency": "CNY"
+                "priceCurrency": "HKD"
               },
               "inLanguage": ["zh-TW", "en"]
             })
@@ -83,6 +85,7 @@ export default function RootLayout({
           {children}
           <BottomNav />
           <InstallPrompt />
+          <PrivacyNotice />
         </LocaleProvider>
       </body>
     </html>

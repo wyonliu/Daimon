@@ -9,6 +9,12 @@ export interface UserProfile {
   month: number;
   day: number;
   hour: number | null;
+  minute: number;
+  cityKey?: string;
+  longitude?: number;
+  tzMeridian?: number;
+  timeZone?: string;
+  timeBasis: 'standard' | 'true-solar';
   gender: 'male' | 'female';
   savedAt: string; // ISO date
 }
@@ -29,7 +35,20 @@ export function getProfile(): UserProfile | null {
   try {
     const stored = localStorage.getItem(PROFILE_KEY);
     if (!stored) return null;
-    return JSON.parse(stored) as UserProfile;
+    const parsed = JSON.parse(stored) as Partial<UserProfile>;
+    if (!parsed.name || !Number.isInteger(parsed.year) || !Number.isInteger(parsed.month) || !Number.isInteger(parsed.day)) return null;
+    return {
+      ...parsed,
+      name: parsed.name,
+      year: parsed.year!,
+      month: parsed.month!,
+      day: parsed.day!,
+      hour: Number.isInteger(parsed.hour) ? parsed.hour! : null,
+      minute: Number.isInteger(parsed.minute) ? Math.min(59, Math.max(0, parsed.minute!)) : 0,
+      gender: parsed.gender === 'female' ? 'female' : 'male',
+      timeBasis: parsed.timeBasis === 'true-solar' && typeof parsed.longitude === 'number' ? 'true-solar' : 'standard',
+      savedAt: parsed.savedAt || new Date(0).toISOString(),
+    };
   } catch {
     return null;
   }

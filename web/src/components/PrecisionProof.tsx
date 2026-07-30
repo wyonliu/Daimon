@@ -10,6 +10,7 @@ interface PrecisionProofProps {
   month: number;
   day: number;
   hour: number | null;
+  minute: number;
 }
 
 // ==================== Sub Components ====================
@@ -25,10 +26,10 @@ function AccuracyShield({ engineInfo }: { engineInfo: VerificationData['engineIn
       </div>
 
       <h2 className="font-display text-2xl font-bold text-gradient-gold mb-2">
-        精準驗證
+        計算核對
       </h2>
       <p className="text-sm text-gray-400 mb-5">
-        您的命盤由天文曆算引擎以數學精度計算
+        您的四柱由固定規則計算，可與可信萬年曆交叉核對
       </p>
 
       <div className="flex flex-wrap justify-center gap-3">
@@ -196,9 +197,9 @@ function CalculationStepAccordion({ steps }: { steps: VerificationData['calculat
 
 function VerifyYourself() {
   const links = [
-    { name: 'SiZhu (四柱) Calculator', url: 'https://www.sizhu.com', note: 'Professional BaZi reference' },
-    { name: 'Lunar Calendar (寿星万年历)', url: 'https://www.nongli.com', note: 'Solar term verification' },
-    { name: 'Hong Kong Observatory', url: 'https://www.hko.gov.hk', note: 'Astronomical data source' },
+    { name: 'lunar-javascript', url: 'https://github.com/6tail/lunar-javascript', note: '四柱历法引擎与源码' },
+    { name: '香港天文台', url: 'https://www.hko.gov.hk/tc/gts/time/item_list.htm', note: '标准时间与视太阳时定义' },
+    { name: 'NOAA太阳计算公式', url: 'https://gml.noaa.gov/grad/solcalc/solareqns.PDF', note: '均时差与真太阳时公式' },
   ];
 
   return (
@@ -235,23 +236,39 @@ function VerifyYourself() {
 
 // ==================== Main Component ====================
 
-export default function PrecisionProof({ bazi, year, month, day, hour }: PrecisionProofProps) {
-  const verification = generateVerification(bazi, year, month, day, hour);
+export default function PrecisionProof({ bazi, year, month, day, hour, minute }: PrecisionProofProps) {
+  const verification = generateVerification(bazi, year, month, day, hour, minute);
 
   return (
     <div className="space-y-8 fade-in pb-8">
       {/* Accuracy Shield */}
       <AccuracyShield engineInfo={verification.engineInfo} />
 
+      <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5">
+        <h3 className="text-sm font-semibold text-gray-200">本次計算口徑</h3>
+        <div className="mt-3 grid gap-2 text-xs text-gray-500 sm:grid-cols-2">
+          <p>輸入鐘表時間：<span className="text-gray-300">{bazi.calculation.inputClockTime}</span></p>
+          <p>實際排盤時間：<span className="text-gray-300">{bazi.calculation.calculatedTime}</span></p>
+          <p>時間口徑：<span className="text-gray-300">{bazi.calculation.timeBasis === 'true-solar' ? '真太陽時' : '出生地標準時間'}</span></p>
+          <p>總校正：<span className="text-gray-300">{bazi.calculation.totalCorrectionMinutes > 0 ? '+' : ''}{bazi.calculation.totalCorrectionMinutes}分鐘</span></p>
+          {bazi.calculation.timeZone && <p>歷史時制：<span className="text-gray-300">{bazi.calculation.timeZone}／UTC{bazi.calculation.clockUtcOffsetMinutes !== null ? `${bazi.calculation.clockUtcOffsetMinutes >= 0 ? '+' : ''}${bazi.calculation.clockUtcOffsetMinutes / 60}` : '未知'}</span></p>}
+          {bazi.calculation.civilTimeAdjustmentMinutes !== 0 && <p>夏令時還原：<span className="text-gray-300">{bazi.calculation.civilTimeAdjustmentMinutes}分鐘</span></p>}
+          <p>換日流派：<span className="text-gray-300">{bazi.calculation.dayBoundarySect === 1 ? '子初換日（23：00）' : '子正換日（00：00）'}</span></p>
+          <p>方法版本：<span className="text-gray-300">{bazi.calculation.methodVersion}</span></p>
+        </div>
+        {bazi.calculation.boundaryWarning && <p className="mt-3 rounded-lg border border-amber-400/20 bg-amber-400/[0.06] p-3 text-xs leading-relaxed text-amber-200/80">校正後的時間距離時辰邊界不超過15分鐘。請優先核對出生證明、出生城市與當年是否採用夏令時；否則時柱存在切換可能。</p>}
+        <p className="mt-3 text-xs leading-relaxed text-gray-600">{bazi.calculation.interpretationBoundary}</p>
+      </div>
+
       {/* LLM Comparison Section */}
       <div>
         <div className="flex items-center gap-2 mb-1">
           <h3 className="text-sm font-semibold text-gray-300 uppercase" style={{ letterSpacing: '0.12em' }}>
-            為什麼精準很重要
+            為什麼核對很重要
           </h3>
         </div>
         <p className="text-xs text-gray-500 mb-5 leading-relaxed">
-          傳統八字計算需要天文級精度。月份邊界遵循節氣而非日曆日期。以下是常見人工或自動計算錯誤導致命盤結果偏差的 6 個領域。
+          八字月份邊界遵循節氣而非日曆月份；時區、真太陽時和換日規則也可能造成差異。以下列出6類常見偏差，方便您自行核對。
         </p>
 
         <div className="space-y-2">

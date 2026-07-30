@@ -425,7 +425,7 @@ export async function generateMatchCard(data: MatchCardData): Promise<HTMLCanvas
   ctx.fillStyle = GOLD_DIM;
   ctx.font = '500 13px Inter, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('DAIMON · 命運配對', W / 2, y);
+  ctx.fillText('DAIMON · 關係自省', W / 2, y);
 
   // Names
   y += 50;
@@ -514,7 +514,7 @@ export async function generateMatchCard(data: MatchCardData): Promise<HTMLCanvas
     y += 28;
     ctx.fillStyle = GOLD;
     ctx.font = '500 13px "Noto Sans SC", sans-serif';
-    ctx.fillText('契合優勢', PAD, y);
+    ctx.fillText('可討論線索', PAD, y);
 
     for (const s of data.strengths.slice(0, 2)) {
       y += 28;
@@ -548,7 +548,7 @@ export async function generateMatchCard(data: MatchCardData): Promise<HTMLCanvas
     ctx.fillStyle = GOLD;
     ctx.font = '500 14px "Noto Sans SC", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`我們的契合度 ${data.overallScore} 分，你和TA呢？`, W / 2, y + 26);
+    ctx.fillText(`符號參考指數${data.overallScore}分，不是關係概率`, W / 2, y + 26);
     ctx.textAlign = 'left';
   }
 

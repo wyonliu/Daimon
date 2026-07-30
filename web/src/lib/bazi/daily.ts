@@ -173,8 +173,8 @@ function findDailyBranchInteractions(
     { branch: natalChart.year.branch, label: 'Year' },
     { branch: natalChart.month.branch, label: 'Month' },
     { branch: natalChart.day.branch, label: 'Day' },
-    { branch: natalChart.hour.branch, label: 'Hour' },
   ];
+  if (natalChart.hourKnown) pillars.push({ branch: natalChart.hour.branch, label: 'Hour' });
 
   for (const pillar of pillars) {
     const key = todayBranch + pillar.branch;
@@ -396,6 +396,17 @@ export function calculateDailyDestiny(
 
   // Scores
   const scores = calculateScores(tenGod, favorability, branchInteractions, dayZhi, natalChart);
+
+  // 大运 modifier: the current luck decade colours every day within it. A decade
+  // whose element is favorable lifts the day's ceiling; an unfavorable one tempers it.
+  if (natalChart.currentDaYun) {
+    const dyEl = natalChart.currentDaYun.elementEn;
+    if (natalChart.favorableElements.includes(dyEl)) {
+      scores.overall = Math.min(98, scores.overall + 4);
+    } else if (natalChart.unfavorableElements.includes(dyEl)) {
+      scores.overall = Math.max(15, scores.overall - 4);
+    }
+  }
 
   // Lucky colors: based on favorable elements from natal chart
   const favorableElementsEn = natalChart.favorableElements.length > 0

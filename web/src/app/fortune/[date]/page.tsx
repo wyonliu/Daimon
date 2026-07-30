@@ -48,8 +48,9 @@ export function generateStaticParams() {
   return params;
 }
 
-export function generateMetadata({ params }: { params: { date: string } }): Metadata {
-  const parsed = parseDate(params.date);
+export async function generateMetadata({ params }: { params: Promise<{ date: string }> }): Promise<Metadata> {
+  const { date } = await params;
+  const parsed = parseDate(date);
   if (!parsed) return { title: 'Daimon — 每日運勢' };
 
   const { year, month, day } = parsed;
@@ -70,8 +71,9 @@ export function generateMetadata({ params }: { params: { date: string } }): Meta
 
 // ==================== Page Component ====================
 
-export default function FortuneDatePage({ params }: { params: { date: string } }) {
-  const parsed = parseDate(params.date);
+export default async function FortuneDatePage({ params }: { params: Promise<{ date: string }> }) {
+  const { date } = await params;
+  const parsed = parseDate(date);
 
   if (!parsed) {
     return (
@@ -203,7 +205,7 @@ export default function FortuneDatePage({ params }: { params: { date: string } }
             '@type': 'Article',
             headline: `${year}年${month}月${day}日 ${ganZhi}日運勢`,
             description: `${ganZhi}日每日運勢分析，${element}日五行能量解讀。`,
-            datePublished: params.date,
+            datePublished: date,
             author: { '@type': 'Organization', name: 'Daimon' },
           }),
         }}

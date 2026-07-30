@@ -82,6 +82,11 @@ const ELEMENT_RELATION_NAMES: Record<string, string> = {
   'controlled_by': 'is challenged by',
 };
 
+function deterministicOffset(stemA: string, stemB: string, range: number): number {
+  const [low, high] = [getStemIndex(stemA), getStemIndex(stemB)].sort((a, b) => a - b);
+  return (low * 11 + high * 7) % range;
+}
+
 // Cross-chart branch interaction lookups (bidirectional)
 const SIX_CLASHES: [string, string][] = [
   ['子', '午'], ['丑', '未'], ['寅', '申'], ['卯', '酉'], ['辰', '戌'], ['巳', '亥'],
@@ -199,11 +204,11 @@ function matchesPair(a: string, b: string, pair: [string, string]): boolean {
 
 function findCrossBranchInteractions(baziA: BaziResult, baziB: BaziResult): CrossBranchInteraction[] {
   const interactions: CrossBranchInteraction[] = [];
-  const pillarsA = [baziA.year, baziA.month, baziA.day, baziA.hour];
-  const pillarsB = [baziB.year, baziB.month, baziB.day, baziB.hour];
+  const pillarsA = baziA.hourKnown ? [baziA.year, baziA.month, baziA.day, baziA.hour] : [baziA.year, baziA.month, baziA.day];
+  const pillarsB = baziB.hourKnown ? [baziB.year, baziB.month, baziB.day, baziB.hour] : [baziB.year, baziB.month, baziB.day];
 
-  for (let i = 0; i < 4; i++) {
-    for (let j = 0; j < 4; j++) {
+  for (let i = 0; i < pillarsA.length; i++) {
+    for (let j = 0; j < pillarsB.length; j++) {
       const brA = pillarsA[i].branch;
       const brB = pillarsB[j].branch;
       const pA = PILLAR_LABELS[i];
@@ -216,7 +221,7 @@ function findCrossBranchInteractions(baziA: BaziResult, baziB: BaziResult): Cros
             type: 'clash', typeCn: '冲',
             branchA: brA, pillarA: pA,
             branchB: brB, pillarB: pB,
-            description: `${brA}${brB}冲 — ${pA} (A) clashes ${pB} (B). Tension and dynamic friction between these life areas.`,
+            description: `${brA}${brB}沖是傳統地支分類，可作為觀察雙方節奏差異的提問，不代表現實衝突。`,
             impact: 'negative',
           });
         }
@@ -229,7 +234,7 @@ function findCrossBranchInteractions(baziA: BaziResult, baziB: BaziResult): Cros
             type: 'combination', typeCn: '合',
             branchA: brA, pillarA: pA,
             branchB: brB, pillarB: pB,
-            description: `${brA}${brB}合 — ${pA} (A) bonds with ${pB} (B). Natural harmony and mutual attraction between these life areas.`,
+            description: `${brA}${brB}合是傳統地支分類，可作為觀察共同節奏的提問，不代表吸引或關係結果。`,
             impact: 'positive',
           });
         }
@@ -242,7 +247,7 @@ function findCrossBranchInteractions(baziA: BaziResult, baziB: BaziResult): Cros
             type: 'harm', typeCn: '害',
             branchA: brA, pillarA: pA,
             branchB: brB, pillarB: pB,
-            description: `${brA}${brB}害 — ${pA} (A) and ${pB} (B) create hidden friction. Subtle undermining energy.`,
+            description: `${brA}${brB}害是傳統地支分類，可提醒雙方核對未說明的期待，不代表隱藏傷害。`,
             impact: 'negative',
           });
         }
@@ -255,7 +260,7 @@ function findCrossBranchInteractions(baziA: BaziResult, baziB: BaziResult): Cros
             type: 'punishment', typeCn: '刑',
             branchA: brA, pillarA: pA,
             branchB: brB, pillarB: pB,
-            description: `${brA}${brB}刑 — ${pA} (A) and ${pB} (B) form a punishment relationship. Tests and karmic lessons.`,
+            description: `${brA}${brB}刑是傳統地支分類，可作為檢查界線與溝通方式的提示，不代表現實中的負面事件。`,
             impact: 'negative',
           });
         }
@@ -322,13 +327,13 @@ function analyzeElementBalance(baziA: BaziResult, baziB: BaziResult): Compatibil
 
   let description: string;
   if (complementary.length >= 3) {
-    description = `Exceptional elemental complementarity. You fill each other's gaps in ${complementary.join(', ')} — a rare and powerful balance.`;
+    description = `兩張盤在${complementary.join('、')}的權重差異較大，可用來討論雙方是否採取不同的處理方式。`;
   } else if (complementary.length >= 1) {
-    description = `Good elemental synergy. You complement each other in ${complementary.join(', ')}, creating balance neither has alone.`;
+    description = `兩張盤在${complementary.join('、')}呈現互補分類，可把它當作討論分工的起點，而不是關係結論。`;
   } else if (sharedDeficit >= 2) {
-    description = `Similar elemental gaps. You share weaknesses in certain elements, which means you may amplify each other's challenges rather than balancing them.`;
+    description = '兩張盤有相似的低權重元素，可核對雙方是否真的存在共同盲點，也要主動記錄反例。';
   } else {
-    description = `Your elemental distributions are similar. You understand each other's energy well, though external balance may need to come from environment and timing.`;
+    description = '兩張盤的五行分布較接近。這只是符號相似度，不代表雙方必然理解彼此。';
   }
 
   return { score, aStrong, aWeak, bStrong, bWeak, complementary, description };
@@ -358,34 +363,35 @@ function analyzeDayMasterRelation(baziA: BaziResult, baziB: BaziResult): Compati
   const favTenGods = [5, 7]; // Direct Wealth, Direct Officer
   const goodTenGods = [9, 2, 0]; // Direct Resource, Eating God, Companion
   const challengeTenGods = [6, 3]; // Seven Killings, Hurting Officer
+  const offset10 = deterministicOffset(stemA, stemB, 10);
 
   if (favTenGods.includes(tenGodAtoB.index) || favTenGods.includes(tenGodBtoA.index)) {
-    score = 85 + Math.floor(Math.random() * 10); // 85-94
-    description = `A classically auspicious match. The ${tenGodAtoB.cn} (${tenGodAtoB.en}) connection between your Day Masters creates natural attraction and complementary roles. This is the relationship dynamic traditional BaZi considers ideal for partnership.`;
+    score = 85 + offset10;
+    description = `日主之間形成${tenGodAtoB.cn}與${tenGodBtoA.cn}分類。傳統上常用它討論角色分工，但不能由此判定吸引力或關係品質。`;
   } else if (goodTenGods.includes(tenGodAtoB.index) && goodTenGods.includes(tenGodBtoA.index)) {
-    score = 70 + Math.floor(Math.random() * 10); // 70-79
-    description = `A harmonious connection. Your Day Masters relate through ${tenGodAtoB.cn} (${tenGodAtoB.en}) and ${tenGodBtoA.cn} (${tenGodBtoA.en}), suggesting mutual support and understanding.`;
+    score = 70 + offset10;
+    description = `日主之間形成${tenGodAtoB.cn}與${tenGodBtoA.cn}分類，可用來提問雙方如何支持彼此，不代表已存在支持或理解。`;
   } else if (challengeTenGods.includes(tenGodAtoB.index) || challengeTenGods.includes(tenGodBtoA.index)) {
-    score = 40 + Math.floor(Math.random() * 15); // 40-54
-    description = `An intense dynamic. The ${tenGodAtoB.cn} (${tenGodAtoB.en}) and ${tenGodBtoA.cn} (${tenGodBtoA.en}) connection brings powerful energy that can be transformative or abrasive — depending on how you channel it.`;
+    score = 40 + deterministicOffset(stemA, stemB, 15);
+    description = `日主之間形成${tenGodAtoB.cn}與${tenGodBtoA.cn}分類，可用來檢查表達方式與壓力反應；是否符合仍需雙方用真實事件核對。`;
   } else if (rel === 'same') {
-    score = 55 + Math.floor(Math.random() * 10); // 55-64
+    score = 55 + offset10;
     const samePol = isSamePolarity(stemA, stemB);
     description = samePol
-      ? `You share the same element and polarity — a 比肩 (Companion) bond. You understand each other deeply, but may compete for the same space. Growth comes from learning to collaborate rather than mirror.`
-      : `Same element but opposite polarity — a 劫财 (Rob Wealth) bond. You see the world similarly but approach it differently. This creates both kinship and subtle rivalry.`;
+      ? '日主五行與陰陽相同，可提問雙方的處理方式是否相似，以及相似是否有助於合作。'
+      : '日主五行相同而陰陽不同，可提問雙方是否目標相近但方法不同。';
   } else if (rel === 'produce') {
-    score = 65 + Math.floor(Math.random() * 10); // 65-74
-    description = `${ELEMENTS_EN[elemA]} nourishes ${ELEMENTS_EN[elemB]}. Person A naturally supports and fuels Person B's growth. This is a giving dynamic — beautiful when reciprocated through other chart connections.`;
+    score = 65 + offset10;
+    description = `${ELEMENTS_EN[elemA]}生${ELEMENTS_EN[elemB]}是傳統五行關係，可用來討論甲方是否常扮演投入者；不能據此認定現實分工。`;
   } else if (rel === 'produced_by') {
-    score = 65 + Math.floor(Math.random() * 10);
-    description = `${ELEMENTS_EN[elemB]} nourishes ${ELEMENTS_EN[elemA]}. Person B naturally supports Person A's growth. A nurturing dynamic that works well when balanced by mutual respect.`;
+    score = 65 + offset10;
+    description = `${ELEMENTS_EN[elemB]}生${ELEMENTS_EN[elemA]}是傳統五行關係，可用來討論乙方是否常扮演投入者；不能據此認定現實分工。`;
   } else if (rel === 'control') {
-    score = 45 + Math.floor(Math.random() * 10);
-    description = `${ELEMENTS_EN[elemA]} challenges ${ELEMENTS_EN[elemB]}. There's a natural power dynamic here. When healthy, this creates discipline and growth. When imbalanced, it becomes domination.`;
+    score = 45 + offset10;
+    description = `${ELEMENTS_EN[elemA]}剋${ELEMENTS_EN[elemB]}是傳統五行分類，可提醒雙方直接討論界線與決策方式，不代表權力高低。`;
   } else {
-    score = 45 + Math.floor(Math.random() * 10);
-    description = `${ELEMENTS_EN[elemB]} challenges ${ELEMENTS_EN[elemA]}. Person B holds natural authority over Person A. This can be grounding or constricting depending on how both charts handle pressure.`;
+    score = 45 + offset10;
+    description = `${ELEMENTS_EN[elemB]}剋${ELEMENTS_EN[elemA]}是傳統五行分類，可提醒雙方直接討論界線與決策方式，不代表權力高低。`;
   }
 
   score = Math.max(20, Math.min(95, score));
@@ -479,9 +485,9 @@ function calculateCategoryScores(
   }
   // Check for shared 华盖-related elements (Earth branches: 辰戌丑未)
   const spiritualBranches = ['辰', '戌', '丑', '未'];
-  const aHasSp = [baziA.year.branch, baziA.month.branch, baziA.day.branch, baziA.hour.branch]
+  const aHasSp = [baziA.year.branch, baziA.month.branch, baziA.day.branch, ...(baziA.hourKnown ? [baziA.hour.branch] : [])]
     .some(b => spiritualBranches.includes(b));
-  const bHasSp = [baziB.year.branch, baziB.month.branch, baziB.day.branch, baziB.hour.branch]
+  const bHasSp = [baziB.year.branch, baziB.month.branch, baziB.day.branch, ...(baziB.hourKnown ? [baziB.hour.branch] : [])]
     .some(b => spiritualBranches.includes(b));
   if (aHasSp && bHasSp) spiritual += 6;
   spiritual += elementBalance.complementary.length * 3;
@@ -531,13 +537,13 @@ function generateInsights(
 
   // Day Master relationship insights
   if ([5, 7].includes(tenGodAtoB.index) || [5, 7].includes(tenGodBtoA.index)) {
-    strengths.push('Classical BaZi partnership alignment — your Day Masters form a naturally attractive and complementary bond.');
+    strengths.push('日主出現正財或正官分類，可用它開啟角色期待與責任分工的對話。');
   }
   if ([0, 1].includes(tenGodAtoB.index)) {
-    strengths.push('Same-element Day Masters create deep mutual understanding and shared worldview.');
+    strengths.push('同五行日主提供一個檢查共同語言與處理方式的線索。');
   }
   if ([9].includes(tenGodAtoB.index) || [9].includes(tenGodBtoA.index)) {
-    strengths.push('A nurturing 正印 (Direct Resource) connection — one naturally supports and elevates the other.');
+    strengths.push('正印分類可用來核對雙方是否存在可被具體舉證的支持行為。');
   }
 
   // Branch interaction insights
@@ -547,67 +553,67 @@ function generateInsights(
   const punishments = branchInteractions.filter(bi => bi.type === 'punishment');
 
   if (combos.length >= 3) {
-    strengths.push(`Exceptional cross-chart harmony with ${combos.length} branch combinations (合) — your energies naturally merge and amplify.`);
+    strengths.push(`兩張盤出現${combos.length}組地支合，可把共同節奏作為待驗證假設。`);
   } else if (combos.length >= 1) {
     const comboDesc = combos.map(c => `${c.branchA}${c.branchB}合`).join(', ');
-    strengths.push(`Branch combinations (${comboDesc}) create natural bonding points in your relationship.`);
+    strengths.push(`地支合（${comboDesc}）可用來提問哪些共同活動真正讓雙方更容易協作。`);
   }
 
   if (clashes.length >= 3) {
-    challenges.push(`Multiple branch clashes (${clashes.length} 冲) create significant tension. This relationship demands active conflict resolution and patience.`);
+    challenges.push(`兩張盤出現${clashes.length}組地支沖，可優先核對節奏、期待與界線是否不同。`);
   } else if (clashes.length >= 1) {
     const clashDesc = clashes.map(c => `${c.branchA}${c.branchB}冲`).join(', ');
-    challenges.push(`Branch clashes (${clashDesc}) bring dynamic tension that needs conscious navigation.`);
+    challenges.push(`地支沖（${clashDesc}）可作為核對節奏差異的提示，不代表現實衝突。`);
   }
 
   if (harms.length >= 2) {
-    challenges.push('Multiple 害 (Harm) interactions suggest hidden resentments may build — open communication is essential.');
+    challenges.push('多組地支害可提醒雙方把未說明的期待說清楚，不代表存在隱藏傷害。');
   }
 
   if (punishments.length >= 1) {
-    challenges.push('刑 (Punishment) interactions indicate karmic lessons in this relationship — growth through challenge.');
+    challenges.push('地支刑可作為檢查界線與溝通方式的提示，不代表現實中的負面事件。');
   }
 
   // Element balance insights
   if (elementBalance.complementary.length >= 3) {
-    strengths.push(`Outstanding elemental complementarity in ${elementBalance.complementary.join(', ')} — you balance each other's energy naturally.`);
+    strengths.push(`${elementBalance.complementary.join('、')}的權重差異較大，可討論是否適合形成具體分工。`);
   } else if (elementBalance.complementary.length >= 1) {
-    strengths.push(`You complement each other in ${elementBalance.complementary.join(', ')} energy, filling gaps in each other's charts.`);
+    strengths.push(`${elementBalance.complementary.join('、')}呈現互補分類，可用真實任務核對是否有助於協作。`);
   }
 
   if (elementBalance.aWeak.some(e => elementBalance.bWeak.includes(e))) {
     const shared = elementBalance.aWeak.filter(e => elementBalance.bWeak.includes(e));
-    challenges.push(`Both charts are weak in ${shared.join(', ')} — seek this energy from environment and timing rather than each other.`);
+    challenges.push(`兩張盤的${shared.join('、')}權重都較低，可核對是否存在共同盲點並記錄反例。`);
   }
 
   // Category-specific insights
   if (categoryScores.emotional >= 75) {
-    strengths.push('Strong emotional resonance — you feel deeply understood by each other.');
+    strengths.push('情感維度的符號指數較高，可核對哪些具體時刻讓彼此感到被理解。');
   }
   if (categoryScores.intellectual >= 75) {
-    strengths.push('Excellent intellectual compatibility — stimulating conversations and shared curiosity.');
+    strengths.push('智識維度的符號指數較高，可核對哪些話題真的促進了共同思考。');
   }
   if (categoryScores.emotional <= 40) {
-    challenges.push('Emotional wavelengths may differ significantly — patience and intentional empathy are needed.');
+    challenges.push('情感維度的符號指數較低，可先比較雙方表達需要與回應情緒的實際方式。');
   }
   if (categoryScores.practical <= 40) {
-    challenges.push('Practical matters (finance, daily routines, life goals) may require extra alignment effort.');
+    challenges.push('務實維度的符號指數較低，可直接對齊日常安排、責任分工與共同目標。');
   }
 
   // Seven Killings or Hurting Officer dynamic
   if ([6].includes(tenGodAtoB.index) || [6].includes(tenGodBtoA.index)) {
-    challenges.push('七杀 (Seven Killings) dynamic creates intensity and power struggles — transformative when managed, destructive when not.');
+    challenges.push('七殺分類可用來檢查壓力下的決策方式，不代表權力衝突。');
   }
   if ([3].includes(tenGodAtoB.index) || [3].includes(tenGodBtoA.index)) {
-    challenges.push('伤官 (Hurting Officer) dynamic brings sharp, incisive energy — brilliant conversations but also cutting words.');
+    challenges.push('傷官分類可用來檢查表達是否過快或過尖銳，應以真實對話記錄驗證。');
   }
 
   // Ensure at least one of each
   if (strengths.length === 0) {
-    strengths.push('Your charts together create a unique dynamic that defies simple categorization — the complexity itself is a source of growth.');
+    strengths.push('兩張盤沒有單一突出分類，可把注意力放回具體互動與共同經驗。');
   }
   if (challenges.length === 0) {
-    challenges.push('While harmonious on the surface, all relationships need conscious effort to maintain depth and avoid complacency.');
+    challenges.push('符號分類不能替代溝通；請以具體事件、雙方感受與現實行動判斷關係。');
   }
 
   return { strengths: strengths.slice(0, 5), challenges: challenges.slice(0, 5) };

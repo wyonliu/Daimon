@@ -78,6 +78,7 @@ export interface BaziResult {
   month: Pillar;
   day: Pillar;
   hour: Pillar;
+  hourKnown: boolean;
   dayMaster: {
     stem: string;
     element: string;
@@ -87,6 +88,7 @@ export interface BaziResult {
   };
   fiveElements: ElementCount[];
   dayMasterStrength: 'strong' | 'weak' | 'balanced';
+  isFollow: boolean;
   strengthAnalysis: string;
   favorableElements: string[];
   unfavorableElements: string[];
@@ -95,15 +97,51 @@ export interface BaziResult {
   liuNian: LiuNianInfo[];
   birthInfo: {
     solar: string;
+    clockTime: string;
+    calculatedTime: string;
     lunar: string;
     lunarCn: string;
     animal: string;
     animalCn: string;
   };
+  calculation: CalculationAudit;
   branchInteractions: BranchInteraction[];
   shenSha: ShenSha[];
   kongWang: KongWang;
   chartPattern: ChartPattern;
+}
+
+export type TimeBasis = 'standard' | 'true-solar';
+
+export interface CalculateBaziOptions {
+  skipLuck?: boolean;
+  minute?: number;
+  longitude?: number;
+  tzMeridian?: number;
+  timeZone?: string;
+  timeBasis?: TimeBasis;
+  dayBoundarySect?: 1 | 2;
+}
+
+export interface CalculationAudit {
+  engine: 'lunar-javascript';
+  engineVersion: '1.7.7';
+  methodVersion: 'daimon-bazi-2.0';
+  inputClockTime: string;
+  calculatedTime: string;
+  timeBasis: TimeBasis;
+  longitude: number | null;
+  timezoneMeridian: number | null;
+  timeZone: string | null;
+  clockUtcOffsetMinutes: number | null;
+  civilTimeAdjustmentMinutes: number;
+  longitudeCorrectionMinutes: number;
+  equationOfTimeMinutes: number;
+  totalCorrectionMinutes: number;
+  dayBoundarySect: 1 | 2;
+  minutesToShichenBoundary: number | null;
+  boundaryWarning: boolean;
+  interpretationBoundary: string;
 }
 
 export interface BranchInteraction {
@@ -117,16 +155,16 @@ export interface BranchInteraction {
 // ==================== Day Master Descriptions ====================
 
 const DAY_MASTER_DESC: Record<string, string> = {
-  '甲': 'Yang Wood (甲木) — The towering tree. A natural leader with unwavering principles. Growth-oriented, resilient, standing tall through any storm. Direct, honest, and ambitious. Needs space to grow and resists being controlled.',
-  '乙': 'Yin Wood (乙木) — The vine and flower. Flexible, adaptive, graceful under pressure. Finds a way around obstacles rather than through them. Socially intelligent, charming, and surprisingly resilient. Thrives through connection.',
-  '丙': 'Yang Fire (丙火) — The blazing sun. Warm, radiant, impossible to ignore. Illuminates everything with passion and generosity. A natural performer and inspirer. Can burn too bright — needs to learn restraint without dimming the light.',
-  '丁': 'Yin Fire (丁火) — The candle flame. Focused, insightful, deeply perceptive. Sees what others miss. Holds steady in darkness. Spiritual and introspective, with a quiet intensity that draws people in.',
-  '戊': 'Yang Earth (戊土) — The mountain. Stable, dependable, immovable in convictions. The foundation others build upon. Trustworthy and patient, but can be stubborn. Commands respect through sheer presence.',
-  '己': 'Yin Earth (己土) — The fertile soil. Nurturing, adaptable, endlessly productive. Transforms everything into something that grows. Empathetic and grounded, with hidden depths of wisdom.',
-  '庚': 'Yang Metal (庚金) — The sword and axe. Decisive, principled, fierce in convictions. Cuts through confusion to find truth. Values justice and loyalty above all. Strong but can wound without meaning to.',
-  '辛': 'Yin Metal (辛金) — The jewel and fine blade. Refined, precise, quietly brilliant. An uncompromising standard for beauty and truth. Sensitive beneath the polished exterior. Easily wounded but never shows it.',
-  '壬': 'Yang Water (壬水) — The ocean and great river. Vast, powerful, deeply philosophical. Contains multitudes and flows around any barrier. Visionary and unconventional, with a mind that never stops moving.',
-  '癸': 'Yin Water (癸水) — The rain, dew, and mist. Intuitive, gentle, persistently nurturing. Nourishes growth wherever it falls. Deeply empathic and spiritually attuned. Quiet power that shapes landscapes over time.',
+  '甲': '甲木是十神与五行映射的计算基准，不等于人格结论。',
+  '乙': '乙木是十神与五行映射的计算基准，不等于人格结论。',
+  '丙': '丙火是十神与五行映射的计算基准，不等于人格结论。',
+  '丁': '丁火是十神与五行映射的计算基准，不等于人格结论。',
+  '戊': '戊土是十神与五行映射的计算基准，不等于人格结论。',
+  '己': '己土是十神与五行映射的计算基准，不等于人格结论。',
+  '庚': '庚金是十神与五行映射的计算基准，不等于人格结论。',
+  '辛': '辛金是十神与五行映射的计算基准，不等于人格结论。',
+  '壬': '壬水是十神与五行映射的计算基准，不等于人格结论。',
+  '癸': '癸水是十神与五行映射的计算基准，不等于人格结论。',
 };
 
 // ==================== Branch Interactions ====================
@@ -189,6 +227,30 @@ function findBranchInteractions(pillars: { branch: string; label: string }[]): B
       }
     }
   }
+
+  // 三合局 / 三会方 — three-branch combinations, stronger than pairwise 六合.
+  const TRIPLES: { set: string[]; name: string; cn: '三合' | '三会' }[] = [
+    { set: ['申', '子', '辰'], name: '申子辰三合水局', cn: '三合' },
+    { set: ['亥', '卯', '未'], name: '亥卯未三合木局', cn: '三合' },
+    { set: ['寅', '午', '戌'], name: '寅午戌三合火局', cn: '三合' },
+    { set: ['巳', '酉', '丑'], name: '巳酉丑三合金局', cn: '三合' },
+    { set: ['寅', '卯', '辰'], name: '寅卯辰三会东方木', cn: '三会' },
+    { set: ['巳', '午', '未'], name: '巳午未三会南方火', cn: '三会' },
+    { set: ['申', '酉', '戌'], name: '申酉戌三会西方金', cn: '三会' },
+    { set: ['亥', '子', '丑'], name: '亥子丑三会北方水', cn: '三会' },
+  ];
+  for (const g of TRIPLES) {
+    if (g.set.every(b => pillars.some(p => p.branch === b))) {
+      const labels = Array.from(new Set(g.set.flatMap(b => pillars.filter(p => p.branch === b).map(p => p.label))));
+      interactions.push({
+        type: 'combination', typeCn: g.cn,
+        branches: g.set,
+        pillars: labels,
+        description: `${g.name} — a powerful elemental concentration; these branches merge into a dominant force in the chart.`,
+      });
+    }
+  }
+
   return interactions;
 }
 
@@ -234,17 +296,21 @@ function buildPillar(
   };
 }
 
-// Five Elements counting
+// Five Elements counting — position-aware (月令司权: the month branch commands the
+// most weight, the day branch next), so the distribution reflects seasonal strength
+// rather than treating all four pillars equally.
 function calculateElements(pillars: Pillar[]): ElementCount[] {
   const counts = [0, 0, 0, 0, 0];
-  for (const p of pillars) {
+  const posW = [1.0, 1.8, 1.25, 0.9]; // year, month, day, hour
+  pillars.forEach((p, idx) => {
+    const w = posW[idx] ?? 1;
     counts[STEM_ELEMENT[p.stem]] += 2;
-    counts[BRANCH_ELEMENT[p.branch]] += 1.5;
+    counts[BRANCH_ELEMENT[p.branch]] += 1.5 * w;
     for (let i = 0; i < p.hiddenStems.length; i++) {
-      counts[STEM_ELEMENT[p.hiddenStems[i]]] += (i === 0 ? 1 : 0.5);
+      counts[STEM_ELEMENT[p.hiddenStems[i]]] += (i === 0 ? 1 : 0.5) * w;
     }
-  }
-  const total = counts.reduce((a, b) => a + b, 0);
+  });
+  const total = counts.reduce((a, b) => a + b, 0) || 1;
   return counts.map((count, i) => ({
     element: FIVE_ELEMENTS[i],
     elementEn: ELEMENTS_EN[i],
@@ -255,51 +321,222 @@ function calculateElements(pillars: Pillar[]): ElementCount[] {
   }));
 }
 
-function analyzeDayMasterStrength(dayElement: number, elements: ElementCount[]) {
-  const selfPct = elements[dayElement].percentage;
-  const producerPct = elements[((dayElement - 1) + 5) % 5].percentage;
-  const support = selfPct + producerPct;
+// 调候用神 (climate use-god, 《穷通宝鉴》 essence) — only the cases where climate
+// overrides plain 扶抑: winter Fire/Water masters need warmth, summer Wood/Earth/Metal
+// need moisture, 金水伤官 in winter needs Fire. Maps Day Stem → Month Branch → element.
+const TIAOHOU: Record<string, Record<string, string>> = {
+  '丙': { '亥': 'Fire', '子': 'Fire', '丑': 'Fire' },
+  '丁': { '亥': 'Fire', '子': 'Fire', '丑': 'Fire' },
+  '甲': { '巳': 'Water', '午': 'Water', '未': 'Water' },
+  '乙': { '巳': 'Water', '午': 'Water', '未': 'Water' },
+  '戊': { '巳': 'Water', '午': 'Water', '未': 'Water' },
+  '己': { '巳': 'Water', '午': 'Water', '未': 'Water' },
+  '庚': { '巳': 'Water', '午': 'Water', '亥': 'Fire', '子': 'Fire' },
+  '辛': { '巳': 'Water', '午': 'Water', '亥': 'Fire', '子': 'Fire' },
+  '壬': { '亥': 'Fire', '子': 'Fire', '丑': 'Fire' },
+  '癸': { '亥': 'Fire', '子': 'Fire', '丑': 'Fire' },
+};
+
+const EL_CN_SHORT: Record<string, string> = { Wood: '木', Fire: '火', Earth: '土', Metal: '金', Water: '水' };
+
+// Day Master strength via 扶抑 (% support) corrected by 得令 (month command), then
+// 喜用神 chosen by 扶抑 and overridden by 调候 where climate demands it.
+function analyzeDayMasterStrength(
+  dayElement: number, dayStem: string, monthBranch: string, elements: ElementCount[]
+) {
+  const sealIdx = ((dayElement - 1) + 5) % 5;   // 印 (produces day master)
+  const outputIdx = (dayElement + 1) % 5;        // 食伤 (day master produces)
+  const el = ELEMENTS_EN[dayElement];
+  const sealEn = ELEMENTS_EN[sealIdx];
+  const drain = ELEMENTS_EN[outputIdx];
+  const control = ELEMENTS_EN[(dayElement + 2) % 5];
+
+  // Base 扶抑 support + 得令 (the heaviest classical factor, previously ignored).
+  let support = elements[dayElement].percentage + elements[sealIdx].percentage;
+  const monthMain = STEM_ELEMENT[(BRANCH_HIDDEN_STEMS[monthBranch] || [])[0]];
+  let deLing: string;
+  if (monthMain === dayElement) { support += 12; deLing = 'commands the month (禄刃)'; }
+  else if (monthMain === sealIdx) { support += 8; deLing = 'resourced by the month (印)'; }
+  else if (monthMain === outputIdx) { support -= 8; deLing = 'drained by the month (食伤)'; }
+  else { support -= 10; deLing = 'unsupported by the month (失令)'; }
+  const supp = Math.round(support);
 
   let strength: 'strong' | 'weak' | 'balanced';
   let analysis: string;
   let favorable: string[];
   let unfavorable: string[];
-  const el = ELEMENTS_EN[dayElement];
+  let isFollow = false;
+
+  const selfPct = elements[dayElement].percentage;
+  const sealPct = elements[sealIdx].percentage;
+  const dominant = [...elements].sort((a, b) => b.percentage - a.percentage)[0];
+
+  // 从格 (Follow structure): a rootless, unsupported day master overwhelmed by one
+  // force prospers by yielding to the dominant element; resource and peers become
+  // 忌神 that would break the follow.
+  if (support < 14 && selfPct < 10 && sealPct < 10 && dominant.percentage >= 45) {
+    isFollow = true;
+    strength = 'weak';
+    const domIdx = (ELEMENTS_EN as readonly string[]).indexOf(dominant.elementEn);
+    const flowsTo = ELEMENTS_EN[(domIdx + 1) % 5];
+    favorable = dominant.elementEn === flowsTo ? [dominant.elementEn] : [dominant.elementEn, flowsTo];
+    unfavorable = [el, sealEn];
+    analysis = `Day Master ${el} is rootless and overwhelmed — a Follow (从) structure that prospers by yielding to the dominant ${dominant.elementEn}; resource and peers (${sealEn}, ${el}) would break it. Support ${supp}.`;
+    return { strength, analysis, favorable, unfavorable, isFollow };
+  }
 
   if (support >= 50) {
     strength = 'strong';
-    const drain = ELEMENTS_EN[(dayElement + 1) % 5];
-    const control = ELEMENTS_EN[(dayElement + 2) % 5];
     favorable = [drain, control];
-    unfavorable = [el, ELEMENTS_EN[((dayElement - 1) + 5) % 5]];
-    analysis = `Your Day Master ${el} is strong (${support}% support from ${el} and ${ELEMENTS_EN[((dayElement - 1) + 5) % 5]}). A strong chart benefits from expression (${drain}) and discipline (${control}).`;
+    unfavorable = [el, sealEn];
+    analysis = `Day Master ${el} is strong — ${deLing}; support ${supp}. A strong chart benefits from expression (${drain}) and discipline (${control}).`;
   } else if (support <= 30) {
     strength = 'weak';
-    favorable = [el, ELEMENTS_EN[((dayElement - 1) + 5) % 5]];
-    unfavorable = [ELEMENTS_EN[(dayElement + 1) % 5], ELEMENTS_EN[(dayElement + 2) % 5]];
-    analysis = `Your Day Master ${el} is weak (${support}% support). Needs strengthening through ${el} and ${ELEMENTS_EN[((dayElement - 1) + 5) % 5]} energy.`;
+    favorable = [el, sealEn];
+    unfavorable = [drain, control];
+    analysis = `Day Master ${el} is weak — ${deLing}; support ${supp}. Needs resource and peers (${sealEn}, ${el}) to strengthen.`;
   } else {
     strength = 'balanced';
-    favorable = [el];
+    // A balanced chart is rounded out by supplementing its weakest elements.
+    favorable = [...elements].sort((a, b) => a.percentage - b.percentage).slice(0, 2).map(e => e.elementEn);
     unfavorable = [];
-    analysis = `Your Day Master ${el} is balanced (${support}% support). A versatile chart — you adapt well to different circumstances.`;
+    analysis = `Day Master ${el} is balanced — ${deLing}; support ${supp}. A versatile chart that favors flow and rounding out what is scarce.`;
   }
-  return { strength, analysis, favorable, unfavorable };
+
+  // 调候 override: when climate demands it, the climate element leads the use-gods.
+  const tiao = TIAOHOU[dayStem]?.[monthBranch];
+  if (tiao) {
+    unfavorable = unfavorable.filter(e => e !== tiao);
+    favorable = [tiao, ...favorable.filter(e => e !== tiao)];
+    analysis += ` Climate use-god: ${EL_CN_SHORT[tiao]}/${tiao} (born in ${monthBranch} month).`;
+  }
+
+  return { strength, analysis, favorable, unfavorable, isFollow };
 }
 
 // ==================== Main Calculator ====================
 
+function pad2(value: number): string {
+  return String(value).padStart(2, '0');
+}
+
+function formatDateTime(year: number, month: number, day: number, hour: number, minute: number): string {
+  return `${year}-${pad2(month)}-${pad2(day)} ${pad2(hour)}:${pad2(minute)}`;
+}
+
+function isLeapYear(year: number): boolean {
+  return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+}
+
+function dayOfYear(year: number, month: number, day: number): number {
+  const start = Date.UTC(year, 0, 1);
+  const current = Date.UTC(year, month - 1, day);
+  return Math.floor((current - start) / 86_400_000) + 1;
+}
+
+/**
+ * NOAA fractional-year approximation for the equation of time. The returned
+ * value is apparent solar time minus mean solar time, in minutes.
+ */
+export function equationOfTimeMinutes(year: number, month: number, day: number, hour = 12): number {
+  const days = isLeapYear(year) ? 366 : 365;
+  const gamma = (2 * Math.PI / days) * (dayOfYear(year, month, day) - 1 + (hour - 12) / 24);
+  return 229.18 * (
+    0.000075
+    + 0.001868 * Math.cos(gamma)
+    - 0.032077 * Math.sin(gamma)
+    - 0.014615 * Math.cos(2 * gamma)
+    - 0.040849 * Math.sin(2 * gamma)
+  );
+}
+
+function distanceToShichenBoundary(hour: number, minute: number): number {
+  const value = hour * 60 + minute;
+  const boundaries = Array.from({ length: 12 }, (_, index) => (index * 2 + 1) * 60);
+  return Math.min(...boundaries.map((boundary) => {
+    const direct = Math.abs(value - boundary);
+    return Math.min(direct, 1440 - direct);
+  }));
+}
+
+/** Resolve the historical UTC offset for a recorded local wall time. */
+export function historicalUtcOffsetMinutes(
+  timeZone: string,
+  year: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+): number | null {
+  try {
+    const targetWallTime = Date.UTC(year, month - 1, day, hour, minute, 0);
+    let guess = targetWallTime;
+    let offset = 0;
+    for (let iteration = 0; iteration < 2; iteration++) {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone,
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit',
+        hourCycle: 'h23',
+      }).formatToParts(new Date(guess));
+      const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+      const asUtc = Date.UTC(Number(values.year), Number(values.month) - 1, Number(values.day), Number(values.hour), Number(values.minute), Number(values.second));
+      offset = Math.round((asUtc - guess) / 60_000);
+      guess = targetWallTime - offset * 60_000;
+    }
+    return offset;
+  } catch {
+    return null;
+  }
+}
+
 export function calculateBazi(
   year: number, month: number, day: number,
-  hour: number = 12, gender: 'male' | 'female' = 'male'
+  hour: number | null = 12, gender: 'male' | 'female' = 'male',
+  opts?: CalculateBaziOptions
 ): BaziResult {
+  const inputYear = year;
+  const inputMonth = month;
+  const inputDay = day;
+  const hourKnown = hour !== null;
+  hour = hour ?? 12;
+  const inputHour = hour;
+  const inputMinute = hourKnown && Number.isInteger(opts?.minute) ? Math.min(59, Math.max(0, opts!.minute!)) : 0;
+  let minute = inputMinute;
+  const hasLongitude = hourKnown && opts?.longitude !== undefined && Number.isFinite(opts.longitude);
+  const timeBasis: TimeBasis = opts?.timeBasis ?? (hasLongitude ? 'true-solar' : 'standard');
+  let longitudeCorrection = 0;
+  let equationCorrection = 0;
+  let civilTimeAdjustment = 0;
+  let clockUtcOffset: number | null = null;
+  let totalCorrection = 0;
+  const standardMeridian = opts?.tzMeridian ?? 120;
+  if (hourKnown && opts?.timeZone) {
+    clockUtcOffset = historicalUtcOffsetMinutes(opts.timeZone, year, month, day, hour, minute);
+    if (clockUtcOffset !== null) {
+      civilTimeAdjustment = standardMeridian * 4 - clockUtcOffset;
+    }
+  }
+  if (hourKnown && (civilTimeAdjustment !== 0 || (hasLongitude && timeBasis === 'true-solar'))) {
+    totalCorrection = civilTimeAdjustment;
+    if (hasLongitude && timeBasis === 'true-solar') {
+      longitudeCorrection = (opts.longitude! - standardMeridian) * 4;
+      equationCorrection = equationOfTimeMinutes(year, month, day, hour);
+      totalCorrection += longitudeCorrection + equationCorrection;
+    }
+    const adj = new Date(Date.UTC(year, month - 1, day, hour, minute, 0));
+    adj.setUTCMinutes(adj.getUTCMinutes() + Math.round(totalCorrection));
+    year = adj.getUTCFullYear(); month = adj.getUTCMonth() + 1; day = adj.getUTCDate();
+    hour = adj.getUTCHours(); minute = adj.getUTCMinutes();
+  }
   // Use lunar-javascript for precision calculation
-  const solar = Solar.fromYmdHms(year, month, day, hour, 0, 0);
+  const solar = Solar.fromYmdHms(year, month, day, hour, minute, 0);
   const lunar = solar.getLunar();
   const ec = lunar.getEightChar();
   // Use sect=1: 子时换日 (mainstream convention — 23:00 starts next day's pillar)
   // This ensures day stem and hour stem are internally consistent
-  ec.setSect(1);
+  const dayBoundarySect = opts?.dayBoundarySect ?? 1;
+  ec.setSect(dayBoundarySect);
 
   // Extract four pillars from library
   const yearStem = ec.getYearGan();
@@ -337,49 +574,60 @@ export function calculateBazi(
   );
 
   // Five Elements
-  const fiveElements = calculateElements([yearPillar, monthPillar, dayPillar, hourPillar]);
+  const fiveElements = calculateElements(hourKnown
+    ? [yearPillar, monthPillar, dayPillar, hourPillar]
+    : [yearPillar, monthPillar, dayPillar]);
   const dayElementIdx = STEM_ELEMENT[dayStem];
-  const { strength, analysis, favorable, unfavorable } = analyzeDayMasterStrength(dayElementIdx, fiveElements);
+  const { strength, analysis, favorable, unfavorable, isFollow } = analyzeDayMasterStrength(dayElementIdx, dayStem, monthBranch, fiveElements);
 
-  // 大运 (Luck Pillars)
-  const genderNum = gender === 'male' ? 1 : 0;
-  const yun = ec.getYun(genderNum);
-  const rawDaYun = yun.getDaYun();
-  const currentYear = new Date().getFullYear();
-  const currentAge = currentYear - year;
-
-  const daYun: DaYunPillar[] = rawDaYun.slice(0, 9).map((d: any) => {
-    const gz = d.getGanZhi();
-    const stem = gz ? gz[0] : '';
-    const branch = gz && gz.length > 1 ? gz[1] : '';
-    const startAge = d.getStartAge();
-    const endAge = d.getEndAge();
-    return {
-      ganZhi: gz || '',
-      stem, branch,
-      startAge, endAge,
-      startYear: d.getStartYear(),
-      endYear: d.getEndYear(),
-      element: stem ? (FIVE_ELEMENTS[STEM_ELEMENT[stem]] || '') : '',
-      elementEn: stem ? (ELEMENTS_EN[STEM_ELEMENT[stem]] || '') : '',
-      isCurrent: currentAge >= startAge && currentAge <= endAge,
-    };
-  });
-
-  const currentDaYun = daYun.find(d => d.isCurrent) || null;
-
-  // 流年 (Annual Fortune) - current decade
+  // 大运 (Luck Pillars) — skippable for high-volume scoring (e.g. timing search),
+  // where only the natal structure matters and the luck-pillar computation
+  // (the heaviest part) would otherwise dominate cost.
+  let daYun: DaYunPillar[] = [];
+  let currentDaYun: DaYunPillar | null = null;
   let liuNian: LiuNianInfo[] = [];
-  if (currentDaYun) {
-    const cdIdx = rawDaYun.findIndex((d: any) => d.getStartAge() === currentDaYun.startAge);
-    if (cdIdx >= 0) {
-      const rawLN = rawDaYun[cdIdx].getLiuNian();
-      liuNian = rawLN.map((ln: any) => ({
-        year: ln.getYear(),
-        ganZhi: ln.getGanZhi(),
-        age: ln.getAge(),
-        isCurrent: ln.getYear() === currentYear,
-      }));
+
+  // 起运点会受出生时辰影响。未提供时辰时宁可留空，也不使用内部的
+  // 正午占位值制造一个看似精确的大运结果。
+  if (!opts?.skipLuck && hourKnown) {
+    const genderNum = gender === 'male' ? 1 : 0;
+    const yun = ec.getYun(genderNum);
+    const rawDaYun = yun.getDaYun();
+    const currentYear = new Date().getFullYear();
+    const currentAge = currentYear - inputYear;
+
+    daYun = rawDaYun.slice(0, 9).map((d: any) => {
+      const gz = d.getGanZhi();
+      const stem = gz ? gz[0] : '';
+      const branch = gz && gz.length > 1 ? gz[1] : '';
+      const startAge = d.getStartAge();
+      const endAge = d.getEndAge();
+      return {
+        ganZhi: gz || '',
+        stem, branch,
+        startAge, endAge,
+        startYear: d.getStartYear(),
+        endYear: d.getEndYear(),
+        element: stem ? (FIVE_ELEMENTS[STEM_ELEMENT[stem]] || '') : '',
+        elementEn: stem ? (ELEMENTS_EN[STEM_ELEMENT[stem]] || '') : '',
+        isCurrent: currentAge >= startAge && currentAge <= endAge,
+      };
+    });
+
+    currentDaYun = daYun.find(d => d.isCurrent) || null;
+
+    // 流年 (Annual Fortune) - current decade
+    if (currentDaYun) {
+      const cdIdx = rawDaYun.findIndex((d: any) => d.getStartAge() === currentDaYun!.startAge);
+      if (cdIdx >= 0) {
+        const rawLN = rawDaYun[cdIdx].getLiuNian();
+        liuNian = rawLN.map((ln: any) => ({
+          year: ln.getYear(),
+          ganZhi: ln.getGanZhi(),
+          age: ln.getAge(),
+          isCurrent: ln.getYear() === currentYear,
+        }));
+      }
     }
   }
 
@@ -388,15 +636,15 @@ export function calculateBazi(
     { branch: yearBranch, label: 'Year' },
     { branch: monthBranch, label: 'Month' },
     { branch: dayBranch, label: 'Day' },
-    { branch: hourBranch, label: 'Hour' },
   ];
+  if (hourKnown) pillarsForInteraction.push({ branch: hourBranch, label: 'Hour' });
   const branchInteractions = findBranchInteractions(pillarsForInteraction);
 
   // ShenSha, KongWang, ChartPattern
-  const allStems = [yearStem, monthStem, dayStem, hourStem];
-  const allBranches = [yearBranch, monthBranch, dayBranch, hourBranch];
+  const allStems = hourKnown ? [yearStem, monthStem, dayStem, hourStem] : [yearStem, monthStem, dayStem];
+  const allBranches = hourKnown ? [yearBranch, monthBranch, dayBranch, hourBranch] : [yearBranch, monthBranch, dayBranch];
   const shenSha = analyzeShenSha(dayStem, yearBranch, monthBranch, dayBranch, hourBranch, allStems, allBranches);
-  const kongWang = analyzeKongWang(dayStem, dayBranch, yearBranch, monthBranch, hourBranch);
+  const kongWang = analyzeKongWang(dayStem, dayBranch, yearBranch, monthBranch, hourKnown ? hourBranch : '');
 
   // Chart Pattern: use month hidden stem's primary ten god and month stem's ten god
   const monthHiddenTenGods = ec.getMonthShiShenZhi();
@@ -412,6 +660,7 @@ export function calculateBazi(
     month: monthPillar,
     day: dayPillar,
     hour: hourPillar,
+    hourKnown,
     dayMaster: {
       stem: dayStem,
       element: FIVE_ELEMENTS[dayElementIdx],
@@ -421,6 +670,7 @@ export function calculateBazi(
     },
     fiveElements,
     dayMasterStrength: strength,
+    isFollow,
     strengthAnalysis: analysis,
     favorableElements: favorable,
     unfavorableElements: unfavorable,
@@ -428,11 +678,33 @@ export function calculateBazi(
     currentDaYun,
     liuNian,
     birthInfo: {
-      solar: `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+      solar: `${inputYear}-${pad2(inputMonth)}-${pad2(inputDay)}`,
+      clockTime: hourKnown ? formatDateTime(inputYear, inputMonth, inputDay, inputHour, inputMinute) : `${inputYear}-${pad2(inputMonth)}-${pad2(inputDay)}（時辰未知）`,
+      calculatedTime: hourKnown ? formatDateTime(year, month, day, hour, minute) : `${inputYear}-${pad2(inputMonth)}-${pad2(inputDay)}（時辰未知）`,
       lunar: lunarStr,
       lunarCn: lunarStr,
       animal: yearPillar.animal,
       animalCn: yearPillar.animalCn,
+    },
+    calculation: {
+      engine: 'lunar-javascript',
+      engineVersion: '1.7.7',
+      methodVersion: 'daimon-bazi-2.0',
+      inputClockTime: hourKnown ? formatDateTime(inputYear, inputMonth, inputDay, inputHour, inputMinute) : `${inputYear}-${pad2(inputMonth)}-${pad2(inputDay)}（時辰未知）`,
+      calculatedTime: hourKnown ? formatDateTime(year, month, day, hour, minute) : `${inputYear}-${pad2(inputMonth)}-${pad2(inputDay)}（時辰未知）`,
+      timeBasis,
+      longitude: hasLongitude ? opts!.longitude! : null,
+      timezoneMeridian: hourKnown && (hasLongitude || Boolean(opts?.timeZone)) ? standardMeridian : null,
+      timeZone: opts?.timeZone ?? null,
+      clockUtcOffsetMinutes: clockUtcOffset,
+      civilTimeAdjustmentMinutes: Math.round(civilTimeAdjustment * 10) / 10,
+      longitudeCorrectionMinutes: Math.round(longitudeCorrection * 10) / 10,
+      equationOfTimeMinutes: Math.round(equationCorrection * 10) / 10,
+      totalCorrectionMinutes: Math.round(totalCorrection * 10) / 10,
+      dayBoundarySect,
+      minutesToShichenBoundary: hourKnown ? distanceToShichenBoundary(hour, minute) : null,
+      boundaryWarning: hourKnown ? distanceToShichenBoundary(hour, minute) <= 15 : false,
+      interpretationBoundary: '四柱與十神為規則計算；旺衰、格局、喜忌及人格映射屬流派性詮釋，必須用本人經歷校準。',
     },
     branchInteractions,
     shenSha,
@@ -446,7 +718,15 @@ export function calculateBazi(
 export function baziToText(result: BaziResult): string {
   const lines: string[] = [];
   lines.push(`=== BaZi Four Pillars of Destiny (八字命盘) ===`);
-  lines.push(`Solar: ${result.birthInfo.solar} | Lunar: ${result.birthInfo.lunarCn}`);
+  lines.push(`Recorded clock time: ${result.calculation.inputClockTime}`);
+  lines.push(`Time used for chart: ${result.calculation.calculatedTime}`);
+  lines.push(`Time convention: ${result.calculation.timeBasis}; correction ${result.calculation.totalCorrectionMinutes} minutes; day-boundary sect ${result.calculation.dayBoundarySect}`);
+  if (result.calculation.timeZone) lines.push(`Historical clock zone: ${result.calculation.timeZone}; recorded UTC offset ${result.calculation.clockUtcOffsetMinutes} minutes; civil-to-standard adjustment ${result.calculation.civilTimeAdjustmentMinutes} minutes`);
+  lines.push(`Method: ${result.calculation.engine} ${result.calculation.engineVersion} / ${result.calculation.methodVersion}`);
+  if (result.hourKnown) lines.push(`Distance to shichen boundary: ${result.calculation.minutesToShichenBoundary} minutes`);
+  lines.push(`Lunar: ${result.birthInfo.lunarCn}`);
+  if (result.calculation.boundaryWarning) lines.push('BOUNDARY WARNING: calculated time is within 15 minutes of a shichen boundary; hour-derived interpretation has elevated uncertainty.');
+  lines.push('Evidence boundary: Four Pillars, hidden stems, Ten-God mapping and listed branch relations are deterministic outputs. Strength, pattern, favorable elements, special stars and all personality/life interpretations are school-dependent hypotheses, not measured facts.');
   lines.push('');
 
   const fmt = (label: string, p: Pillar) =>
@@ -456,18 +736,19 @@ export function baziToText(result: BaziResult): string {
   lines.push(fmt('Year  (年柱)', result.year) + ` — ${result.year.animalCn} ${result.year.animal} Year`);
   lines.push(fmt('Month (月柱)', result.month));
   lines.push(fmt('Day   (日柱)', result.day));
-  lines.push(fmt('Hour  (时柱)', result.hour));
+  if (result.hourKnown) lines.push(fmt('Hour  (时柱)', result.hour));
+  else lines.push('  Hour  (时柱): Unknown — excluded from element balance, interactions, and AI interpretation');
 
   lines.push('');
   lines.push(`Day Master (日主): ${result.dayMaster.stem} — ${result.dayMaster.elementEn} ${result.dayMaster.polarity}`);
-  lines.push(`  ${result.dayMaster.description}`);
+  lines.push('  A single Day Master label is insufficient for personality inference; combine it with month command, roots, Ten Gods and branch relations.');
 
   lines.push('');
   lines.push('Hidden Stems (藏干):');
   lines.push(`  Year: ${result.year.hiddenStems.join(', ')} → ${result.year.tenGodZhi.join(', ')}`);
   lines.push(`  Month: ${result.month.hiddenStems.join(', ')} → ${result.month.tenGodZhi.join(', ')}`);
   lines.push(`  Day: ${result.day.hiddenStems.join(', ')} → ${result.day.tenGodZhi.join(', ')}`);
-  lines.push(`  Hour: ${result.hour.hiddenStems.join(', ')} → ${result.hour.tenGodZhi.join(', ')}`);
+  if (result.hourKnown) lines.push(`  Hour: ${result.hour.hiddenStems.join(', ')} → ${result.hour.tenGodZhi.join(', ')}`);
 
   lines.push('');
   lines.push('Five Elements (五行):');
@@ -487,7 +768,7 @@ export function baziToText(result: BaziResult): string {
     lines.push('');
     lines.push('Branch Interactions (地支关系):');
     for (const bi of result.branchInteractions) {
-      lines.push(`  ${bi.typeCn} (${bi.type}): ${bi.branches.join('–')} [${bi.pillars.join('–')}] — ${bi.description}`);
+      lines.push(`  ${bi.typeCn} (${bi.type}): ${bi.branches.join('–')} [${bi.pillars.join('–')}] — deterministic relation label; behavioral meaning remains unverified.`);
     }
   }
 
@@ -513,7 +794,7 @@ export function baziToText(result: BaziResult): string {
   // Chart Pattern
   lines.push('');
   lines.push(`Chart Pattern (格局): ${result.chartPattern.name} (${result.chartPattern.nameEn})`);
-  lines.push(`  ${result.chartPattern.description}`);
+  lines.push('  School-dependent classification derived from the month command; do not use it alone for personality, career, or outcome claims.');
 
   // ShenSha
   if (result.shenSha.length > 0) {
@@ -522,7 +803,7 @@ export function baziToText(result: BaziResult): string {
     for (const s of result.shenSha) {
       const pillarInfo = s.pillar ? ` [${s.pillar}]` : '';
       lines.push(`  ${s.name} (${s.nameEn} / ${s.pinyin})${pillarInfo} — ${s.type}`);
-      lines.push(`    ${s.description}`);
+      lines.push('    Low-weight traditional lookup label; it cannot establish a trait, event, relationship, talent, or source of support.');
     }
   }
 

@@ -2,17 +2,54 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import BirthForm from '@/components/BirthForm';
+import BirthForm, { BirthFormData } from '@/components/BirthForm';
 import { getProfile, saveProfile, UserProfile } from '@/lib/user-profile';
 import { isPro, canUseReading, useReading } from '@/lib/subscription';
 import InlinePaywall from '@/components/InlinePaywall';
 import { DailyDestiny } from '@/lib/bazi/daily';
 import { useLocale } from '@/components/LocaleProvider';
 import { generateDailyCard, shareOrDownloadCanvas, DailyCardData } from '@/lib/share-image';
+import StreakBadge from '@/components/StreakBadge';
+import DailyCheckIn from '@/components/DailyCheckIn';
+import { getCurrentStreak } from '@/lib/ritual';
+import { track } from '@/lib/analytics';
+
+const DIRECTION_ZH: Record<string, string> = {
+  East: '東', Southeast: '東南', South: '南', Center: '中央', Northeast: '東北',
+  Southwest: '西南', West: '西', Northwest: '西北', North: '北',
+};
+const ACTIVITY_ZH: Record<string, string> = {
+  Networking: '整理人脈', 'Team sports': '團隊活動', Collaboration: '協作',
+  'Competitive activities': '有規則的競技', Negotiation: '準備協商', 'Bold decisions': '釐清決策邊界',
+  'Creative work': '創作', Cooking: '下廚', Teaching: '分享知識', Art: '藝術活動',
+  Innovation: '整理新想法', Writing: '寫作', 'Public speaking': '準備表達',
+  Investing: '複盤既有財務計畫', 'Social events': '適度社交', 'New ventures': '梳理新機會',
+  'Financial planning': '檢視預算', Saving: '整理儲蓄目標', 'Steady work': '穩定推進',
+  'Strategic planning': '策略規劃', 'Physical training': '適度活動', 'Leadership tasks': '釐清責任',
+  'Career advancement': '整理職涯下一步', 'Formal meetings': '準備正式會議', 'Recognition events': '回顧成果',
+  Study: '學習', Meditation: '靜心', Research: '研究', 'Spiritual practice': '安靜自省',
+  Learning: '學習', Mentoring: '交流經驗', 'Family time': '陪伴家人', 'Self-care': '照顧自己',
+  'Going it alone': '獨力承擔所有事情', 'Ignoring allies': '忽略協作者',
+  'Lending money': '衝動借款', 'Risky gambles': '高風險投注', Overcommitting: '承諾過多',
+  Overindulgence: '過度放縱', Procrastination: '拖延', 'Arguing with authority': '情緒化爭辯',
+  'Reckless words': '未經確認就回應', Overspending: '超出預算', 'Impulsive purchases': '衝動消費',
+  'Taking shortcuts': '為求快而省略檢查', 'Speculative risk': '投機風險',
+  'Unnecessary confrontation': '不必要的對抗', Overexertion: '過度勉強',
+  'Breaking rules': '忽略既有規則', 'Informal approaches': '在正式場景過度隨意',
+  'Social overload': '社交過量', 'Ignoring intuition': '忽略自身感受',
+  'Rushing decisions': '倉促決定', 'Neglecting rest': '忽略休息',
+  'Stay centered and mindful': '保持專注並留意感受', 'Impulsive decisions': '衝動決定',
+};
+const TEN_GOD_ZH: Record<string, string> = { 劫财: '劫財', 伤官: '傷官', 偏财: '偏財', 正财: '正財', 七杀: '七殺' };
+const traditionalizeDailyTerm = (value: string) => value
+  .replaceAll('杨', '楊').replaceAll('钗', '釵').replaceAll('钏', '釧')
+  .replaceAll('灯', '燈').replaceAll('头', '頭').replaceAll('蜡', '蠟').replaceAll('长', '長').replaceAll('驿', '驛')
+  .replaceAll('财', '財').replaceAll('伤', '傷').replaceAll('杀', '殺').replaceAll('冲', '沖');
 
 // ==================== Score Ring Component ====================
 
 function ScoreRing({ score, size = 140, strokeWidth = 8 }: { score: number; size?: number; strokeWidth?: number }) {
+  const { locale } = useLocale();
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   const [offset, setOffset] = useState(circumference);
@@ -31,11 +68,12 @@ function ScoreRing({ score, size = 140, strokeWidth = 8 }: { score: number; size
   };
 
   const getScoreLabel = (s: number) => {
-    if (s >= 85) return '極佳';
-    if (s >= 70) return '良好';
-    if (s >= 50) return '平穩';
-    if (s >= 35) return '注意';
-    return '挑戰';
+    const zh = locale === 'zh-TW';
+    if (s >= 85) return zh ? '極佳' : 'Excellent';
+    if (s >= 70) return zh ? '良好' : 'Good';
+    if (s >= 50) return zh ? '平穩' : 'Stable';
+    if (s >= 35) return zh ? '注意' : 'Caution';
+    return zh ? '挑戰' : 'Challenging';
   };
 
   return (
@@ -125,22 +163,26 @@ export default function DailyPage() {
   const [profileChecked, setProfileChecked] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
   const [generatingCard, setGeneratingCard] = useState(false);
+  const [streak, setStreak] = useState(0);
 
   const handleShareDaily = async () => {
     if (!daily) return;
-    const score = daily.scores.overall;
     const ganZhi = daily.liuRi.ganZhi;
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://daimon-app.vercel.app';
-    const text = `今日運勢 ${score}/100 | ${ganZhi}日 × 我的命盤 | 看看你的 👉 ${origin}/daily`;
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://daimon-aqa.pages.dev';
+    const text = locale === 'zh-TW'
+      ? `我今天用${ganZhi}日提示做了一次2分鐘自省｜你也可以試試 ${origin}/daily`
+      : `I used today's ${ganZhi} prompt for a two-minute reflection | Try yours: ${origin}/daily`;
     if (navigator.share) {
       try {
         await navigator.share({ text });
+        track('share_created', { share_type: 'daily_link' });
       } catch {
         // user cancelled or error — fall through silently
       }
     } else {
       try {
         await navigator.clipboard.writeText(text);
+        track('share_created', { share_type: 'daily_link' });
         setShareCopied(true);
         setTimeout(() => setShareCopied(false), 2500);
       } catch {
@@ -173,6 +215,7 @@ export default function DailyPage() {
       const canvas = await generateDailyCard(cardData);
       const dateStr = new Date().toISOString().slice(0, 10);
       await shareOrDownloadCanvas(canvas, `daimon-daily-${dateStr}.png`);
+      track('share_created', { share_type: 'daily_card' });
     } catch (err) {
       console.error('Failed to generate card:', err);
     }
@@ -181,9 +224,11 @@ export default function DailyPage() {
 
   // Check profile on mount
   useEffect(() => {
+    track('daily_view', { source: 'daily_page' });
     const saved = getProfile();
     setProfile(saved);
     setUserIsPro(isPro() || canUseReading());
+    setStreak(getCurrentStreak());
     if (!saved) {
       setShowForm(true);
       setLoading(false);
@@ -207,6 +252,11 @@ export default function DailyPage() {
           month: prof.month,
           day: prof.day,
           hour: prof.hour,
+          minute: prof.minute,
+          longitude: prof.longitude,
+          tzMeridian: prof.tzMeridian,
+          timeZone: prof.timeZone,
+          timeBasis: prof.timeBasis,
           gender: prof.gender,
           locale,
         }),
@@ -223,13 +273,15 @@ export default function DailyPage() {
 
         const decoder = new TextDecoder();
         let fullText = '';
+        let sseBuffer = '';
 
         while (true) {
           const { done, value } = await reader.read();
           if (done) break;
 
-          const chunk = decoder.decode(value);
-          const lines = chunk.split('\n');
+          sseBuffer += decoder.decode(value, { stream: true });
+          const lines = sseBuffer.split('\n');
+          sseBuffer = lines.pop() || '';
 
           for (const line of lines) {
             if (line.startsWith('data: ')) {
@@ -265,7 +317,7 @@ export default function DailyPage() {
       setLoading(false);
     } catch (err) {
       console.error('Error loading daily destiny:', err);
-      setError('載入每日運勢失敗，請再試一次。');
+      setError(locale === 'zh-TW' ? '載入每日運勢失敗，請再試一次。' : "Couldn't load today's fortune. Please try again.");
       setLoading(false);
     }
   }, [locale]);
@@ -276,7 +328,7 @@ export default function DailyPage() {
     }
   }, [profileChecked, profile, showForm, fetchDaily]);
 
-  const handleFormSubmit = (data: { year: number; month: number; day: number; hour: number | null; name: string; gender: 'male' | 'female' }) => {
+  const handleFormSubmit = (data: BirthFormData) => {
     const newProfile: UserProfile = {
       ...data,
       savedAt: new Date().toISOString(),
@@ -435,21 +487,30 @@ export default function DailyPage() {
 
         {/* Date + GanZhi Header */}
         <div className="text-center slide-up">
+          {streak > 0 && (
+            <div className="flex justify-center mb-3">
+              <StreakBadge streak={streak} />
+            </div>
+          )}
           <p className="text-sm text-gray-500 mb-1">{todayStr}</p>
           <div className="flex items-center justify-center gap-3 mb-1">
             <span className="text-3xl chinese-char text-gold-500">{daily.liuRi.ganZhi}</span>
           </div>
           <p className="text-xs text-gray-600">
-            {{ Wood: '木', Fire: '火', Earth: '土', Metal: '金', Water: '水' }[daily.liuRi.elementEn as string] || daily.liuRi.elementEn} 日 &middot; {daily.liuRi.nayin} ({daily.liuRi.nayinEn})
+            {{ Wood: '木', Fire: '火', Earth: '土', Metal: '金', Water: '水' }[daily.liuRi.elementEn as string] || daily.liuRi.elementEn} {locale === 'zh-TW' ? '日' : 'Day'} &middot; {locale === 'zh-TW' ? traditionalizeDailyTerm(daily.liuRi.nayin) : `${daily.liuRi.nayin} (${daily.liuRi.nayinEn})`}
           </p>
           <p className="text-xs text-gray-700 mt-0.5">
-            {daily.liuYue.ganZhi} 月 &middot; {daily.liuNian.ganZhi} 年
+            {daily.liuYue.ganZhi} {locale === 'zh-TW' ? '月' : 'Mo'} &middot; {daily.liuNian.ganZhi} {locale === 'zh-TW' ? '年' : 'Yr'}
           </p>
         </div>
 
-        {/* Overall Score Ring */}
-        <div className="flex flex-col items-center slide-up slide-up-delay-1">
-          <ScoreRing score={daily.scores.overall} />
+        {/* Daily observation theme */}
+        <div className="glass-card rounded-2xl p-5 text-center slide-up slide-up-delay-1">
+          <p className="mb-2 text-xs text-gray-500">今日觀察主題</p>
+          <div className="text-2xl font-display text-gradient-gold">
+            {locale === 'zh-TW' ? (TEN_GOD_ZH[daily.dayMasterRelation.tenGod] || daily.dayMasterRelation.tenGod) : daily.dayMasterRelation.tenGodEn}
+          </div>
+          <p className="mx-auto mt-2 max-w-sm text-xs leading-relaxed text-gray-500">這是當日干支與你的日主形成的傳統關係標籤，不是好壞分數。今天只觀察一次：在壓力或選擇出現時，你實際先做了什麼。</p>
           <div className="mt-3 text-center">
             <span className={`inline-block px-3 py-1 rounded-full text-xs font-medium ${
               daily.dayMasterRelation.favorability === 'favorable'
@@ -458,38 +519,18 @@ export default function DailyPage() {
                 ? 'bg-red-500/10 text-red-400 border border-red-500/20'
                 : 'bg-gray-500/10 text-gray-400 border border-gray-500/20'
             }`}>
-              {daily.dayMasterRelation.tenGod}
-              {daily.dayMasterRelation.favorability === 'favorable' && ' — 吉'}
-              {daily.dayMasterRelation.favorability === 'unfavorable' && ' — 凶'}
+              {daily.dayMasterRelation.favorability === 'favorable' && (locale === 'zh-TW' ? '可觀察順手之處' : 'Observe what feels natural')}
+              {daily.dayMasterRelation.favorability === 'unfavorable' && (locale === 'zh-TW' ? '可觀察卡住之處' : 'Observe where friction appears')}
+              {daily.dayMasterRelation.favorability === 'neutral' && (locale === 'zh-TW' ? '不預設好壞' : 'No preset outcome')}
             </span>
           </div>
         </div>
 
-        {/* Share Buttons */}
+        {/* Share the experiment, not a pseudo-score */}
         <div className="slide-up slide-up-delay-2 flex gap-3">
           <button
-            onClick={handleGenerateCard}
-            disabled={generatingCard}
-            className="flex-1 py-3 rounded-lg font-semibold text-sm transition-all duration-300 bg-gradient-to-r from-gold-500 to-gold-700 text-void hover:from-gold-400 hover:to-gold-600 glow-gold-soft press-effect flex items-center justify-center gap-2 disabled:opacity-60"
-          >
-            {generatingCard ? (
-              <span className="flex items-center gap-2">
-                <span className="loading-dot w-1.5 h-1.5 bg-void rounded-full inline-block" />
-                <span className="loading-dot w-1.5 h-1.5 bg-void rounded-full inline-block" />
-                <span className="loading-dot w-1.5 h-1.5 bg-void rounded-full inline-block" />
-              </span>
-            ) : (
-              <>
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                </svg>
-                生成運勢卡片
-              </>
-            )}
-          </button>
-          <button
             onClick={handleShareDaily}
-            className="py-3 px-4 rounded-lg border border-gray-700 text-sm text-gray-400 hover:border-gold-500/50 hover:text-gold-500 hover:bg-gold-500/5 transition-all press-effect"
+            className="w-full py-3 px-4 rounded-lg border border-gray-700 text-sm text-gray-400 hover:border-gold-500/50 hover:text-gold-500 hover:bg-gold-500/5 transition-all press-effect"
           >
             {shareCopied ? (
               <svg className="w-4 h-4 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -501,14 +542,6 @@ export default function DailyPage() {
               </svg>
             )}
           </button>
-        </div>
-
-        {/* Score Bars */}
-        <div className="glass-card rounded-2xl p-5 space-y-4 slide-up slide-up-delay-2">
-          <ScoreBar label={t('daily.career')} score={daily.scores.career} icon="&#128188;" delay={0} />
-          <ScoreBar label={t('daily.relationships')} score={daily.scores.relationships} icon="&#128150;" delay={100} />
-          <ScoreBar label={t('daily.health')} score={daily.scores.health} icon="&#127807;" delay={200} />
-          <ScoreBar label={t('daily.wealth')} score={daily.scores.wealth} icon="&#128176;" delay={300} />
         </div>
 
         {/* Branch Interaction Alerts */}
@@ -525,56 +558,27 @@ export default function DailyPage() {
                     : 'bg-gray-500/5 border-gray-500/15 text-gray-400'
                 }`}
               >
-                <div className="font-medium">{bi.type}</div>
+                <div className="font-medium">{locale === 'zh-TW' ? `${traditionalizeDailyTerm(bi.branches)}地支互動` : bi.type}</div>
                 <div className="text-xs opacity-70 mt-0.5">
-                  {bi.branches} &middot; {bi.withPillar}柱
+                  {traditionalizeDailyTerm(bi.branches)} &middot; {locale === 'zh-TW' ? ({ Year: '年', Month: '月', Day: '日', Hour: '時' }[bi.withPillar] || bi.withPillar) : bi.withPillar}{locale === 'zh-TW' ? '柱' : ' pillar'}
                 </div>
               </div>
             ))}
           </div>
         )}
 
-        {/* Lucky Section */}
+        {/* One low-risk experiment */}
         <div className="glass-card rounded-2xl p-5 slide-up slide-up-delay-3">
-          <h3 className="text-sm font-medium text-gold-500 mb-4">{t('daily.lucky')}</h3>
-
-          {/* Colors */}
-          <div className="mb-4">
-            <div className="text-xs text-gray-500 mb-2">{t('daily.colors')}</div>
-            <div className="flex gap-2">
-              {daily.luckyColors.map((color, i) => (
-                <div key={i} className="flex items-center gap-1.5">
-                  <div
-                    className="w-4 h-4 rounded-full border border-white/10"
-                    style={{ background: getColorHex(color) }}
-                  />
-                  <span className="text-xs text-gray-300">{getColorCn(color)}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Directions */}
-          <div className="mb-4">
-            <div className="text-xs text-gray-500 mb-2">{t('daily.directions')}</div>
-            <div className="flex flex-wrap gap-2">
-              {daily.luckyDirections.map((dir, i) => (
-                <span key={i} className="text-xs bg-void-lighter px-2.5 py-1 rounded-full text-gray-300 border border-gray-700/50">
-                  &#129517; {dir}
-                </span>
-              ))}
-            </div>
-          </div>
-
-          {/* Activities */}
+          <h3 className="text-sm font-medium text-gold-500 mb-1">今日2分鐘實驗</h3>
+          <p className="mb-4 text-xs leading-relaxed text-gray-500">選一個低風險行動，晚上只記實際結果。連續7天後，用你的記錄淘汰不符合的提示。</p>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <div className="text-xs text-green-400/70 mb-2">{t('daily.do')}</div>
               <ul className="space-y-1">
-                {daily.luckyActivities.map((act, i) => (
+                {daily.luckyActivities.slice(0, 2).map((act, i) => (
                   <li key={i} className="text-xs text-gray-300 flex items-start gap-1.5">
                     <span className="text-green-400/60 mt-px">&#10003;</span>
-                    {act}
+                    {locale === 'zh-TW' ? (ACTIVITY_ZH[act] || act) : act}
                   </li>
                 ))}
               </ul>
@@ -582,10 +586,10 @@ export default function DailyPage() {
             <div>
               <div className="text-xs text-red-400/70 mb-2">{t('daily.avoid')}</div>
               <ul className="space-y-1">
-                {daily.avoidActivities.map((act, i) => (
+                {daily.avoidActivities.slice(0, 2).map((act, i) => (
                   <li key={i} className="text-xs text-gray-300 flex items-start gap-1.5">
                     <span className="text-red-400/60 mt-px">&#10007;</span>
-                    {act}
+                    {locale === 'zh-TW' ? (ACTIVITY_ZH[act] || act) : act}
                   </li>
                 ))}
               </ul>
@@ -659,6 +663,28 @@ export default function DailyPage() {
             )}
           </div>
         )}
+
+        {/* Daily Check-In — the ritual / retention loop */}
+        <DailyCheckIn
+          snapshot={{
+            ganZhi: daily.liuRi.ganZhi,
+            overall: daily.scores.overall,
+            tenGod: daily.dayMasterRelation.tenGod,
+            favorability: daily.dayMasterRelation.favorability,
+          }}
+          onCheckedIn={(s) => setStreak(s)}
+        />
+
+        {/* Journey link */}
+        <button
+          onClick={() => router.push('/journey')}
+          className="w-full text-center text-xs text-gold-500/70 hover:text-gold-500 transition-colors py-1 flex items-center justify-center gap-1.5"
+        >
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+          </svg>
+          {t('ritual.viewJourney')}
+        </button>
 
         {/* Change Birth Data */}
         <div className="text-center pb-8">

@@ -1,4 +1,17 @@
 name = "daimon"
-compatibility_date = "2024-09-23"
+main = ".open-next/worker.js"
+compatibility_date = "2026-07-29"
 compatibility_flags = ["nodejs_compat"]
-pages_build_output_dir = ".vercel/output/static"
+
+[assets]
+directory = ".open-next/assets"
+binding = "ASSETS"
+
+[observability]
+enabled = true
+
+[[d1_databases]]
+binding = "DAIMON_DB"
+database_name = "daimon-production"
+database_id = "ad0b6fb3-4f06-499e-8f81-8273d2d2c6cc"
+migrations_dir = "migrations"

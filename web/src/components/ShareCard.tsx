@@ -26,12 +26,12 @@ export default function ShareCard({ bazi, zodiac, name }: ShareCardProps) {
     const text = `${name} 的命運解讀 | Daimon
 ${zodiac.sunSign.symbol} ${zodiac.sunSign.name} · ${bazi.dayMaster.stem} ${elementCn[bazi.dayMaster.elementEn] || bazi.dayMaster.elementEn} 日主
 
-四柱: ${bazi.year.stem}${bazi.year.branch} ${bazi.month.stem}${bazi.month.branch} ${bazi.day.stem}${bazi.day.branch} ${bazi.hour.stem}${bazi.hour.branch}
+${bazi.hourKnown ? '四柱' : '三柱'}: ${bazi.year.stem}${bazi.year.branch} ${bazi.month.stem}${bazi.month.branch} ${bazi.day.stem}${bazi.day.branch}${bazi.hourKnown ? ` ${bazi.hour.stem}${bazi.hour.branch}` : ' 時柱未知'}
 ${bazi.year.animal}年 · ${bazi.dayMaster.polarity === 'yang' ? '陽' : '陰'}${elementCn[bazi.dayMaster.elementEn] || bazi.dayMaster.elementEn}
 
 ${bazi.dayMaster.description}
 
-解讀你的命運 👉 daimon.app`;
+解讀你的命運 👉 ${window.location.origin}`;
 
     try {
       await navigator.clipboard.writeText(text);
@@ -94,14 +94,15 @@ ${bazi.dayMaster.description}
           <div className="grid grid-cols-4 gap-2 mb-6">
             {(['hour', 'day', 'month', 'year'] as const).map((p) => {
               const pillar = bazi[p];
+              const unknownHour = p === 'hour' && !bazi.hourKnown;
               return (
                 <div key={p} className="text-center">
                   <div className="text-xs text-gray-600 mb-1">{p === 'hour' ? '時' : p === 'day' ? '日' : p === 'month' ? '月' : '年'}</div>
-                  <div className="text-xl chinese-char" style={{ color: elementColors[pillar.stemElementEn] }}>
-                    {pillar.stem}
+                  <div className="text-xl chinese-char" style={{ color: unknownHour ? '#374151' : elementColors[pillar.stemElementEn] }}>
+                    {unknownHour ? '？' : pillar.stem}
                   </div>
-                  <div className="text-xl chinese-char" style={{ color: elementColors[pillar.branchElementEn] }}>
-                    {pillar.branch}
+                  <div className="text-xl chinese-char" style={{ color: unknownHour ? '#374151' : elementColors[pillar.branchElementEn] }}>
+                    {unknownHour ? '？' : pillar.branch}
                   </div>
                 </div>
               );
@@ -172,7 +173,9 @@ ${bazi.dayMaster.description}
         </button>
         <button
           onClick={() => {
-            const url = window.location.href;
+            // Never share the current reading URL because it contains birth data
+            // and the chosen display name in its query string.
+            const url = window.location.origin;
             if (navigator.share) {
               navigator.share({ title: `${name} 的命運解讀 | Daimon`, url });
             } else {

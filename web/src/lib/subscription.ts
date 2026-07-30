@@ -9,7 +9,7 @@ export interface UserPlan {
   dayKey?: string; // "YYYY-MM-DD" for daily reset tracking
   // Chat turn quota (sunk-cost conversion lever)
   chatTurnsUsedToday?: number;       // free turns spent today
-  chatPackTurns?: number;             // turns purchased via ¥19 chat-pack (cumulative)
+  chatPackTurns?: number;             // reserved for future server-verified chat packs
   chatDayKey?: string;
   // Loyalty marker — true once a user has ever activated pro/master,
   // so we can offer a returning-user discount after expiration.
@@ -117,32 +117,6 @@ export function isPro(): boolean {
   return plan.plan === 'pro' || plan.plan === 'master';
 }
 
-export function activatePro(sessionId: string, planType: 'pro' | 'master' = 'pro', durationDays?: number): void {
-  // Default: pro = 30 days, master = 90 days
-  const days = durationDays ?? (planType === 'master' ? 90 : 30);
-  const plan: UserPlan = {
-    plan: planType,
-    freeReadingsUsed: 0,
-    maxFreeReadings: MAX_FREE_READINGS_PER_DAY,
-    sessionId,
-    dayKey: getCurrentDayKey(),
-    expiresAt: new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString(),
-    hadPro: true,
-  };
-  setUserPlan(plan);
-}
-
-export function wasEverPro(): boolean {
-  return getUserPlan().hadPro === true;
-}
-
-export function grantSingleReading(): void {
-  const plan = getUserPlan();
-  // Add 1 extra reading to the user's allowance
-  plan.maxFreeReadings += 1;
-  setUserPlan(plan);
-}
-
 export function getReadingsRemaining(): number {
   const plan = getUserPlan();
   if (plan.plan === 'pro' || plan.plan === 'master') return Infinity;
@@ -196,8 +170,18 @@ export function getChatQuota(): ChatQuota {
   };
 }
 
-export function grantChatPack(turns: number = 30): void {
-  const plan = getUserPlan();
-  plan.chatPackTurns = (plan.chatPackTurns || 0) + turns;
-  setUserPlan(plan);
+// ============ One-time report unlocks (high-ticket: timing / naming) ============
+// Independent of the subscription plan — a permanent unlock per product.
+
+const REPORTS_KEY = 'daimon_reports';
+
+export function hasReport(product: string): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const raw = localStorage.getItem(REPORTS_KEY);
+    const owned: string[] = raw ? JSON.parse(raw) : [];
+    return owned.includes(product);
+  } catch {
+    return false;
+  }
 }

@@ -10,8 +10,9 @@ import PaywallModal from '@/components/PaywallModal';
 import InlinePaywall from '@/components/InlinePaywall';
 import { BaziResult } from '@/lib/bazi/calculator';
 import { ZodiacResult } from '@/lib/astro/zodiac';
-import { canUseReading, useReading, getUserPlan, getReadingsRemaining, isPro, activatePro } from '@/lib/subscription';
+import { canUseReading, useReading, getUserPlan, getReadingsRemaining, isPro } from '@/lib/subscription';
 import { useLocale } from '@/components/LocaleProvider';
+import { CITIES } from '@/lib/bazi/cities';
 
 function ReadingContent() {
   const searchParams = useSearchParams();
@@ -22,6 +23,13 @@ function ReadingContent() {
   const month = searchParams.get('m');
   const day = searchParams.get('d');
   const hour = searchParams.get('h');
+  const minute = searchParams.get('min') || '0';
+  const city = searchParams.get('city');
+  const cityLabel = CITIES.find((item) => item.key === city)?.zh || city;
+  const longitude = searchParams.get('lon');
+  const tzMeridian = searchParams.get('tzm');
+  const timeZone = searchParams.get('tzid');
+  const timeBasis = searchParams.get('tb') === 'true-solar' ? 'true-solar' : 'standard';
   const name = searchParams.get('n') || '求問者';
   const gender = searchParams.get('g') || 'male';
 
@@ -44,12 +52,12 @@ function ReadingContent() {
 
   const handleShareReading = async () => {
     if (!bazi) return;
-    const pillars = [bazi.year, bazi.month, bazi.day, bazi.hour]
+    const pillars = [bazi.year, bazi.month, bazi.day, ...(bazi.hourKnown ? [bazi.hour] : [])]
       .filter(Boolean)
       .map((p) => `${p.stem}${p.branch}`)
       .join(' ');
     const pattern = bazi.chartPattern ? bazi.chartPattern.name : '';
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://daimon-app.vercel.app';
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://daimon-aqa.pages.dev';
     const text = `我的八字：${pillars}${pattern ? ` | ${pattern}` : ''} | 來算算你的 👉 ${origin}`;
     if (navigator.share) {
       try {
@@ -67,17 +75,6 @@ function ReadingContent() {
       }
     }
   };
-
-  // Check for Stripe success redirect params
-  useEffect(() => {
-    const sessionId = searchParams.get('session_id');
-    const plan = searchParams.get('plan') as 'pro' | 'master' | null;
-    if (sessionId && plan) {
-      activatePro(sessionId, plan);
-      setUserIsPro(true);
-      setShowPaywall(false);
-    }
-  }, [searchParams]);
 
   // Check subscription status on mount
   useEffect(() => {
@@ -115,7 +112,7 @@ function ReadingContent() {
         const calcResponse = await fetch('/api/calculate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ year, month, day, hour, gender }),
+          body: JSON.stringify({ year, month, day, hour, minute, gender, longitude, tzMeridian, timeZone, timeBasis }),
         });
 
         if (!calcResponse.ok) throw new Error('Calculation failed');
@@ -191,7 +188,7 @@ function ReadingContent() {
 
     loadData();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [year, month, day, hour, router, showPaywall, subscriptionChecked, isTruncated]);
+  }, [year, month, day, hour, minute, longitude, tzMeridian, timeZone, timeBasis, router, showPaywall, subscriptionChecked, isTruncated, locale]);
 
   if (showPaywall) {
     const plan = getUserPlan();
@@ -248,7 +245,7 @@ function ReadingContent() {
           <div className="text-center min-w-0">
             <span className="text-gold-500 font-bold">Daimon</span>
             <span className="text-gray-600 text-sm ml-2 hidden sm:inline">
-              {`${name}的命盤 \u00b7 ${year}/${month}/${day}`}
+              {`${name}的命盤 \u00b7 ${year}/${month}/${day}${hour ? ` ${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}` : ''}${cityLabel ? ` · ${cityLabel}` : ''}`}
             </span>
           </div>
 
@@ -269,7 +266,7 @@ function ReadingContent() {
       {/* Trust Line */}
       <div className="max-w-6xl mx-auto px-4 py-1.5">
         <p className="text-[10px] text-gray-600 text-center tracking-wider uppercase">
-          {t('reading.trustLine')}
+          {bazi && !bazi.hourKnown ? '規則排盤 · 年月日三柱可復現 · 未提供時辰不推斷時柱' : t('reading.trustLine')}
         </p>
       </div>
 
@@ -348,7 +345,7 @@ function ReadingContent() {
           <>
             {activeTab === 'chart' && bazi && zodiac && (
               <div className="max-w-3xl mx-auto tab-content">
-                <BaziChart bazi={bazi} zodiac={zodiac} />
+                <BaziChart bazi={bazi} zodiac={zodiac} locale={locale} />
                 {loading && (
                   <div className="mt-4 flex items-center justify-center gap-2 py-3 rounded-lg bg-gold-500/5 border border-gold-500/10">
                     <span className="relative flex h-2 w-2">
@@ -392,6 +389,7 @@ function ReadingContent() {
                       baziText={baziText}
                       zodiacText={zodiacText}
                       initialReading={initialReading}
+                      locale={locale}
                       disableChat={showInlinePaywall}
                     />
                     {showInlinePaywall && (
@@ -430,6 +428,7 @@ function ReadingContent() {
                   month={Number(month)}
                   day={Number(day)}
                   hour={hour ? Number(hour) : null}
+                  minute={Number(minute)}
                 />
               </div>
             )}

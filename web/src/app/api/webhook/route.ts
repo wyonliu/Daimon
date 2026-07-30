@@ -1,7 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-export const runtime = 'edge';
-
 async function hmacSha256Hex(secret: string, message: string): Promise<string> {
   const encoder = new TextEncoder();
   const key = await globalThis.crypto.subtle.importKey(
@@ -25,8 +23,7 @@ export async function POST(req: NextRequest) {
   const secret = process.env.LEMONSQUEEZY_WEBHOOK_SECRET;
 
   if (!secret) {
-    console.log('[Webhook] LemonSqueezy webhook secret not configured');
-    return NextResponse.json({ received: true });
+    return NextResponse.json({ error: 'Webhook is not configured' }, { status: 503 });
   }
 
   try {

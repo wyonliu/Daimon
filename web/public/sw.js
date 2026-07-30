@@ -1,6 +1,6 @@
 // Daimon Service Worker — PWA offline shell
 // eslint-disable-next-line no-undef
-const CACHE_NAME = 'daimon-v1';
+const CACHE_NAME = 'daimon-v2';
 const OFFLINE_URLS = ['/'];
 
 self.addEventListener('install', (event) => {

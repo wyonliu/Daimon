@@ -34,8 +34,9 @@ export function generateStaticParams() {
   return ALL_SIGNS.map((sign) => ({ sign }));
 }
 
-export function generateMetadata({ params }: { params: { sign: string } }): Metadata {
-  const data = ZODIAC_DATA[params.sign];
+export async function generateMetadata({ params }: { params: Promise<{ sign: string }> }): Promise<Metadata> {
+  const { sign } = await params;
+  const data = ZODIAC_DATA[sign];
   if (!data) return { title: 'Daimon — 星座命理' };
 
   return {
@@ -51,8 +52,9 @@ export function generateMetadata({ params }: { params: { sign: string } }): Meta
 
 // ==================== Page Component ====================
 
-export default function ZodiacPage({ params }: { params: { sign: string } }) {
-  const data = ZODIAC_DATA[params.sign];
+export default async function ZodiacPage({ params }: { params: Promise<{ sign: string }> }) {
+  const { sign } = await params;
+  const data = ZODIAC_DATA[sign];
 
   if (!data) {
     return (
@@ -115,7 +117,7 @@ export default function ZodiacPage({ params }: { params: { sign: string } }) {
             <h2 className="text-lg font-bold text-gold-500 mb-3">配對契合度</h2>
             <p className="text-sm text-gray-500 mb-4">查看{data.name}與其他星座的命理契合分析</p>
             <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-              {ALL_SIGNS.filter(s => s !== params.sign).map(s => {
+              {ALL_SIGNS.filter(s => s !== sign).map(s => {
                 const other = ZODIAC_DATA[s];
                 return (
                   <Link
@@ -138,7 +140,7 @@ export default function ZodiacPage({ params }: { params: { sign: string } }) {
             >
               輸入生辰，開始解讀
             </Link>
-            <p className="text-xs text-gray-600">免費查看基礎命盤 · 精準八字四柱分析</p>
+            <p className="text-xs text-gray-600">免費查看基礎命盤 · 四柱結果可交叉核對</p>
           </div>
         </div>
       </section>

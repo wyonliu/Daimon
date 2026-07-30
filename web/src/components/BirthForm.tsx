@@ -2,9 +2,25 @@
 
 import { useState } from 'react';
 import { useLocale } from '@/components/LocaleProvider';
+import { CITIES } from '@/lib/bazi/cities';
+
+export interface BirthFormData {
+  year: number;
+  month: number;
+  day: number;
+  hour: number | null;
+  minute: number;
+  name: string;
+  gender: 'male' | 'female';
+  cityKey?: string;
+  longitude?: number;
+  tzMeridian?: number;
+  timeZone?: string;
+  timeBasis: 'standard' | 'true-solar';
+}
 
 interface BirthFormProps {
-  onSubmit: (data: { year: number; month: number; day: number; hour: number | null; name: string; gender: 'male' | 'female' }) => void;
+  onSubmit: (data: BirthFormData) => void;
   loading: boolean;
 }
 
@@ -15,6 +31,9 @@ export default function BirthForm({ onSubmit, loading }: BirthFormProps) {
   const [month, setMonth] = useState('');
   const [day, setDay] = useState('');
   const [hour, setHour] = useState('');
+  const [minute, setMinute] = useState('0');
+  const [cityKey, setCityKey] = useState('');
+  const [timeBasis, setTimeBasis] = useState<'standard' | 'true-solar'>('standard');
   const [gender, setGender] = useState<'male' | 'female'>('male');
   const [showHour, setShowHour] = useState(false);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
@@ -40,8 +59,14 @@ export default function BirthForm({ onSubmit, loading }: BirthFormProps) {
       month: parseInt(month),
       day: parseInt(day),
       hour: hour ? parseInt(hour) : null,
+      minute: hour ? parseInt(minute) : 0,
       name: name || '求問者',
       gender,
+      cityKey: cityKey || undefined,
+      longitude: CITIES.find((city) => city.key === cityKey)?.lon,
+      tzMeridian: CITIES.find((city) => city.key === cityKey)?.tz,
+      timeZone: CITIES.find((city) => city.key === cityKey)?.timeZone,
+      timeBasis: cityKey ? timeBasis : 'standard',
     });
   };
 
@@ -169,19 +194,57 @@ export default function BirthForm({ onSubmit, loading }: BirthFormProps) {
             <label className="block text-sm text-gold-500 mb-2 font-medium">
               {t('form.hour')} {t('form.hour.shichen') && <span className="text-gray-500">{t('form.hour.shichen')}</span>}
             </label>
-            <div className="select-premium"><select
-              value={hour}
-              onChange={(e) => setHour(e.target.value)}
-              className="w-full bg-void-lighter border border-gray-700 rounded-lg px-3 py-3 text-gray-200 focus:border-gold-500 focus:outline-none focus:ring-1 focus:ring-gold-500/30 transition-colors appearance-none cursor-pointer input-glow"
-            >
-              <option value="">{t('form.hour.unknown')}</option>
-              {hours.map((h) => (
-                <option key={h.value} value={h.value}>{h.label}</option>
-              ))}
-            </select></div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="select-premium"><select
+                value={hour}
+                onChange={(e) => setHour(e.target.value)}
+                className="w-full bg-void-lighter border border-gray-700 rounded-lg px-3 py-3 text-gray-200 focus:border-gold-500 focus:outline-none focus:ring-1 focus:ring-gold-500/30 transition-colors appearance-none cursor-pointer input-glow"
+              >
+                <option value="">{t('form.hour.unknown')}</option>
+                {hours.map((h) => (
+                  <option key={h.value} value={h.value}>{h.label}</option>
+                ))}
+              </select></div>
+              <div className="select-premium"><select
+                value={minute}
+                onChange={(e) => setMinute(e.target.value)}
+                disabled={!hour}
+                aria-label="出生分鐘"
+                className="w-full bg-void-lighter border border-gray-700 rounded-lg px-3 py-3 text-gray-200 focus:border-gold-500 focus:outline-none disabled:opacity-40 appearance-none cursor-pointer input-glow"
+              >
+                {Array.from({ length: 60 }, (_, value) => (
+                  <option key={value} value={value}>{String(value).padStart(2, '0')}分</option>
+                ))}
+              </select></div>
+            </div>
             <p className="text-xs text-gray-500 mt-1">
-              {t('form.hour.note')}
+              請按出生證明輸入到分鐘；不知道時辰時不會推斷時柱。
             </p>
+
+            {hour && (
+              <div className="mt-4 space-y-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium text-gray-400">出生城市<span className="text-gray-600">（建議）</span></label>
+                  <div className="select-premium"><select
+                    value={cityKey}
+                    onChange={(e) => {
+                      setCityKey(e.target.value);
+                      setTimeBasis(e.target.value ? 'true-solar' : 'standard');
+                    }}
+                    className="w-full bg-void-lighter border border-gray-700 rounded-lg px-3 py-2.5 text-sm text-gray-200 focus:border-gold-500 focus:outline-none appearance-none cursor-pointer"
+                  >
+                    <option value="">未提供，按出生地標準時間</option>
+                    {CITIES.map((city) => <option key={city.key} value={city.key}>{city.zh}／{city.en}</option>)}
+                  </select></div>
+                </div>
+                {cityKey && (
+                  <label className="flex items-start gap-2 text-xs leading-relaxed text-gray-500">
+                    <input type="checkbox" checked={timeBasis === 'true-solar'} onChange={(e) => setTimeBasis(e.target.checked ? 'true-solar' : 'standard')} className="mt-0.5 accent-[#c8a96e]" />
+                    <span>採用真太陽時：先按歷史時區還原夏令時，再計入經度差與均時差；關閉後按還原後的標準時間排盤。</span>
+                  </label>
+                )}
+              </div>
+            )}
           </div>
         )}
       </div>

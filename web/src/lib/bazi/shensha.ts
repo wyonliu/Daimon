@@ -214,7 +214,7 @@ export function analyzeShenSha(
   allBranches: string[],
 ): ShenSha[] {
   const stars: ShenSha[] = [];
-  const branches = [yearBranch, monthBranch, dayBranch, hourBranch];
+  const branches = allBranches;
 
   // 1. 天乙贵人 (Heavenly Noble)
   const tianyiTargets = TIANYI_GUIREN[dayStem] || [];

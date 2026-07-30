@@ -1,7 +1,7 @@
 {
-  "name": "Daimon — 東西方命理引擎",
+  "name": "Daimon — 八字自省與每日指引",
   "short_name": "Daimon",
-  "description": "專業級八字命理與西洋占星分析引擎。東西方命理傳統，一次深度解讀。",
+  "description": "以可復現的八字排盤、每日記錄與AI對話，幫助你觀察模式並選擇下一步。",
   "lang": "zh-Hant",
   "start_url": "/",
   "display": "standalone",

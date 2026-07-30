@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { canUseChatTurn, useChatTurn, getChatQuota } from '@/lib/subscription';
 import ChatPaywall from './ChatPaywall';
+import { getAnonymousId, track } from '@/lib/analytics';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -13,6 +14,7 @@ interface ChatInterfaceProps {
   baziText: string;
   zodiacText: string;
   initialReading: string;
+  locale?: string;
   onReadingUpdate?: (text: string) => void;
   disableChat?: boolean;
 }
@@ -103,7 +105,7 @@ function chartHashKey(s: string): string {
   return `daimon_chat_${Math.abs(h).toString(36)}`;
 }
 
-export default function ChatInterface({ baziText, zodiacText, initialReading, onReadingUpdate, disableChat }: ChatInterfaceProps) {
+export default function ChatInterface({ baziText, zodiacText, initialReading, locale = 'zh-TW', onReadingUpdate, disableChat }: ChatInterfaceProps) {
   const storageKey = chartHashKey(baziText);
   const [messages, setMessages] = useState<Message[]>([
     { role: 'assistant', content: initialReading },
@@ -112,6 +114,7 @@ export default function ChatInterface({ baziText, zodiacText, initialReading, on
   const [isStreaming, setIsStreaming] = useState(false);
   const [chatBlocked, setChatBlocked] = useState(false);
   const [pendingQuestion, setPendingQuestion] = useState('');
+  const [calibrated, setCalibrated] = useState(false);
   const [quota, setQuota] = useState({ freeLeftToday: 3, packLeft: 0, total: 3, unlimited: false, maxFreePerDay: 3 });
   const [hydrated, setHydrated] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
@@ -173,13 +176,47 @@ export default function ChatInterface({ baziText, zodiacText, initialReading, on
   }, [messages.length]);
 
   const quickQuestions = [
-    { label: '事業方向', text: '我的命盤對事業路徑和理想工作環境有什麼指引？' },
-    { label: '感情運勢', text: '分析我的命盤中的感情模式和緣分洞察。' },
-    { label: '今年運勢', text: '根據當前流年和我的命盤，今年應注意哪些能量？' },
-    { label: '健康提示', text: '我的五行平衡對健康方面有什麼啟示？' },
-    { label: '天賦優勢', text: '根據八字和西洋占星，我最大的天賦優勢是什麼？' },
-    { label: '成長方向', text: '我最大的成長機會在哪裡？有哪些需要注意的挑戰模式？' },
+    { label: '工作方式', text: '請只用工作中的可觀察行為校準這三條假設，分別說明支持證據、反例和你需要問我的一個問題。' },
+    { label: '關係分歧', text: '請把命盤信號轉成關係分歧時的三個具體行為假設，不預測關係結果，並逐條讓我校準。' },
+    { label: '矛盾信號', text: '這張盤裡哪兩組信號互相拉扯？分別在什麼條件下更可能出現？' },
+    { label: '核對口徑', text: '請核對本次出生時間、真太陽時、換日流派和邊界風險，告訴我哪些輸入可能改變四柱。' },
+    { label: '七天實驗', text: '請選證據最強的一條假設，設計一個每天不超過2分鐘的七天驗證記錄。' },
+    { label: '證據最弱', text: '請指出當前報告中證據最弱、最容易產生巴納姆效應的三句話，並改寫成可驗證問題。' },
   ];
+
+  const calibrate = (result: 'match' | 'partial' | 'miss') => {
+    if (calibrated || isStreaming) return;
+    setCalibrated(true);
+    trackCalibration(result);
+    const prompts = {
+      match: '整體很像。不要繼續誇我，請把證據最強的一條收窄到兩個具體場景，並主動指出一個可能誤判。',
+      partial: '只有一半像。請停止擴展結論，把三條假設逐條拆開；每次只問我一個最近發生的具體例子，再根據答案修正。',
+      miss: '整體不像。請廢棄當前人格判斷，先檢查出生時間口徑和流派性字段，再用最多三個關於真實行為的問題重新校準；不要為原結論辯護。',
+    };
+    void sendMessage(prompts[result]);
+  };
+
+  const trackCalibration = (result: 'match' | 'partial' | 'miss') => {
+    try {
+      const key = 'daimon_reading_calibration_v1';
+      const previous = JSON.parse(localStorage.getItem(key) || '[]') as unknown[];
+      localStorage.setItem(key, JSON.stringify([...previous.slice(-49), { result, at: new Date().toISOString(), chart: storageKey }]));
+    } catch {
+      // Local calibration history is optional.
+    }
+    track('reading_calibrated', { result });
+    void fetch('/api/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        anonymousId: getAnonymousId(),
+        category: 'reading',
+        rating: result === 'match' ? 5 : result === 'partial' ? 3 : 1,
+        message: `首轮解读校准：${result}`,
+        path: window.location.pathname,
+      }),
+    }).catch(() => undefined);
+  };
 
   const sendMessage = async (text: string) => {
     if (!text.trim() || isStreaming) return;
@@ -210,6 +247,7 @@ export default function ChatInterface({ baziText, zodiacText, initialReading, on
           baziText,
           zodiacText,
           isInitial: false,
+          locale,
         }),
       });
 
@@ -314,22 +352,20 @@ export default function ChatInterface({ baziText, zodiacText, initialReading, on
       {/* Post-reading CTA */}
       {messages.length === 1 && !disableChat && (
         <div className="px-4 py-3 space-y-2 border-t border-gray-800/30">
-          <p className="text-xs text-gray-500 text-center mb-2">探索更多</p>
-          <div className="flex gap-2">
-            <a href="/daily" className="flex-1 py-2.5 rounded-lg bg-gold-500/10 border border-gold-500/20 text-gold-500 text-xs text-center hover:bg-gold-500/15 transition-colors press-effect">
-              今日運勢
-            </a>
-            <a href="/match" className="flex-1 py-2.5 rounded-lg bg-gold-500/10 border border-gold-500/20 text-gold-500 text-xs text-center hover:bg-gold-500/15 transition-colors press-effect">
-              緣分配對
-            </a>
+          <p className="text-xs text-gray-400 text-center mb-2">先別接受結論：這份首輪解讀有多像你？</p>
+          <div className="grid grid-cols-3 gap-2">
+            <button onClick={() => calibrate('miss')} className="rounded-lg border border-gray-700 py-2.5 text-xs text-gray-400 hover:border-red-400/30 hover:text-red-300">不像</button>
+            <button onClick={() => calibrate('partial')} className="rounded-lg border border-gray-700 py-2.5 text-xs text-gray-400 hover:border-gold-500/30 hover:text-gold-500">一半</button>
+            <button onClick={() => calibrate('match')} className="rounded-lg border border-gold-500/25 bg-gold-500/[0.06] py-2.5 text-xs text-gold-500">很像</button>
           </div>
+          <p className="text-center text-[10px] leading-relaxed text-gray-600">你的回答會立即改變下一輪提問；「不像」不會被當成你的問題。</p>
         </div>
       )}
 
       {/* Quick Questions */}
       {messages.length <= 1 && !disableChat && (
         <div className="mb-4">
-          <p className="text-xs text-gray-500 mb-2.5">深入了解你的命盤：</p>
+          <p className="text-xs text-gray-500 mb-2.5">用證據繼續核對：</p>
           <div className="flex flex-wrap gap-2">
             {quickQuestions.map((q) => (
               <button

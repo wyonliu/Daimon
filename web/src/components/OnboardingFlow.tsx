@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { CITIES } from '@/lib/bazi/cities';
 
 interface OnboardingFlowProps {
   onComplete: (data: {
@@ -8,6 +9,12 @@ interface OnboardingFlowProps {
     month: number;
     day: number;
     hour: number | null;
+    minute: number;
+    cityKey?: string;
+    longitude?: number;
+    tzMeridian?: number;
+    timeZone?: string;
+    timeBasis: 'standard' | 'true-solar';
     name: string;
     gender: 'male' | 'female';
     interests: string[];
@@ -15,10 +22,10 @@ interface OnboardingFlowProps {
 }
 
 const INTERESTS = [
-  { id: 'career', label: '事業財運', icon: '💼' },
-  { id: 'love', label: '感情姻緣', icon: '❤️' },
-  { id: 'health', label: '健康養生', icon: '🌿' },
-  { id: 'wealth', label: '財富投資', icon: '💰' },
+  { id: 'career', label: '工作決策', icon: '💼' },
+  { id: 'love', label: '關係溝通', icon: '❤️' },
+  { id: 'health', label: '身心節奏', icon: '🌿' },
+  { id: 'wealth', label: '金錢習慣', icon: '💰' },
   { id: 'family', label: '家庭關係', icon: '👨‍👩‍👧' },
   { id: 'growth', label: '個人成長', icon: '🌟' },
 ];
@@ -41,6 +48,9 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   const [month, setMonth] = useState('');
   const [day, setDay] = useState('');
   const [hour, setHour] = useState('');
+  const [minute, setMinute] = useState('0');
+  const [cityKey, setCityKey] = useState('');
+  const [timeBasis, setTimeBasis] = useState<'standard' | 'true-solar'>('standard');
   const [loadingProgress, setLoadingProgress] = useState(0);
 
   const currentYear = new Date().getFullYear();
@@ -66,14 +76,14 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
       setLoadingProgress(prev => {
         if (prev >= 100) {
           clearInterval(interval);
-          setTimeout(() => goTo(6), 400);
+          setTimeout(() => goTo(6), 120);
           return 100;
         }
         // Non-linear progress — fast start, slow middle, fast end
-        const increment = prev < 30 ? 4 : prev < 70 ? 1.5 : 3;
+        const increment = 12;
         return Math.min(100, prev + increment);
       });
-    }, 80);
+    }, 50);
     return () => clearInterval(interval);
   }, [step, goTo]);
 
@@ -89,13 +99,13 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
         </div>
       </div>
       <h1 className="font-display text-3xl sm:text-4xl font-bold text-gradient-gold mb-4">
-        命運揭示之旅
+        看懂你的命盤結構
       </h1>
       <p className="text-gray-400 leading-relaxed mb-2">
-        千年八字智慧，結合現代AI深度解讀
+        可核對的四柱計算，結合可校準的AI解讀
       </p>
       <p className="text-sm text-gray-500 mb-10">
-        僅需 60 秒，揭開屬於你的命運密碼
+        先算對，再用你的真實經歷判斷哪些解讀值得保留
       </p>
       <button
         onClick={() => goTo(1)}
@@ -103,7 +113,7 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
       >
         開始探索
       </button>
-      <p className="text-xs text-gray-600 mt-4">已有 10,000+ 人完成命運解讀</p>
+      <p className="text-xs text-gray-600 mt-4">出生資料先在裝置內排盤，您可自行核對四柱結果</p>
     </div>
   );
 
@@ -112,7 +122,7 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
     <div className="max-w-md mx-auto">
       <div className="text-center mb-8">
         <h2 className="text-2xl font-bold text-gray-100 mb-2">你最想了解什麼？</h2>
-        <p className="text-sm text-gray-500">選擇你關心的方向，AI 將為你量身解讀</p>
+        <p className="text-sm text-gray-500">選擇你關心的方向，AI將為你量身解讀</p>
       </div>
       <div className="grid grid-cols-2 gap-3 mb-8">
         {INTERESTS.map(item => (
@@ -270,11 +280,12 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
     <div className="max-w-sm mx-auto">
       <div className="text-center mb-6">
         <h2 className="text-2xl font-bold text-gray-100 mb-2">出生時辰</h2>
-        <p className="text-sm text-gray-500">知道時辰可提升解讀精確度 40%</p>
+        <p className="text-sm text-gray-500">知道時辰才能排出時柱；不確定時可以跳過</p>
       </div>
 
       <div className="mb-6">
-        <div className="select-premium">
+        <div className="grid grid-cols-2 gap-3">
+          <div className="select-premium">
           <select
             value={hour}
             onChange={(e) => setHour(e.target.value)}
@@ -285,17 +296,52 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               <option key={h.value} value={h.value}>{h.label}</option>
             ))}
           </select>
+          </div>
+          <div className="select-premium">
+            <select
+              value={minute}
+              onChange={(e) => setMinute(e.target.value)}
+              disabled={!hour}
+              aria-label="出生分鐘"
+              className="w-full bg-void-lighter border border-gray-700 rounded-xl px-4 py-3 text-gray-200 focus:border-gold-500 focus:outline-none disabled:opacity-40 appearance-none cursor-pointer"
+            >
+              {Array.from({ length: 60 }, (_, value) => <option key={value} value={value}>{String(value).padStart(2, '0')}分</option>)}
+            </select>
+          </div>
         </div>
-        <p className="text-xs text-gray-600 mt-2 text-center">
-          可詢問父母或查看出生證明
+        <p className="text-xs text-gray-600 mt-2">
+          請按出生證明輸入到分鐘；靠近時辰邊界時，幾分鐘就可能改變時柱。
         </p>
+        {hour && (
+          <div className="mt-4 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3 space-y-3">
+            <div className="select-premium">
+              <select
+                value={cityKey}
+                onChange={(e) => {
+                  setCityKey(e.target.value);
+                  setTimeBasis(e.target.value ? 'true-solar' : 'standard');
+                }}
+                className="w-full bg-void-lighter border border-gray-700 rounded-xl px-3 py-3 text-sm text-gray-200 focus:border-gold-500 focus:outline-none appearance-none cursor-pointer"
+              >
+                <option value="">出生城市未提供</option>
+                {CITIES.map((city) => <option key={city.key} value={city.key}>{city.zh}／{city.en}</option>)}
+              </select>
+            </div>
+            {cityKey && (
+              <label className="flex items-start gap-2 text-xs leading-relaxed text-gray-500">
+                <input type="checkbox" checked={timeBasis === 'true-solar'} onChange={(e) => setTimeBasis(e.target.checked ? 'true-solar' : 'standard')} className="mt-0.5 accent-[#c8a96e]" />
+                <span>採用真太陽時：先按歷史時區還原夏令時，再計入出生地經度差與當日均時差。關閉後仍會還原夏令時，按標準時間排盤。</span>
+              </label>
+            )}
+          </div>
+        )}
       </div>
 
       <button
         onClick={() => { setLoadingProgress(0); goTo(5); }}
         className="w-full py-3.5 rounded-xl bg-gradient-to-r from-gold-700 via-gold-500 to-gold-700 text-void font-bold text-base press-effect btn-shimmer transition-all"
       >
-        {hour ? '開始推演命盤' : '跳過，開始推演'}
+        {hour ? '核對出生時間' : '時辰未知，繼續'}
       </button>
     </div>
   );
@@ -303,12 +349,10 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   // Step 5: Loading animation (dramatic pause — builds anticipation)
   const renderLoading = () => {
     const stages = [
-      { threshold: 15, text: '排列八字四柱…' },
-      { threshold: 35, text: '推算五行強弱…' },
-      { threshold: 55, text: '解析十神格局…' },
-      { threshold: 75, text: '匹配神煞星曜…' },
-      { threshold: 90, text: '生成命運報告…' },
-      { threshold: 101, text: '命盤推演完成' },
+      { threshold: 30, text: '檢查日期與時間格式…' },
+      { threshold: 60, text: '準備節氣與四柱計算…' },
+      { threshold: 90, text: '建立可核對的計算紀錄…' },
+      { threshold: 101, text: '輸入已就緒' },
     ];
     const currentStage = stages.find(s => loadingProgress < s.threshold) || stages[stages.length - 1];
 
@@ -321,7 +365,7 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
         </div>
 
         <h2 className="text-xl font-bold text-gray-100 mb-2">
-          正在推演你的命盤
+          正在核對輸入
         </h2>
         <p className="text-sm text-gold-500/70 mb-8 transition-opacity duration-300">
           {currentStage.text}
@@ -349,8 +393,8 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
           <div className="w-16 h-16 mx-auto rounded-full bg-gradient-to-br from-gold-500/20 to-gold-700/10 border border-gold-500/30 flex items-center justify-center mb-4">
             <span className="text-3xl chinese-char text-gold-500">{'\u7B54'}</span>
           </div>
-          <h2 className="text-2xl font-bold text-gradient-gold mb-2">你的命盤已就緒</h2>
-          <p className="text-sm text-gray-500">{name || '求問者'}，以下內容已為你推演完成</p>
+          <h2 className="text-2xl font-bold text-gradient-gold mb-2">出生資料已就緒</h2>
+          <p className="text-sm text-gray-500">{name || '求問者'}，排盤後可逐項核對計算與解讀</p>
         </div>
 
         {/* Teaser list — shows what's waiting behind the paywall */}
@@ -362,8 +406,8 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               </svg>
             </span>
             <div>
-              <p className="text-sm text-gray-300">八字四柱命盤排列</p>
-              <p className="text-xs text-gray-600">年柱 · 月柱 · 日柱 · 時柱</p>
+              <p className="text-sm text-gray-300">{hour ? '八字四柱命盤排列' : '八字三柱確定結果'}</p>
+              <p className="text-xs text-gray-600">{hour ? '年柱 · 月柱 · 日柱 · 時柱' : '年柱 · 月柱 · 日柱 · 時柱未知'}</p>
             </div>
           </div>
           <div className="flex items-start gap-3 p-3 rounded-xl bg-void-lighter border border-gray-800">
@@ -374,7 +418,7 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
             </span>
             <div>
               <p className="text-sm text-gray-300">五行強弱 + 十神格局分析</p>
-              <p className="text-xs text-gray-600">揭示你的先天優勢與潛在挑戰</p>
+              <p className="text-xs text-gray-600">固定計算欄位與流派性判讀分開呈現</p>
             </div>
           </div>
           <div className="flex items-start gap-3 p-3 rounded-xl bg-void-lighter border border-gray-800">
@@ -384,9 +428,9 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               </svg>
             </span>
             <div>
-              <p className="text-sm text-gray-300">AI 深度命運解讀</p>
+              <p className="text-sm text-gray-300">可校準的AI結構解讀</p>
               <p className="text-xs text-gray-600">
-                {interestLabels.length > 0 ? `重點: ${interestLabels.join('、')}` : '性格、事業、感情全方位解讀'}
+                {interestLabels.length > 0 ? `優先分析：${interestLabels.join('、')}` : '每條判斷都能標記符合、部分符合或不符合'}
               </p>
             </div>
           </div>
@@ -397,8 +441,8 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               </svg>
             </span>
             <div>
-              <p className="text-sm text-gold-500 font-medium">命運報告已生成</p>
-              <p className="text-xs text-gray-500">點擊查看完整解讀</p>
+              <p className="text-sm text-gold-500 font-medium">出生資料已準備完成</p>
+              <p className="text-xs text-gray-500">下一步才會按固定規則排盤並生成解讀</p>
             </div>
           </div>
         </div>
@@ -410,6 +454,12 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               month: parseInt(month),
               day: parseInt(day),
               hour: hour ? parseInt(hour) : null,
+              minute: hour ? parseInt(minute) : 0,
+              cityKey: cityKey || undefined,
+              longitude: CITIES.find((city) => city.key === cityKey)?.lon,
+              tzMeridian: CITIES.find((city) => city.key === cityKey)?.tz,
+              timeZone: CITIES.find((city) => city.key === cityKey)?.timeZone,
+              timeBasis: cityKey ? timeBasis : 'standard',
               name: name || '求問者',
               gender: gender || 'male',
               interests,
@@ -417,11 +467,11 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
           }}
           className="w-full py-4 rounded-xl bg-gradient-to-r from-gold-700 via-gold-500 to-gold-700 text-void font-bold text-lg press-effect btn-shimmer glow-gold-soft transition-all"
         >
-          查看我的命運
+          查看可核對解讀
         </button>
 
         <p className="text-center text-xs text-gray-600 mt-3">
-          免費查看基礎命盤 · 每日 2 次解讀機會
+          免費查看基礎命盤 · 每日2次解讀機會
         </p>
       </div>
     );
@@ -477,7 +527,7 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
       {/* Brand footer — only on intro */}
       {step === 0 && (
         <div className="pb-6 text-center">
-          <p className="text-xs text-gray-700">Daimon · 精準命理引擎</p>
+          <p className="text-xs text-gray-700">Daimon · 八字自省引擎</p>
         </div>
       )}
     </div>
