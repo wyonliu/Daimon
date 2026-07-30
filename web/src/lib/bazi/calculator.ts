@@ -21,6 +21,8 @@ import {
   ShenSha, KongWang, ChartPattern,
 } from './shensha';
 
+import { analyzeGeJu, patternSourceLabel } from './geju';
+
 // ==================== Types ====================
 
 export interface Pillar {
@@ -646,11 +648,25 @@ export function calculateBazi(
   const shenSha = analyzeShenSha(dayStem, yearBranch, monthBranch, dayBranch, hourBranch, allStems, allBranches);
   const kongWang = analyzeKongWang(dayStem, dayBranch, yearBranch, monthBranch, hourKnown ? hourBranch : '');
 
-  // Chart Pattern: use month hidden stem's primary ten god and month stem's ten god
+  // Chart Pattern: 月令透干取格（子平法）+ 格成/格破判定
   const monthHiddenTenGods = ec.getMonthShiShenZhi();
-  const monthPrimaryTenGod = monthHiddenTenGods.length > 0 ? monthHiddenTenGods[0] : '';
   const monthStemTenGod = ec.getMonthShiShenGan();
-  const chartPattern = analyzeChartPattern(monthPrimaryTenGod, monthStemTenGod, dayStem, monthBranch);
+  const monthBranchClashed = branchInteractions.some(
+    bi => bi.type === 'clash' && bi.pillars.includes('Month')
+  );
+  const geju = analyzeGeJu({
+    dayStem,
+    yearStem,
+    monthStem,
+    hourStem: hourKnown ? hourStem : null,
+    monthBranch,
+    monthBranchClashed,
+  });
+  const chartPattern = analyzeChartPattern(geju.patternTenGod, monthStemTenGod, dayStem, monthBranch);
+  chartPattern.transparent = geju.transparentStems;
+  chartPattern.patternSource = patternSourceLabel(geju.patternSource).cn;
+  chartPattern.status = geju.status;
+  chartPattern.statusReasons = geju.reasons;
 
   // Lunar info
   const lunarStr = `${lunar.getYearInChinese()}年${lunar.getMonthInChinese()}月${lunar.getDayInChinese()}`;
@@ -795,6 +811,17 @@ export function baziToText(result: BaziResult): string {
   lines.push('');
   lines.push(`Chart Pattern (格局): ${result.chartPattern.name} (${result.chartPattern.nameEn})`);
   lines.push('  School-dependent classification derived from the month command; do not use it alone for personality, career, or outcome claims.');
+  if (result.chartPattern.patternSource) {
+    lines.push(`  Pattern source (取格): ${result.chartPattern.patternSource}`);
+  }
+  if (result.chartPattern.transparent && result.chartPattern.transparent.length > 0) {
+    lines.push(`  Transparent stems (透干): ${result.chartPattern.transparent.map(t => `${t.stem}@${t.pillar}(${t.tenGod})${t.isMonthHidden ? ' 月令真透' : ''}`).join(', ')}`);
+  }
+  if (result.chartPattern.status) {
+    const statusCn = result.chartPattern.status === 'established' ? '格成' : result.chartPattern.status === 'broken' ? '格破' : '中和';
+    lines.push(`  Pattern status (格局成败): ${statusCn} (${result.chartPattern.status})`);
+    for (const r of result.chartPattern.statusReasons || []) lines.push(`    - ${r}`);
+  }
 
   // ShenSha
   if (result.shenSha.length > 0) {

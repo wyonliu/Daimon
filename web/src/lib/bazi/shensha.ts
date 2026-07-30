@@ -28,6 +28,14 @@ export interface ChartPattern {
   nameEn: string;     // English name
   description: string; // What this pattern means for the person
   quality: 'noble' | 'wealth' | 'authority' | 'intelligence' | 'resource' | 'special';
+  /** 月令透干信息（子平取格法） */
+  transparent?: { stem: string; pillar: string; tenGod: string; isMonthHidden: boolean }[];
+  /** 取格来源：本气透干 / 余气透干 / 本气不透 / 建禄 / 羊刃 */
+  patternSource?: string;
+  /** 格成/格破/中和 */
+  status?: 'established' | 'broken' | 'neutral';
+  /** 成败判定理由（中文，可展示） */
+  statusReasons?: string[];
 }
 
 // ==================== Constants ====================
