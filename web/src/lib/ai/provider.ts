@@ -1,14 +1,10 @@
 /**
- * Daimon AI — 统一 LLM 调用层（韧性 + 成本熔断）
+ * Daimon AI — Resilient Multi-Provider LLM Engine + Per-Isolate Token Circuit Breaker
  *
- * 解决三个单点风险：
- * 1. 供应商单点：主供应商故障/限流时自动降级到备用供应商（OpenAI 兼容协议，
- *    Fireworks / Together / DeepInfra 均可作备）。
- * 2. 超时单点：每次调用独立 AbortController 超时，失败不拖垮整条路由。
- * 3. 成本失控：进程内日 token 预算软熔断，超限后路由走确定性降级输出。
- *
- * 诚实边界：预算是 per-isolate 软上限（Cloudflare Workers 多隔离间不共享），
- * 硬上限仍应在 OpenRouter/供应商后台配置。
+ * Provider Chain:
+ * 1. Primary: OpenRouter (`OPENROUTER_API_KEY`, default `deepseek/deepseek-chat-v3-0324`)
+ * 2. Explicit Custom Fallback: (`LLM_FALLBACK_API_KEY` / `LLM_FALLBACK_BASE_URL`)
+ * 3. DashScope Qwen Flagship Failover: (`DASHSCOPE_API_KEY`, domestic & intl endpoints, `qwen-plus`)
  */
 
 export interface LlmAttempt {
@@ -21,18 +17,16 @@ export interface LlmResult {
   content: string;
   provider: string | null;
   attempts: LlmAttempt[];
-  /** 预算熔断时为 'budget-exceeded' */
   blockedBy?: 'budget-exceeded';
 }
 
 export interface LlmCallOptions {
   system: string;
   user?: string;
-  /** 多轮对话时替代 user；与 user 二选一 */
   messages?: { role: string; content: string }[];
   maxTokens: number;
   temperature?: number;
-  timeoutMs?: number;       // 单次调用超时，默认 8000（基线口径）
+  timeoutMs?: number;
   referer?: string;
   title?: string;
 }
@@ -46,8 +40,6 @@ interface ProviderConfig {
   extraBody?: Record<string, unknown>;
 }
 
-// ==================== 供应商链（env 配置） ====================
-
 function buildChain(): ProviderConfig[] {
   const chain: ProviderConfig[] = [];
   const orKey = process.env.OPENROUTER_API_KEY || '';
@@ -57,29 +49,55 @@ function buildChain(): ProviderConfig[] {
     apiKey: orKey,
     model: process.env.OPENROUTER_MODEL || 'deepseek/deepseek-chat-v3-0324',
     extraHeaders: {
-      'HTTP-Referer': 'https://daimon.app',
+      'HTTP-Referer': 'https://daimon.quest',
       'X-Title': 'Daimon',
     },
-    extraBody: { provider: { sort: 'throughput', data_collection: 'deny' } },
   });
-  // 备用：任意 OpenAI 兼容端点（Fireworks/Together/DeepInfra/自建）
+
   const fbKey = process.env.LLM_FALLBACK_API_KEY || '';
   if (fbKey || process.env.LLM_FALLBACK_BASE_URL) {
     chain.push({
       name: 'fallback',
-      baseUrl: (process.env.LLM_FALLBACK_BASE_URL || 'https://api.fireworks.ai/inference/v1') + '/chat/completions',
+      baseUrl: (process.env.LLM_FALLBACK_BASE_URL || 'https://api.fireworks.ai/inference/v1').replace(/\/$/, '') + '/chat/completions',
       apiKey: fbKey,
       model: process.env.LLM_FALLBACK_MODEL || 'accounts/fireworks/models/qwen3-235b-a22b-instruct-2507',
     });
   }
+
+  const dsKey = process.env.DASHSCOPE_API_KEY || '';
+  if (dsKey) {
+    const dsModel = process.env.DASHSCOPE_MODEL || 'qwen-plus';
+    chain.push({
+      name: 'dashscope',
+      baseUrl: (process.env.DASHSCOPE_BASE_URL || 'https://dashscope.aliyuncs.com/compatible-mode/v1').replace(/\/$/, '') + '/chat/completions',
+      apiKey: dsKey,
+      model: dsModel,
+    });
+    if (!process.env.DASHSCOPE_BASE_URL) {
+      chain.push({
+        name: 'dashscope-intl',
+        baseUrl: 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions',
+        apiKey: dsKey,
+        model: dsModel,
+      });
+    }
+  }
+
   return chain;
 }
 
-export function aiConfigured(): boolean {
-  return buildChain().some(p => p.apiKey);
+export function anyAiApiKey(): string {
+  return (
+    process.env.OPENROUTER_API_KEY
+    || process.env.DASHSCOPE_API_KEY
+    || process.env.LLM_FALLBACK_API_KEY
+    || ''
+  );
 }
 
-// ==================== 成本熔断（per-isolate 软预算） ====================
+export function aiConfigured(): boolean {
+  return buildChain().some((p) => Boolean(p.apiKey));
+}
 
 let dayKey = '';
 let dayTokens = 0;
@@ -90,26 +108,29 @@ function todayKey(): string {
 
 function budgetLimit(): number {
   const raw = parseInt(process.env.LLM_DAILY_TOKEN_BUDGET || '', 10);
-  return Number.isFinite(raw) && raw > 0 ? raw : 2_000_000;
+  return Number.isFinite(raw) && raw > 0 ? raw : 4_000_000;
 }
 
 export function getBudgetStatus(): { date: string; used: number; limit: number; exceeded: boolean } {
-  if (dayKey !== todayKey()) { dayKey = todayKey(); dayTokens = 0; }
+  if (dayKey !== todayKey()) {
+    dayKey = todayKey();
+    dayTokens = 0;
+  }
   const limit = budgetLimit();
   return { date: dayKey, used: dayTokens, limit, exceeded: dayTokens >= limit };
 }
 
 function recordUsage(estimated: number): void {
-  if (dayKey !== todayKey()) { dayKey = todayKey(); dayTokens = 0; }
+  if (dayKey !== todayKey()) {
+    dayKey = todayKey();
+    dayTokens = 0;
+  }
   dayTokens += estimated;
 }
 
-/** 无 usage 返回时的保守估计：中英混合约 2 字符 ≈ 1 token */
 export function estimateTokens(text: string): number {
   return Math.ceil(text.length / 2);
 }
-
-// ==================== 主调用 ====================
 
 export async function callLlm(opts: LlmCallOptions): Promise<LlmResult> {
   const budget = getBudgetStatus();
@@ -118,7 +139,7 @@ export async function callLlm(opts: LlmCallOptions): Promise<LlmResult> {
   }
 
   const attempts: LlmAttempt[] = [];
-  const timeout = opts.timeoutMs ?? 8000;
+  const timeout = opts.timeoutMs ?? 12_000;
 
   for (const provider of buildChain()) {
     if (!provider.apiKey) {
@@ -140,7 +161,7 @@ export async function callLlm(opts: LlmCallOptions): Promise<LlmResult> {
           model: provider.model,
           stream: false,
           max_tokens: opts.maxTokens,
-          temperature: opts.temperature ?? 0.7,
+          temperature: opts.temperature ?? 0.72,
           ...(provider.extraBody || {}),
           messages: [
             { role: 'system', content: opts.system },
@@ -152,19 +173,24 @@ export async function callLlm(opts: LlmCallOptions): Promise<LlmResult> {
 
       if (!resp.ok) {
         attempts.push({ provider: provider.name, status: resp.status });
-        continue; // 降级到下一供应商
+        continue;
       }
 
       const data = await resp.json() as {
         choices?: Array<{ message?: { content?: string } }>;
         usage?: { total_tokens?: number };
       };
-      const content = data.choices?.[0]?.message?.content || '';
+      const content = (data.choices?.[0]?.message?.content || '').trim();
+      if (!content) {
+        attempts.push({ provider: provider.name, status: 502 });
+        continue;
+      }
       attempts.push({ provider: provider.name, status: 200 });
 
-      // 成本记账：优先真实 usage，否则保守估计
-      recordUsage(data.usage?.total_tokens
-        ?? estimateTokens(opts.system + (opts.user ?? '') + (opts.messages ?? []).map(m => m.content).join('') + content) + (opts.maxTokens / 2));
+      recordUsage(
+        data.usage?.total_tokens
+          ?? estimateTokens(opts.system + (opts.user ?? '') + (opts.messages ?? []).map((m) => m.content).join('')) + estimateTokens(content),
+      );
 
       return { ok: true, content, provider: provider.name, attempts };
     } catch (err) {

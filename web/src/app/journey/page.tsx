@@ -120,7 +120,7 @@ export default function JourneyPage() {
         {stats.bestTenGod && (
           <div className="rounded-2xl px-4 py-3.5 bg-gold-500/[0.06] border border-gold-500/15 slide-up slide-up-delay-2">
             <div className="flex items-start gap-2.5">
-              <span className="text-gold-500 text-base mt-0.5">{'✨'}</span>
+              <span className="text-gold-500 text-base mt-0.5">{'✦'}</span>
               <p className="text-xs text-gray-300 leading-relaxed">
                 {locale === 'zh-TW'
                   ? <>個人記錄：<span className="text-gold-500 font-medium">{stats.bestTenGod.tenGod}</span> 日的提示目前最有用（平均{stats.bestTenGod.avgAccuracy}/5，至少5次樣本）。這是相關性，不代表該標籤預測了事件。</>

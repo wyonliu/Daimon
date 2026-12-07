@@ -8,12 +8,19 @@ public struct MomentaryOracleView: View {
     @State private var question: String = ""
     @State private var uncutMode: Bool = true
     @State private var isPressing: Bool = false
-    @State private var chargeProgress: CGFloat = 0
     @State private var castResult: MomentaryHexagramCast?
+    @State private var bespokeCounsel: String?
+    @State private var loadingAI: Bool = false
 
     public init(chart: BaZiChart, isZh: Bool) {
         self.chart = chart
         self.isZh = isZh
+    }
+
+    private var sampleChips: [String] {
+        isZh
+            ? ["今晚該不該主動發訊息打破沉默？", "這份新 Offer 我該接還是先觀望？", "現在正面攤牌是順勢還是踩雷？"]
+            : ["Should I break the silence tonight?", "Take the new offer or hold steady?", "Confront this boundary now or wait?"]
     }
 
     public var body: some View {
@@ -48,9 +55,29 @@ public struct MomentaryOracleView: View {
                         }
                     }
 
-                    VStack(spacing: 18) {
+                    VStack(alignment: .leading, spacing: 14) {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(sampleChips, id: \.self) { chip in
+                                    Button {
+                                        question = chip
+                                        DaimonHaptics.shared.timelineTick()
+                                    } label: {
+                                        Text("✦ \(chip)")
+                                            .font(.system(size: 11, weight: .medium))
+                                            .padding(.horizontal, 10)
+                                            .padding(.vertical, 6)
+                                            .background(Capsule().fill(DaimonTheme.champagneGold.opacity(0.10)))
+                                            .overlay(Capsule().strokeBorder(DaimonTheme.champagneGold.opacity(0.32)))
+                                            .foregroundStyle(DaimonTheme.paleGold)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                        }
+
                         TextField(
-                            isZh ? "寫下此刻糾結之事（如：今晚該不該主動發訊息？）" : "What are you torn on right now?",
+                            isZh ? "寫下此刻糾結之事…" : "What are you torn on right now?",
                             text: $question
                         )
                         .textFieldStyle(.plain)
@@ -58,32 +85,34 @@ public struct MomentaryOracleView: View {
                         .background(RoundedRectangle(cornerRadius: 12).fill(DaimonTheme.obsidianRaised))
                         .foregroundStyle(DaimonTheme.xuanPaper)
 
-                        // Tactile Hold-to-Cast Astrolabe Seal
-                        Button {
-                            DaimonHaptics.shared.sanctuarySealConfirmed()
-                            castResult = DaimonAddictionEngines.castMomentaryOracle(chart: chart, question: question)
-                        } label: {
-                            ZStack {
-                                Circle()
-                                    .stroke(DaimonTheme.champagneGold.opacity(0.25), lineWidth: 2)
-                                    .frame(width: 104, height: 104)
-                                Circle()
-                                    .fill(DaimonTheme.obsidianRaised)
-                                    .frame(width: 86, height: 86)
-                                    .overlay(Circle().strokeBorder(DaimonTheme.champagneGold.opacity(0.55), lineWidth: 1.2))
-                                VStack(spacing: 3) {
-                                    Text("課")
-                                        .font(.system(size: 28, weight: .bold, design: .serif))
-                                        .foregroundStyle(DaimonTheme.paleGold)
-                                    Text(isZh ? "點擊起課" : "CAST")
-                                        .font(.system(size: 9, weight: .semibold, design: .monospaced))
-                                        .tracking(1.6)
-                                        .foregroundStyle(DaimonTheme.champagneGold)
+                        HStack {
+                            Spacer()
+                            Button {
+                                triggerCast()
+                            } label: {
+                                ZStack {
+                                    Circle()
+                                        .stroke(DaimonTheme.champagneGold.opacity(0.25), lineWidth: 2)
+                                        .frame(width: 104, height: 104)
+                                    Circle()
+                                        .fill(DaimonTheme.obsidianRaised)
+                                        .frame(width: 86, height: 86)
+                                        .overlay(Circle().strokeBorder(DaimonTheme.champagneGold.opacity(0.55), lineWidth: 1.2))
+                                    VStack(spacing: 3) {
+                                        Text(isZh ? "課" : "◈")
+                                            .font(.system(size: 28, weight: .bold, design: .serif))
+                                            .foregroundStyle(DaimonTheme.paleGold)
+                                        Text(isZh ? "點擊起課" : "CAST")
+                                            .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                                            .tracking(1.6)
+                                            .foregroundStyle(DaimonTheme.champagneGold)
+                                    }
                                 }
                             }
+                            .buttonStyle(.plain)
+                            .padding(.vertical, 6)
+                            Spacer()
                         }
-                        .buttonStyle(.plain)
-                        .padding(.vertical, 6)
                     }
                     .quietLuxuryCard()
 
@@ -91,7 +120,7 @@ public struct MomentaryOracleView: View {
                         VStack(alignment: .leading, spacing: 14) {
                             HStack {
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Text("\(res.momentHourGanZhi)時 · 第 \(res.movingLine) 爻動")
+                                    Text(isZh ? "\(res.momentHourGanZhi)時 · 第 \(res.movingLine) 爻動" : "Solar Hour · Moving Line \(res.movingLine)")
                                         .font(.system(size: 11, weight: .medium, design: .monospaced))
                                         .foregroundStyle(DaimonTheme.champagneGold)
                                     Text(isZh ? res.hexagramTitleZh : res.hexagramTitleEn)
@@ -111,6 +140,27 @@ public struct MomentaryOracleView: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .background(RoundedRectangle(cornerRadius: 12).fill(DaimonTheme.champagneGold.opacity(0.12)))
 
+                            if loadingAI {
+                                Text(isZh ? "正在推演針對你所問之事的專屬裁決…" : "Synthesizing bespoke counsel for your question…")
+                                    .font(.system(size: 12, design: .serif))
+                                    .foregroundStyle(DaimonTheme.champagneGold)
+                            } else if let counsel = bespokeCounsel {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(isZh ? "針對你所問之事 · 專屬裁決" : "BESPOKE COUNSEL FOR YOUR QUESTION")
+                                        .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                                        .tracking(1.4)
+                                        .foregroundStyle(DaimonTheme.champagneGold)
+                                    Text(counsel)
+                                        .font(.system(size: 13))
+                                        .foregroundStyle(DaimonTheme.xuanPaper)
+                                        .lineSpacing(4)
+                                }
+                                .padding(12)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(RoundedRectangle(cornerRadius: 12).fill(DaimonTheme.champagneGold.opacity(0.09)))
+                                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(DaimonTheme.champagneGold.opacity(0.35)))
+                            }
+
                             Text(uncutMode
                                  ? (isZh ? res.uncutGuidanceZh : res.uncutGuidanceEn)
                                  : (isZh ? res.sanctuaryGuidanceZh : res.sanctuaryGuidanceEn))
@@ -124,7 +174,7 @@ public struct MomentaryOracleView: View {
                                         .font(.system(size: 10, weight: .semibold))
                                         .tracking(1.4)
                                         .foregroundStyle(DaimonTheme.champagneGold)
-                                    Text("\(res.nextGoldenWindowGanZhi)時 · \(res.nextGoldenWindowSpan)")
+                                    Text(isZh ? "\(res.nextGoldenWindowGanZhi)時 · \(res.nextGoldenWindowSpan)" : res.nextGoldenWindowSpan)
                                         .font(.system(size: 14, weight: .bold, design: .monospaced))
                                         .foregroundStyle(DaimonTheme.xuanPaper)
                                 }
@@ -143,6 +193,32 @@ public struct MomentaryOracleView: View {
                     }
                 }
                 .padding(18)
+            }
+        }
+    }
+
+    private func triggerCast() {
+        DaimonHaptics.shared.sanctuarySealConfirmed()
+        let q = question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? sampleChips[0] : question
+        castResult = DaimonAddictionEngines.castMomentaryOracle(chart: chart, question: q)
+        bespokeCounsel = nil
+        loadingAI = true
+        let zhFlag = isZh
+        let uncutFlag = uncutMode
+        Task {
+            let reply = await DaimonAPIClient.shared.fetchBespokeOracleCounsel(
+                year: 1995,
+                month: 6,
+                day: 15,
+                hour: chart.hourKnown ? 10 : nil,
+                isFemale: true,
+                question: q,
+                isZh: zhFlag,
+                uncutMode: uncutFlag
+            )
+            await MainActor.run {
+                self.bespokeCounsel = reply
+                self.loadingAI = false
             }
         }
     }

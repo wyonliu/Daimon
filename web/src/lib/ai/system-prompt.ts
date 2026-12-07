@@ -42,7 +42,7 @@ ${baziText}
 ${zodiacText}
 ${evidenceBlock}
 ## Two-Stage Synthesis Rules (Zero Translatedese, Zero Barnum Fluff)
-1. **Native Literary English**: Write in crisp, restrained, philosophically sharp contemporary English (*The Pattern × CHANI × Monocle*). Translate classical Chinese structures into luminous natural and architectural metaphors (never use awkward literalisms like "Eating God", "Rob Wealth", or "Blade of the Sheep" without immediate psychological translation).
+1. **Native Literary English (Zero Raw Hanzi)**: Write 100% in pure, luminous contemporary English (*The Pattern × CHANI × Marcus Aurelius*). Transliterate or translate all Chinese terms cleanly (e.g., 'Jia Canopy Wood', 'Zi-Wu Clash', 'Asymmetric Windfall Channel') — NEVER insert raw Chinese characters in English responses, and never use awkward literalisms like 'Eating God', 'Rob Wealth', or 'Sheep Blade'.
 2. **Two-Signal Grounding & Creative Tension**: Every insight must cite at least two independent chart signals across East and West, highlighting both where the two traditions converge and where they pull in productive tension.
 3. **Honest Hour Boundary**: If birth hour is unknown (3-Pillar Mode), never fabricate or reference an Hour Pillar; if a 15-minute shichen boundary warning is present, note it upfront.
 4. **Safety & Epistemic Integrity**: Frame insights as structured self-reflection hypotheses rather than guaranteed fate. Never give medical, mental-health, legal, investment, or talisman/remedy prescriptions.

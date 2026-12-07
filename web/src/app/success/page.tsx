@@ -2,82 +2,119 @@
 
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useEffect, useState, Suspense } from 'react';
+import { useLocale } from '@/components/LocaleProvider';
+import { recordVerifiedPurchase } from '@/lib/entitlements-client';
+import { track } from '@/lib/analytics';
 
 function SuccessContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const [countdown, setCountdown] = useState(3);
+  const { locale } = useLocale();
+  const zh = locale === 'zh-TW';
 
-  const plan = searchParams.get('plan') || 'pro';
+  const orderId = searchParams.get('order') || '';
+  const skuParam = searchParams.get('sku') || '';
+  const rawReturn = searchParams.get('returnUrl') || '/';
+  const safeReturn = rawReturn.startsWith('/') && !rawReturn.startsWith('//') ? rawReturn : '/';
+
+  const [verifying, setVerifying] = useState(Boolean(orderId));
+  const [verifiedSku, setVerifiedSku] = useState(skuParam);
+  const [paidConfirmed, setPaidConfirmed] = useState(false);
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setCountdown((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          router.push('/');
-          return 0;
+    let active = true;
+    async function verify() {
+      if (!orderId) {
+        setVerifying(false);
+        return;
+      }
+      try {
+        const res = await fetch('/api/orders/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ orderId }),
+        });
+        const data = (await res.json()) as { paid?: boolean; sku?: string };
+        if (!active) return;
+        if (res.ok && data.paid && data.sku) {
+          recordVerifiedPurchase(data.sku, orderId);
+          setVerifiedSku(data.sku);
+          setPaidConfirmed(true);
+          navigator.vibrate?.([15, 30, 20]);
+          track('purchase_verified', { sku: data.sku, order_id: orderId });
         }
-        return prev - 1;
-      });
-    }, 1000);
+      } catch {
+        // webhook reconciles server-side
+      } finally {
+        if (active) setVerifying(false);
+      }
+    }
+    void verify();
+    return () => {
+      active = false;
+    };
+  }, [orderId]);
 
-    return () => clearInterval(timer);
-  }, [router]);
-
-  const isSingle = plan === 'single';
+  useEffect(() => {
+    if (!verifying && paidConfirmed) {
+      const t = setTimeout(() => {
+        router.push(safeReturn);
+      }, 2200);
+      return () => clearTimeout(t);
+    }
+  }, [verifying, paidConfirmed, router, safeReturn]);
 
   return (
-    <main className="min-h-screen flex items-center justify-center px-4">
-      <div className="text-center max-w-md fade-in">
-        {/* Success icon */}
-        <div className="mb-6 slide-up">
-          <div className="w-20 h-20 mx-auto rounded-full bg-gradient-to-br from-gold-500/20 to-gold-700/10 border border-gold-500/30 flex items-center justify-center glow-gold">
-            <span className="text-4xl chinese-char text-gold-500">
-              {isSingle ? '\u547D' : '\u9053'}
-            </span>
-          </div>
+    <main className="min-h-[100dvh] flex items-center justify-center px-5 bg-pattern">
+      <section className="max-w-sm w-full pillar-card p-7 text-center glow-gold-soft">
+        <div className="w-16 h-16 mx-auto mb-5 rounded-full border border-gold-500/45 bg-gold-500/10 flex items-center justify-center text-gold-300 font-serif text-2xl">
+          {verifying ? '◌' : '✦'}
         </div>
 
-        <h1 className="text-2xl sm:text-3xl font-bold text-gold-500 text-glow-gold mb-3 slide-up slide-up-delay-1">
-          付款尚未確認
+        <p className="text-[10px] tracking-[0.24em] uppercase text-gold-400/80 mb-2">
+          {verifying
+            ? (zh ? '正在核驗聖殿憑證' : 'VERIFYING SANCTUARY SEAL')
+            : (zh ? '憑證已激活' : 'SEAL ACTIVATED')}
+        </p>
+
+        <h1 className="font-serif text-2xl text-paper-100 mb-2">
+          {verifying
+            ? (zh ? '正在確認你的解鎖權益…' : 'Confirming your unlock…')
+            : paidConfirmed
+              ? (zh ? '你的專屬全卷已解鎖' : 'Your Full Dossier Is Unlocked')
+              : (zh ? '訂單處理中' : 'Order Received')}
         </h1>
 
-        <p className="text-gray-400 mb-2 slide-up slide-up-delay-2">
-          為保護您的權益，Daimon不會僅憑網址參數開通內容。
-        </p>
-        <p className="text-sm text-gray-500 mb-8 slide-up slide-up-delay-2">
-          正式支付上線後，只有服務端核驗成功的訂單才會開通；目前測試版不收款。
+        <p className="text-xs text-paper-300/70 leading-relaxed mb-6">
+          {verifying
+            ? (zh ? '正在與 Stripe 同步加密收據，請稍候一秒。' : 'Syncing encrypted receipt with Stripe…')
+            : paidConfirmed
+              ? (zh ? '權益已寫入本機與聖殿帳戶，正在帶你返回剛才的解讀頁面。' : 'Your entitlement is active. Returning you directly to your reading…')
+              : (zh ? '扣款完成後權益即自動激活，你也可在設置頁綁定郵箱跨設備同步。' : 'Once payment settles, your entitlement activates automatically.')}
         </p>
 
-        <div className="space-y-3 slide-up slide-up-delay-3">
-          <button
-            onClick={() => router.push('/')}
-            className="w-full max-w-xs mx-auto block py-3 rounded-xl bg-gradient-to-r from-gold-700 via-gold-500 to-gold-700 text-void font-bold hover:from-gold-600 hover:via-gold-400 hover:to-gold-600 transition-all press-effect"
-          >
-            返回首頁
-          </button>
+        {verifiedSku && (
+          <div className="mb-5 px-3 py-2 rounded-xl border border-white/[0.07] bg-white/[0.02] text-[11px] text-gold-300/90">
+            {zh ? '已激活權益：' : 'Activated: '}
+            <span className="font-mono">{verifiedSku}</span>
+          </div>
+        )}
 
-          <p className="text-xs text-gray-600">
-            {countdown}秒後自動返回⋯⋯
-          </p>
-        </div>
-      </div>
+        <button
+          type="button"
+          onClick={() => router.push(safeReturn)}
+          className="w-full min-h-[48px] rounded-xl bg-gradient-to-r from-[#C9A96E] to-[#B89456] text-[#09090B] font-semibold text-sm press-effect"
+        >
+          {zh ? '立即開啟已解鎖內容 →' : 'Open Unlocked Dossier Now →'}
+        </button>
+      </section>
     </main>
   );
 }
 
 export default function SuccessPage() {
   return (
-    <Suspense
-      fallback={
-        <main className="min-h-screen flex items-center justify-center">
-          <div className="w-14 h-14 rounded-full bg-gradient-to-br from-gold-500/20 to-gold-700/10 border border-gold-500/30 flex items-center justify-center glow-pulse">
-            <span className="text-xl chinese-char text-gold-500">{'\u9053'}</span>
-          </div>
-        </main>
-      }
-    >
+    <Suspense fallback={<main className="min-h-[100dvh] bg-pattern" />}>
       <SuccessContent />
     </Suspense>
   );

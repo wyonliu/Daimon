@@ -53,7 +53,7 @@ export default function Home() {
 
   const buildReadingQuery = (data: {
     year: number; month: number; day: number; hour: number | null; minute: number;
-    cityKey?: string; longitude?: number; tzMeridian?: number; timeZone?: string;
+    cityKey?: string; latitude?: number; longitude?: number; tzMeridian?: number; timeZone?: string;
     timeBasis: 'standard' | 'true-solar'; name: string; gender: 'male' | 'female';
   }) => {
     const params = new URLSearchParams({
@@ -67,6 +67,7 @@ export default function Home() {
       params.set('h', String(data.hour));
       params.set('min', String(data.minute));
       if (data.cityKey) params.set('city', data.cityKey);
+      if (typeof data.latitude === 'number') params.set('lat', String(data.latitude));
       if (typeof data.longitude === 'number') params.set('lon', String(data.longitude));
       if (typeof data.tzMeridian === 'number') params.set('tzm', String(data.tzMeridian));
       if (data.timeZone) params.set('tzid', data.timeZone);
@@ -92,6 +93,7 @@ export default function Home() {
       hour: data.hour,
       minute: data.minute,
       cityKey: data.cityKey,
+      latitude: (data as { latitude?: number }).latitude,
       longitude: data.longitude,
       tzMeridian: data.tzMeridian,
       timeZone: data.timeZone,
@@ -105,7 +107,7 @@ export default function Home() {
 
   const handleOnboardingComplete = (data: {
     year: number; month: number; day: number; hour: number | null; minute: number;
-    cityKey?: string; longitude?: number; tzMeridian?: number; timeZone?: string; timeBasis: 'standard' | 'true-solar';
+    cityKey?: string; latitude?: number; longitude?: number; tzMeridian?: number; timeZone?: string; timeBasis: 'standard' | 'true-solar';
     name: string; gender: 'male' | 'female'; interests: string[];
   }) => {
     track('profile_completed', { source: 'onboarding', has_hour: data.hour !== null, interest_count: data.interests.length });
@@ -117,6 +119,7 @@ export default function Home() {
       hour: data.hour,
       minute: data.minute,
       cityKey: data.cityKey,
+      latitude: (data as { latitude?: number }).latitude,
       longitude: data.longitude,
       tzMeridian: data.tzMeridian,
       timeZone: data.timeZone,

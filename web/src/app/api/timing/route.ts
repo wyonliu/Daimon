@@ -2,9 +2,9 @@ import { NextRequest } from 'next/server';
 import { searchAuspiciousBirthTimes, timingResultsToText, TimingOptions } from '@/lib/bazi/timing';
 import { getTimingReportPrompt } from '@/lib/ai/timing-prompt';
 import { guardAiRequest, isValidDateWindow } from '@/lib/api-guard';
-import { callLlm } from '@/lib/ai/provider';
+import { callLlm, anyAiApiKey } from '@/lib/ai/provider';
 
-const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY || '';
+
 
 export async function POST(req: NextRequest) {
   if (process.env.ENABLE_TIMING_RESEARCH !== 'true') {
@@ -13,7 +13,7 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  const blocked = guardAiRequest(req, OPENROUTER_API_KEY, 'timing', 3);
+  const blocked = guardAiRequest(req, anyAiApiKey(), 'timing', 3);
   if (blocked) return blocked;
 
   try {

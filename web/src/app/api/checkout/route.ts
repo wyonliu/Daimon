@@ -4,7 +4,7 @@ import { getSessionUser } from '@/lib/server/auth';
 import { guardRequest } from '@/lib/api-guard';
 
 export async function POST(req: NextRequest) {
-  const blocked = guardRequest(req, 'checkout', 5);
+  const blocked = guardRequest(req, 'checkout', 10);
   if (blocked) return blocked;
 
   if (!paymentsConfigured()) {
@@ -15,12 +15,14 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const sku = typeof body.sku === 'string' ? body.sku : '';
     const anonymousId = typeof body.anonymousId === 'string' ? body.anonymousId : '';
-    const user = await getSessionUser(req.cookies.get('daimon_session')?.value);
+    const returnUrl = typeof body.returnUrl === 'string' ? body.returnUrl : '/pricing';
+    const user = await getSessionUser(req.cookies.get('daimon_session')?.value).catch(() => null);
 
     const result = await createCheckoutSession({
       sku,
       userId: user?.id ?? null,
       anonymousId,
+      returnUrl,
     });
     if ('error' in result) {
       return Response.json({ error: result.error }, { status: 400 });

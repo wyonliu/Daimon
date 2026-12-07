@@ -3,12 +3,12 @@ import { calculateBazi } from '@/lib/bazi/calculator';
 import { generateNames, namingToText, NamingOptions } from '@/lib/bazi/naming';
 import { getNamingReportPrompt } from '@/lib/ai/naming-prompt';
 import { guardAiRequest, isValidBirthDate } from '@/lib/api-guard';
-import { callLlm } from '@/lib/ai/provider';
+import { callLlm, anyAiApiKey } from '@/lib/ai/provider';
 
-const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY || '';
+
 
 export async function POST(req: NextRequest) {
-  const blocked = guardAiRequest(req, OPENROUTER_API_KEY, 'naming', 5);
+  const blocked = guardAiRequest(req, anyAiApiKey(), 'naming', 5);
   if (blocked) return blocked;
 
   try {

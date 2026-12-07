@@ -38,6 +38,8 @@ export async function POST(req: NextRequest) {
     const body = await req.json() as {
       personA?: PersonInput;
       personB?: PersonInput;
+      person1?: PersonInput;
+      person2?: PersonInput;
       inviteCode?: string;
       mode?: RelationshipMode;
       relationshipMode?: RelationshipMode;
@@ -45,13 +47,14 @@ export async function POST(req: NextRequest) {
       previewOnly?: boolean;
       skipAi?: boolean;
     };
-    const { personB, locale, previewOnly, skipAi } = body;
+    const { locale, previewOnly, skipAi } = body;
+    const personB = body.personB || body.person2;
     const rawMode = body.relationshipMode || body.mode;
     const mode: RelationshipMode =
       rawMode && ['romantic', 'cofounder', 'friend', 'family'].includes(rawMode)
         ? rawMode
         : 'romantic';
-    let personA = body.personA;
+    let personA = body.personA || body.person1;
     let inviteCodeHash: string | null = null;
 
     if (body.inviteCode !== undefined) {

@@ -1,32 +1,39 @@
+'use client';
+
 import Link from 'next/link';
+import { useLocale } from '@/components/LocaleProvider';
 
 export default function TermsPage() {
+  const { locale } = useLocale();
+  const zh = locale === 'zh-TW';
+  const sections = zh
+    ? [
+        ['一、文化與心理自省定位', 'Daimon 結合天文曆法（四柱大運與西方星曆）及 AI 推演提供文化與自我覺察參考，不構成醫療、心理治療、法律或投資建議。'],
+        ['二、單次微購與聖殿訂閱', '單次微購專卷（$3.99–$8.99）一次買斷即可永久查閱；聖殿月卡（$7.99/月）與年卡（$59.99/年）按週期自動續訂，可隨時取消。'],
+        ['三、隨時無門檻取消', '你可隨時在「設置」或帳單管理頁一鍵取消續訂，絕無隱藏捆綁，當前已付費週期內權益繼續有效。'],
+      ]
+    : [
+        ['1. Cultural & Self-Reflection Scope', 'Daimon combines astronomical calendars (Four Pillars & Western Ephemeris) with AI synthesis for personal reflection—not medical, legal, psychological, or financial advice.'],
+        ['2. Micro-Unlocks & Sanctuary Passes', 'One-time micro-unlocks ($3.99–$8.99) grant permanent access to the selected dossier. Sanctuary subscriptions ($7.99/mo or $59.99/yr) renew automatically unless cancelled before renewal.'],
+        ['3. One-Tap Cancellation', 'Cancel any active subscription anytime from Settings without penalty; full access continues through the end of the paid period.'],
+      ];
+
   return (
-    <main className="min-h-screen px-5 py-12 sm:py-20">
-      <article className="max-w-2xl mx-auto glass-card rounded-2xl border border-gold-500/15 p-6 sm:p-10 text-sm text-gray-400 leading-7">
-        <p className="text-xs text-gold-500/70 mb-3">最後更新：2026年7月30日</p>
-        <h1 className="font-display text-3xl font-bold text-gradient-gold mb-8">使用條款</h1>
-
-        <h2 className="text-base font-semibold text-gray-200 mt-7 mb-2">服務定位</h2>
-        <p>Daimon提供傳統文化計算、內容生成、日記與自省工具。命理與占星解讀不是科學預測，也不保證準確性、收益、健康、關係或任何人生結果。</p>
-
-        <h2 className="text-base font-semibold text-gray-200 mt-7 mb-2">重要決策</h2>
-        <p>請勿把Daimon當作醫療、心理危機、法律、投資、財務、生育、婚姻或其他專業建議。涉及安全、健康與重大財務後果時，應諮詢具備資格的專業人士。遇到緊急危險或自傷風險時，請立即聯絡所在地緊急服務或可信任的人。</p>
-
-        <h2 className="text-base font-semibold text-gray-200 mt-7 mb-2">允許使用</h2>
-        <p>您不得以自動化方式濫用服務、繞過付費或安全限制、侵害他人隱私、輸入無權處理的個人資料，或利用內容操縱、恐嚇和欺騙他人。您對提交內容及基於解讀作出的決定負責。</p>
-
-        <h2 className="text-base font-semibold text-gray-200 mt-7 mb-2">付費與退款</h2>
-        <p>目前測試版不收款。正式付費上線後，結帳頁會在付款前明示價格、週期、續訂方式、包含內容和退款規則；只有服務端驗證成功的訂單才能開通權益。App內數位內容將遵循相應商店的購買與退款規則。</p>
-
-        <h2 className="text-base font-semibold text-gray-200 mt-7 mb-2">可用性與責任限制</h2>
-        <p>我們會合理維護服務品質，但AI內容可能出錯，服務也可能暫停或調整。在法律允許的最大範圍內，Daimon不對依賴生成內容所造成的間接損失或決策後果負責。</p>
-
-        <h2 className="text-base font-semibold text-gray-200 mt-7 mb-2">聯絡我們</h2>
-        <p>條款、帳單或申訴問題請寄至<a className="text-gold-500 hover:underline" href="mailto:support@daimon.app">support@daimon.app</a>。</p>
-
-        <Link href="/" className="inline-block mt-9 text-gold-500 hover:underline">返回首頁</Link>
-      </article>
+    <main className="min-h-[100dvh] bg-pattern px-4 pt-6 pb-20 max-w-lg mx-auto">
+      <div className="mb-6">
+        <Link href="/" className="min-h-[44px] inline-flex items-center gap-1.5 text-xs tracking-wider uppercase text-paper-300/70 hover:text-gold-400">
+          ← Daimon
+        </Link>
+      </div>
+      <section className="pillar-card p-6 space-y-5">
+        <h1 className="font-serif text-2xl text-paper-100">{zh ? '服務條款' : 'Terms of Service'}</h1>
+        {sections.map(([h, b]) => (
+          <div key={h} className="space-y-1.5">
+            <h2 className="text-xs tracking-[0.16em] uppercase text-gold-300 font-medium">{h}</h2>
+            <p className="text-xs text-paper-200/80 leading-relaxed">{b}</p>
+          </div>
+        ))}
+      </section>
     </main>
   );
 }

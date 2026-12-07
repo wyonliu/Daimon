@@ -58,6 +58,7 @@ export default function MomentaryOraclePage() {
   const [isHolding, setIsHolding] = useState(false);
   const [casting, setCasting] = useState(false);
   const [result, setResult] = useState<MomentaryOracleCast | null>(null);
+  const [bespokeCounsel, setBespokeCounsel] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
 
   const holdTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -83,11 +84,14 @@ export default function MomentaryOraclePage() {
           ...prof,
           category,
           question: finalQuestion,
+          locale,
+          voiceTone: uncutMode ? 'uncut' : 'sanctuary',
         }),
       });
       if (!res.ok) throw new Error('Oracle cast failed');
       const data = await res.json();
       setResult(data.cast);
+      setBespokeCounsel(data.bespokeCounsel || null);
       track('momentary_oracle_cast', { category, verdict: data.cast?.verdict });
       if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
         navigator.vibrate?.([25, 40, 60]);
@@ -103,6 +107,7 @@ export default function MomentaryOraclePage() {
     if (!profile || casting) return;
     setIsHolding(true);
     setResult(null);
+    setBespokeCounsel(null);
     let current = 0;
     if (holdTimerRef.current) clearInterval(holdTimerRef.current);
     holdTimerRef.current = setInterval(() => {
@@ -229,6 +234,7 @@ export default function MomentaryOraclePage() {
               onClick={() => {
                 setCategory(c.id);
                 setResult(null);
+    setBespokeCounsel(null);
               }}
               className={`p-3 rounded-xl border text-left transition-all ${
                 category === c.id
@@ -243,6 +249,15 @@ export default function MomentaryOraclePage() {
 
         {/* Dilemma Input */}
         <div className="glass-card rounded-2xl p-4 space-y-3">
+          <div className="flex flex-wrap gap-1.5 pb-1">
+            <button
+              type="button"
+              onClick={() => { navigator.vibrate?.(8); setQuestion(zh ? activeCat.sampleZh : activeCat.sampleEn); }}
+              className="text-[11px] px-2.5 py-1.5 rounded-full border border-gold-500/25 bg-gold-500/[0.06] text-gold-300/90 hover:border-gold-400 press-effect text-left"
+            >
+              ✦ {zh ? activeCat.sampleZh : activeCat.sampleEn}
+            </button>
+          </div>
           <textarea
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
@@ -286,7 +301,7 @@ export default function MomentaryOraclePage() {
                 />
               </svg>
               <div className={`w-22 h-22 w-20 h-20 rounded-full border border-gold-500/45 bg-gradient-to-br from-gold-500/20 to-void flex flex-col items-center justify-center transition-transform duration-200 ${isHolding ? 'scale-95 shadow-[0_0_35px_rgba(201,169,110,0.35)]' : 'group-hover:scale-105'}`}>
-                <span className="text-2xl chinese-char text-gold-300">{casting ? '…' : '課'}</span>
+                <span className="text-2xl font-serif text-gold-300">{casting ? '…' : (zh ? '課' : '◈')}</span>
                 <span className="text-[9px] tracking-[0.18em] uppercase text-gold-400/80 mt-0.5">
                   {isHolding ? `${charge}%` : (zh ? '按住成卦' : 'HOLD')}
                 </span>
@@ -325,6 +340,14 @@ export default function MomentaryOraclePage() {
                 ◈ {zh ? result.verdictTitleZh : result.verdictTitleEn}
               </div>
 
+              {bespokeCounsel && (
+                <div className="rounded-xl border border-gold-500/40 bg-gold-500/[0.08] p-4 space-y-1.5">
+                  <span className="text-[10px] tracking-[0.2em] uppercase text-gold-300 block">
+                    {zh ? '針對你所問之事 · 專屬裁決' : 'BESPOKE COUNSEL FOR YOUR QUESTION'}
+                  </span>
+                  <p className="text-sm text-paper-100 leading-relaxed">{bespokeCounsel}</p>
+                </div>
+              )}
               {/* Guidance (Uncut Mirror vs Sanctuary) */}
               <div className="space-y-3">
                 <p className="text-sm text-paper-100 leading-relaxed">

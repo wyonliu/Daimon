@@ -17,6 +17,7 @@ import { useLocale } from '@/components/LocaleProvider';
 import { findCity } from '@/lib/bazi/cities';
 import { getAnonymousId } from '@/lib/analytics';
 import { getRecentEntries } from '@/lib/ritual';
+import { hasSkuAccess, isSanctuaryMember, syncServerEntitlements } from '@/lib/entitlements-client';
 
 function ReadingContent() {
   const searchParams = useSearchParams();
@@ -88,20 +89,26 @@ function ReadingContent() {
   };
 
   useEffect(() => {
-    const pro = isPro();
-    setUserIsPro(pro);
-    setReadingsRemaining(getReadingsRemaining());
-
-    if (!canUseReading()) {
-      setShowPaywall(true);
-      setLoading(false);
-    } else if (!pro) {
-      const plan = getUserPlan();
-      if (plan.freeReadingsUsed > 0) {
-        setIsTruncated(true);
+    const check = (proFlag: boolean) => {
+      setUserIsPro(proFlag);
+      setReadingsRemaining(getReadingsRemaining());
+      if (proFlag) {
+        setShowPaywall(false);
+        setIsTruncated(false);
+        setShowInlinePaywall(false);
+      } else if (!canUseReading()) {
+        setShowPaywall(true);
+        setLoading(false);
+      } else {
+        const plan = getUserPlan();
+        if (plan.freeReadingsUsed > 0) setIsTruncated(true);
       }
-    }
-    setSubscriptionChecked(true);
+      setSubscriptionChecked(true);
+    };
+    check(isPro() || isSanctuaryMember() || hasSkuAccess('annual-pivot'));
+    void syncServerEntitlements().then(() => {
+      if (isSanctuaryMember() || hasSkuAccess('annual-pivot')) check(true);
+    });
   }, []);
 
   useEffect(() => {
@@ -145,6 +152,8 @@ function ReadingContent() {
           ? getStoredBlindVerdicts(calcData.bazi.birthInfo.solar)
           : [];
         setBlindVerdicts(storedBlind);
+        setLoading(false);
+        setInitialReading('');
 
         const chatResponse = await fetch('/api/chat', {
           method: 'POST',
@@ -275,7 +284,7 @@ function ReadingContent() {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setUncutMode((v) => !v)}
+              onClick={() => { navigator.vibrate?.(12); setUncutMode((v) => !v); }}
               className={`text-[11px] px-2.5 py-1 rounded-full border transition-all ${
                 uncutMode
                   ? 'border-gold-400 bg-gold-500/20 text-gold-200 font-semibold'
@@ -388,10 +397,11 @@ function ReadingContent() {
             )}
 
             {activeTab === 'reading' && (
-              <div className="max-w-3xl mx-auto tab-content" style={{ height: showInlinePaywall ? 'auto' : 'calc(100dvh - 210px)' }}>
+              <div className="max-w-3xl mx-auto tab-content" style={{ height: showInlinePaywall ? 'auto' : 'calc(100dvh - 196px - env(safe-area-inset-bottom))' }}>
                 {initialReading ? (
                   <>
                     <ChatInterface
+                      key={`${uncutMode ? 'uncut' : 'sanctuary'}-${locale}`}
                       baziText={baziText}
                       zodiacText={zodiacText}
                       evidencePromptBlock={evidenceGraph?.promptBlock}
@@ -417,7 +427,7 @@ function ReadingContent() {
                 ) : (
                   <div className="flex flex-col items-center justify-center py-20">
                     <div className="w-12 h-12 rounded-full bg-gold-500/15 border border-gold-500/30 flex items-center justify-center glow-pulse mb-4">
-                      <span className="text-lg chinese-char text-gold-500">命</span>
+                      <span className="text-lg font-serif text-gold-400">{zh ? '命' : '◈'}</span>
                     </div>
                     <p className="text-paper-200/80 mt-2 mb-1">{t('reading.synthesizing')}</p>
                     <p className="text-xs text-paper-300/50">{t('reading.synthesizingSub')}</p>

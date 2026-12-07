@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { BaziResult } from '@/lib/bazi/calculator';
-import { generateVerification, VerificationData } from '@/lib/bazi/verification';
+import { generateVerification } from '@/lib/bazi/verification';
+import { useLocale } from '@/components/LocaleProvider';
 
 interface PrecisionProofProps {
   bazi: BaziResult;
@@ -13,287 +14,194 @@ interface PrecisionProofProps {
   minute: number;
 }
 
-// ==================== Sub Components ====================
-
-function AccuracyShield({ engineInfo }: { engineInfo: VerificationData['engineInfo'] }) {
-  return (
-    <div className="glass-card rounded-2xl p-6 md:p-8 text-center glow-gold-soft slide-up">
-      {/* Shield Icon */}
-      <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-gradient-to-br from-gold-500/20 to-gold-700/10 border-2 border-gold-500/40 mb-5">
-        <svg className="w-10 h-10 text-gold-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
-        </svg>
-      </div>
-
-      <h2 className="font-display text-2xl font-bold text-gradient-gold mb-2">
-        計算核對
-      </h2>
-      <p className="text-sm text-gray-400 mb-5">
-        您的四柱由固定規則計算，可與可信萬年曆交叉核對
-      </p>
-
-      <div className="flex flex-wrap justify-center gap-3">
-        <span className="text-xs px-3 py-1.5 rounded-full bg-gold-500/10 text-gold-500/80 border border-gold-500/20">
-          {engineInfo.engine} v{engineInfo.version}
-        </span>
-        <span className="text-xs px-3 py-1.5 rounded-full bg-gold-500/10 text-gold-500/80 border border-gold-500/20">
-          {engineInfo.method}
-        </span>
-      </div>
-
-      <div className="flex flex-wrap justify-center gap-2 mt-4">
-        {engineInfo.features.map((f, i) => (
-          <span key={i} className="text-[10px] px-2 py-1 rounded bg-white/[0.03] text-gray-500 border border-white/[0.06]">
-            {f}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function LLMComparisonCard({ point, index }: { point: VerificationData['llmFailPoints'][0]; index: number }) {
-  const [expanded, setExpanded] = useState(false);
-
-  return (
-    <div
-      className={`rounded-xl border border-white/[0.08] bg-white/[0.02] overflow-hidden transition-all duration-300 slide-up hover:border-white/[0.12]`}
-      style={{ animationDelay: `${index * 0.08}s` }}
-    >
-      <button
-        onClick={() => setExpanded(!expanded)}
-        className="w-full text-left p-4 press-effect"
-      >
-        <div className="flex items-start gap-3">
-          <span className="text-xl flex-shrink-0 mt-0.5">{point.icon}</span>
-          <div className="flex-1 min-w-0">
-            <h4 className="text-sm font-semibold text-gray-200 mb-1">{point.category}</h4>
-            <div className="flex items-center gap-2 text-[11px]">
-              <span className="flex items-center gap-1 text-red-400/80">
-                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-                常見錯誤
-              </span>
-              <span className="text-gray-600">vs</span>
-              <span className="flex items-center gap-1 text-gold-500/80">
-                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                </svg>
-                Daimon
-              </span>
-            </div>
-          </div>
-          <svg
-            className={`w-4 h-4 text-gray-500 transition-transform duration-200 flex-shrink-0 mt-1 ${expanded ? 'rotate-180' : ''}`}
-            fill="none" stroke="currentColor" viewBox="0 0 24 24"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-          </svg>
-        </div>
-      </button>
-
-      {expanded && (
-        <div className="px-4 pb-4 space-y-3 fade-in">
-          <div className="h-px bg-white/[0.06]" />
-
-          {/* What LLMs get wrong */}
-          <div className="rounded-lg bg-red-500/[0.06] border border-red-500/10 p-3">
-            <div className="flex items-center gap-1.5 mb-1.5">
-              <svg className="w-3.5 h-3.5 text-red-400/70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-              <span className="text-[10px] font-semibold text-red-400/70 uppercase tracking-wider">常見計算錯誤</span>
-            </div>
-            <p className="text-xs text-red-300/60 leading-relaxed">{point.whatLLMsGetWrong}</p>
-          </div>
-
-          {/* Our method */}
-          <div className="rounded-lg bg-gold-500/[0.06] border border-gold-500/10 p-3">
-            <div className="flex items-center gap-1.5 mb-1.5">
-              <svg className="w-3.5 h-3.5 text-gold-500/70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-              </svg>
-              <span className="text-[10px] font-semibold text-gold-500/70 uppercase tracking-wider">正確方法</span>
-            </div>
-            <p className="text-xs text-gold-500/60 leading-relaxed">{point.correctMethod}</p>
-          </div>
-
-          {/* Your result */}
-          <div className="rounded-lg bg-white/[0.03] border border-white/[0.06] p-3">
-            <div className="flex items-center gap-1.5 mb-1.5">
-              <svg className="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0" />
-              </svg>
-              <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">您的命盤結果</span>
-            </div>
-            <p className="text-xs text-gray-400/80 leading-relaxed">{point.ourResult}</p>
-          </div>
-
-          {/* Typical error */}
-          <p className="text-[10px] text-gray-600 italic leading-relaxed pl-1">
-            常見錯誤輸出: {point.typicalLLMError}
-          </p>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function CalculationStepAccordion({ steps }: { steps: VerificationData['calculationSteps'] }) {
-  const [openStep, setOpenStep] = useState<string | null>(null);
-
-  return (
-    <div className="space-y-2">
-      {steps.map((step) => (
-        <div
-          key={step.step}
-          className="rounded-lg border border-white/[0.06] bg-white/[0.02] overflow-hidden transition-all duration-200"
-        >
-          <button
-            onClick={() => setOpenStep(openStep === step.step ? null : step.step)}
-            className="w-full text-left p-3 flex items-center gap-3 press-effect"
-          >
-            <span className="flex-shrink-0 w-7 h-7 rounded-full bg-gold-500/15 border border-gold-500/30 flex items-center justify-center text-xs font-bold text-gold-500">
-              {step.step}
-            </span>
-            <div className="flex-1 min-w-0">
-              <span className="text-sm text-gray-300 font-medium">{step.label}</span>
-            </div>
-            <span className="text-xs text-gray-500 font-mono truncate max-w-[120px] hidden sm:inline">
-              {step.output.length > 20 ? step.output.substring(0, 20) + '...' : step.output}
-            </span>
-            <svg
-              className={`w-4 h-4 text-gray-500 transition-transform duration-200 flex-shrink-0 ${openStep === step.step ? 'rotate-180' : ''}`}
-              fill="none" stroke="currentColor" viewBox="0 0 24 24"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-            </svg>
-          </button>
-
-          {openStep === step.step && (
-            <div className="px-3 pb-3 fade-in">
-              <div className="h-px bg-white/[0.06] mb-3" />
-              <div className="space-y-2 pl-10">
-                <div className="flex items-start gap-2">
-                  <span className="text-[10px] text-gray-600 uppercase tracking-wider w-12 flex-shrink-0 pt-0.5">Input</span>
-                  <span className="text-xs text-gray-400 font-mono">{step.input}</span>
-                </div>
-                <div className="flex items-start gap-2">
-                  <span className="text-[10px] text-gray-600 uppercase tracking-wider w-12 flex-shrink-0 pt-0.5">Output</span>
-                  <span className="text-xs text-gold-500/80 font-mono chinese-char">{step.output}</span>
-                </div>
-                <div className="mt-2 rounded-lg bg-white/[0.02] p-2.5">
-                  <p className="text-[11px] text-gray-500 leading-relaxed">{step.explanation}</p>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function VerifyYourself() {
-  const links = [
-    { name: 'lunar-javascript', url: 'https://github.com/6tail/lunar-javascript', note: '四柱历法引擎与源码' },
-    { name: '香港天文台', url: 'https://www.hko.gov.hk/tc/gts/time/item_list.htm', note: '标准时间与视太阳时定义' },
-    { name: 'NOAA太阳计算公式', url: 'https://gml.noaa.gov/grad/solcalc/solareqns.PDF', note: '均时差与真太阳时公式' },
-  ];
-
-  return (
-    <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-5">
-      <h4 className="text-sm font-semibold text-gray-300 mb-2">自行驗證</h4>
-      <p className="text-xs text-gray-500 mb-4 leading-relaxed">
-        不必只聽我們說。與以下權威來源交叉驗證，確認每項計算的精度。
-      </p>
-      <div className="space-y-2">
-        {links.map((link) => (
-          <a
-            key={link.name}
-            href={link.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-3 p-2.5 rounded-lg border border-white/[0.06] bg-white/[0.02] hover:border-gold-500/20 hover:bg-gold-500/[0.03] transition-all duration-200 press-effect group"
-          >
-            <svg className="w-4 h-4 text-gray-500 group-hover:text-gold-500/70 transition-colors flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
-            </svg>
-            <div className="flex-1 min-w-0">
-              <span className="text-xs text-gray-300 font-medium">{link.name}</span>
-              <span className="text-[10px] text-gray-600 block">{link.note}</span>
-            </div>
-            <svg className="w-3.5 h-3.5 text-gray-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-            </svg>
-          </a>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// ==================== Main Component ====================
+const AUDIT_COMPARISONS_EN = [
+  {
+    title: 'Equation of Time & True Solar Longitude',
+    wrong: 'Generic AI chatbots treat 10:00 AM civil clock time identically whether you were born in San Francisco, London, or Taipei—off by up to 75 minutes.',
+    right: 'Daimon computes historical IANA civil UTC offset + geographic longitude offset (4 min/deg) + NOAA Equation of Time orbital correction.',
+  },
+  {
+    title: 'Minute-Exact Solar Term Month Boundaries',
+    wrong: 'Standard apps switch pillars on Lunar New Year or the 1st of the Gregorian month, misassigning entire Month & Year Pillars near LiChun (Feb 3–5).',
+    right: 'Daimon evaluates exact astronomical solar longitude crossings (315° for LiChun, every 15° thereafter) to the minute.',
+  },
+  {
+    title: 'Historical Daylight Saving Time (DST)',
+    wrong: 'Ignoring 1940s–1990s summer clock shifts in the US, Europe, Hong Kong, Taiwan, and Mainland China shifts borderline births into the wrong two-hour pillar.',
+    right: 'Historical IANA timezone rules unwind civil DST before computing True Solar Time.',
+  },
+  {
+    title: 'Honest Unknown-Hour Three-Pillar Protocol',
+    wrong: 'Defaulting missing birth times to 12:00 Noon silently fabricates 25% of the BaZi chart and invents a false Western Ascendant.',
+    right: 'When birth hour is unknown, Daimon locks strictly to 3-Pillar (6-character) truth and flags hour-sensitive claims transparently.',
+  },
+];
 
 export default function PrecisionProof({ bazi, year, month, day, hour, minute }: PrecisionProofProps) {
+  const { locale } = useLocale();
+  const zh = locale === 'zh-TW';
   const verification = generateVerification(bazi, year, month, day, hour, minute);
+  const [openIdx, setOpenIdx] = useState<number | null>(0);
+
+  const Links = zh
+    ? [
+        { name: 'NOAA 太陽均時差天文公式', url: 'https://gml.noaa.gov/grad/solcalc/solareqns.PDF', note: 'Equation of Time 與真太陽時物理推導' },
+        { name: '香港天文台 · 視太陽時與標準時', url: 'https://www.hko.gov.hk/tc/gts/time/item_list.htm', note: '曆法與經度時差權威定義' },
+        { name: 'lunar-javascript 曆法開源核驗', url: 'https://github.com/6tail/lunar-javascript', note: '二十四節氣交節與干支萬年曆底層交叉比對' },
+      ]
+    : [
+        { name: 'NOAA Solar Equation of Time', url: 'https://gml.noaa.gov/grad/solcalc/solareqns.PDF', note: 'Astronomical Equation of Time & True Solar Time derivation' },
+        { name: 'Jean Meeus · Astronomical Algorithms', url: 'https://www.willbell.com/math/mc1.htm', note: '11-body planetary longitude & Placidus house mathematics' },
+        { name: '6tail Lunar Astronomical Calendar', url: 'https://github.com/6tail/lunar-javascript', note: 'Independent 24-Solar-Term & Sexagenary cycle reference' },
+      ];
 
   return (
-    <div className="space-y-8 fade-in pb-8">
-      {/* Accuracy Shield */}
-      <AccuracyShield engineInfo={verification.engineInfo} />
-
-      <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5">
-        <h3 className="text-sm font-semibold text-gray-200">本次計算口徑</h3>
-        <div className="mt-3 grid gap-2 text-xs text-gray-500 sm:grid-cols-2">
-          <p>輸入鐘表時間：<span className="text-gray-300">{bazi.calculation.inputClockTime}</span></p>
-          <p>實際排盤時間：<span className="text-gray-300">{bazi.calculation.calculatedTime}</span></p>
-          <p>時間口徑：<span className="text-gray-300">{bazi.calculation.timeBasis === 'true-solar' ? '真太陽時' : '出生地標準時間'}</span></p>
-          <p>總校正：<span className="text-gray-300">{bazi.calculation.totalCorrectionMinutes > 0 ? '+' : ''}{bazi.calculation.totalCorrectionMinutes}分鐘</span></p>
-          {bazi.calculation.timeZone && <p>歷史時制：<span className="text-gray-300">{bazi.calculation.timeZone}／UTC{bazi.calculation.clockUtcOffsetMinutes !== null ? `${bazi.calculation.clockUtcOffsetMinutes >= 0 ? '+' : ''}${bazi.calculation.clockUtcOffsetMinutes / 60}` : '未知'}</span></p>}
-          {bazi.calculation.civilTimeAdjustmentMinutes !== 0 && <p>夏令時還原：<span className="text-gray-300">{bazi.calculation.civilTimeAdjustmentMinutes}分鐘</span></p>}
-          <p>換日流派：<span className="text-gray-300">{bazi.calculation.dayBoundarySect === 1 ? '子初換日（23：00）' : '子正換日（00：00）'}</span></p>
-          <p>方法版本：<span className="text-gray-300">{bazi.calculation.methodVersion}</span></p>
+    <div className="space-y-6 fade-in pb-10">
+      {/* Header Seal */}
+      <section className="pillar-card p-6 text-center glow-gold-soft">
+        <div className="inline-flex items-center justify-center w-14 h-14 rounded-full border border-gold-500/45 bg-gold-500/10 mb-4 text-gold-300 font-serif text-xl">
+          證
         </div>
-        {bazi.calculation.boundaryWarning && <p className="mt-3 rounded-lg border border-amber-400/20 bg-amber-400/[0.06] p-3 text-xs leading-relaxed text-amber-200/80">校正後的時間距離時辰邊界不超過15分鐘。請優先核對出生證明、出生城市與當年是否採用夏令時；否則時柱存在切換可能。</p>}
-        <p className="mt-3 text-xs leading-relaxed text-gray-600">{bazi.calculation.interpretationBoundary}</p>
-      </div>
-
-      {/* LLM Comparison Section */}
-      <div>
-        <div className="flex items-center gap-2 mb-1">
-          <h3 className="text-sm font-semibold text-gray-300 uppercase" style={{ letterSpacing: '0.12em' }}>
-            為什麼核對很重要
-          </h3>
-        </div>
-        <p className="text-xs text-gray-500 mb-5 leading-relaxed">
-          八字月份邊界遵循節氣而非日曆月份；時區、真太陽時和換日規則也可能造成差異。以下列出6類常見偏差，方便您自行核對。
+        <p className="text-[10px] tracking-[0.24em] uppercase text-gold-400/80 mb-1.5">
+          {zh ? '零幻覺確定性曆法底座' : 'ZERO-HALLUCINATION ASTRONOMICAL ENGINE'}
         </p>
+        <h2 className="font-serif text-2xl text-paper-100 mb-2">
+          {zh ? '真太陽時與星曆計算核驗單' : 'True Solar & Ephemeris Audit'}
+        </h2>
+        <p className="text-xs text-paper-300/70 leading-relaxed max-w-md mx-auto">
+          {zh
+            ? '所有干支、節氣交節與西盤行星度數均由確定性數學公式在毫秒內算出，絕不由大模型瞎猜排盤。'
+            : 'Every stem, solar-term crossing, and planetary degree is computed deterministically by astronomical equations—never guessed by an LLM.'}
+        </p>
+      </section>
 
-        <div className="space-y-2">
-          {verification.llmFailPoints.map((point, i) => (
-            <LLMComparisonCard key={point.category} point={point} index={i} />
+      {/* Exact Calibration Telemetry */}
+      <section className="pillar-card p-5">
+        <h3 className="text-xs tracking-[0.18em] uppercase text-gold-300 font-medium mb-3">
+          {zh ? '本次排盤時間校準參數' : 'Active Calibration Telemetry'}
+        </h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+          <div className="flex justify-between py-1.5 border-b border-white/[0.06]">
+            <span className="text-paper-300/60">{zh ? '輸入鐘錶時間' : 'Recorded Clock Time'}</span>
+            <span className="font-mono text-paper-100">
+              {hour === null ? (zh ? '未提供（三柱模式）' : 'Unknown (3-Pillar Mode)') : bazi.calculation.inputClockTime}
+            </span>
+          </div>
+          <div className="flex justify-between py-1.5 border-b border-white/[0.06]">
+            <span className="text-paper-300/60">{zh ? '實際入盤時間' : 'Calibrated Chart Time'}</span>
+            <span className="font-mono text-gold-300">
+              {hour === null ? (zh ? '僅年月日時前三柱' : '6-Character Core Only') : bazi.calculation.calculatedTime}
+            </span>
+          </div>
+          <div className="flex justify-between py-1.5 border-b border-white/[0.06]">
+            <span className="text-paper-300/60">{zh ? '校準模式' : 'Time Convention'}</span>
+            <span className="text-paper-100">
+              {bazi.calculation.timeBasis === 'true-solar'
+                ? (zh ? '經緯度真太陽時 + 均時差' : 'True Solar + Equation of Time')
+                : (zh ? '出生地標準時' : 'Local Standard Time')}
+            </span>
+          </div>
+          <div className="flex justify-between py-1.5 border-b border-white/[0.06]">
+            <span className="text-paper-300/60">{zh ? '總時差修正' : 'Net Solar Offset'}</span>
+            <span className="font-mono text-paper-100">
+              {bazi.calculation.totalCorrectionMinutes > 0 ? '+' : ''}
+              {bazi.calculation.totalCorrectionMinutes} {zh ? '分鐘' : 'min'}
+            </span>
+          </div>
+          {bazi.calculation.timeZone && (
+            <div className="flex justify-between py-1.5 border-b border-white/[0.06]">
+              <span className="text-paper-300/60">{zh ? 'IANA 歷史時區' : 'IANA Historical Zone'}</span>
+              <span className="font-mono text-paper-100">{bazi.calculation.timeZone}</span>
+            </div>
+          )}
+          <div className="flex justify-between py-1.5 border-b border-white/[0.06]">
+            <span className="text-paper-300/60">{zh ? '子時換日規則' : 'Midnight Day-Pillar Rule'}</span>
+            <span className="text-paper-100">
+              {bazi.calculation.dayBoundarySect === 1
+                ? (zh ? '早晚子時（23:00 交日）' : 'Early/Late Zi (23:00 rollover)')
+                : (zh ? '子正換日（00:00 交日）' : 'Civil Midnight (00:00 rollover)')}
+            </span>
+          </div>
+        </div>
+
+        {bazi.calculation.boundaryWarning && (
+          <div className="mt-3.5 rounded-xl border border-gold-500/35 bg-gold-500/[0.08] p-3 text-xs text-gold-200 leading-relaxed">
+            {zh
+              ? '時辰交界敏感提示：校準後時間距時辰切換邊界不足 15 分鐘。若出生證明記錄存在幾分鐘誤差，時柱可能相鄰切換，建議結合過往流年盲測交叉印證。'
+              : 'Boundary Sensitivity Alert: Your solar-calibrated birth time sits within 15 minutes of a two-hour pillar shift. Use the Past-Year Blind Test to confirm borderline hour resonance.'}
+          </div>
+        )}
+      </section>
+
+      {/* Why LLM Astrology Fails vs Daimon Deterministic Core */}
+      <section className="space-y-2.5">
+        <h3 className="text-xs tracking-[0.18em] uppercase text-gold-300 font-medium px-1">
+          {zh ? '普通 AI 算命幻覺 vs Daimon 確定性引擎' : 'Why Chatbots Hallucinate vs. Daimon Math'}
+        </h3>
+
+        {(zh
+          ? verification.llmFailPoints.slice(0, 4).map((p) => ({
+              title: p.category,
+              wrong: p.whatLLMsGetWrong,
+              right: `${p.correctMethod}（本盤實算：${p.ourResult}）`,
+            }))
+          : AUDIT_COMPARISONS_EN
+        ).map((item, idx) => {
+          const isOpen = openIdx === idx;
+          return (
+            <div key={item.title} className="pillar-card overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setOpenIdx(isOpen ? null : idx)}
+                className="w-full min-h-[48px] px-4 py-3.5 flex items-center justify-between text-left press-effect"
+              >
+                <span className="text-sm font-medium text-paper-100 pr-3">{item.title}</span>
+                <span className="text-gold-400 text-xs">{isOpen ? '−' : '+'}</span>
+              </button>
+              {isOpen && (
+                <div className="px-4 pb-4 space-y-2.5 text-xs border-t border-white/[0.06] pt-3">
+                  <div className="rounded-xl bg-red-950/25 border border-red-400/20 p-3 text-red-200/85 leading-relaxed">
+                    <span className="uppercase tracking-wider text-[10px] text-red-300 block mb-1">
+                      {zh ? '✕ 普通大模型常見幻覺' : '✕ Generic Chatbot Failure'}
+                    </span>
+                    {item.wrong}
+                  </div>
+                  <div className="rounded-xl bg-gold-500/[0.07] border border-gold-500/25 p-3 text-paper-200 leading-relaxed">
+                    <span className="uppercase tracking-wider text-[10px] text-gold-300 block mb-1">
+                      {zh ? '◆ Daimon 確定性校準' : '◆ Daimon Deterministic Proof'}
+                    </span>
+                    {item.right}
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </section>
+
+      {/* Independent Astronomical Cross-Check */}
+      <section className="pillar-card p-5">
+        <h4 className="text-xs tracking-[0.18em] uppercase text-gold-300 font-medium mb-2">
+          {zh ? '獨立權威天文來源交叉核驗' : 'Independent Astronomical References'}
+        </h4>
+        <div className="space-y-2 mt-3">
+          {Links.map((link) => (
+            <a
+              key={link.name}
+              href={link.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="min-h-[48px] flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border border-white/[0.07] bg-white/[0.02] hover:border-gold-500/35 transition-all press-effect"
+            >
+              <div>
+                <span className="text-xs font-medium text-paper-100 block">{link.name}</span>
+                <span className="text-[11px] text-paper-300/55">{link.note}</span>
+              </div>
+              <span className="text-gold-400 text-xs">↗</span>
+            </a>
           ))}
         </div>
-      </div>
-
-      {/* Calculation Steps */}
-      <div>
-        <div className="flex items-center gap-2 mb-1">
-          <h3 className="text-sm font-semibold text-gray-300 uppercase" style={{ letterSpacing: '0.12em' }}>
-            計算審計軌跡
-          </h3>
-        </div>
-        <p className="text-xs text-gray-500 mb-5 leading-relaxed">
-          從您的出生日期到最終命盤的每一步，透明且可驗證。
-        </p>
-
-        <CalculationStepAccordion steps={verification.calculationSteps} />
-      </div>
-
-      {/* Verify Yourself */}
-      <VerifyYourself />
+      </section>
     </div>
   );
 }

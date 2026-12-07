@@ -11,6 +11,7 @@ export interface UserProfile {
   hour: number | null;
   minute: number;
   cityKey?: string;
+  latitude?: number;
   longitude?: number;
   tzMeridian?: number;
   timeZone?: string;

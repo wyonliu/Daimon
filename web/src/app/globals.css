@@ -340,3 +340,13 @@ h1, h2 {
     transform: none !important;
   }
 }
+
+/* Mobile-First Ergonomics: prevent iOS Safari viewport auto-zoom on tap */
+@media (max-width: 640px) {
+  input, select, textarea { font-size: 16px !important; }
+}
+.press-effect { transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease; }
+.press-effect:active { transform: scale(0.972); }
+.safe-bottom { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+.tabs-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.tabs-scroll::-webkit-scrollbar { display: none; }

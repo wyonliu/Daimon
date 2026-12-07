@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { getSystemPrompt, getInitialReadingPrompt, getTruncatedReadingPrompt } from '@/lib/ai/system-prompt';
 import { buildSafeFollowupFallback, buildSafeReadingFallback, enforceFollowupSafety, enforceReadingSafety } from '@/lib/ai/reading-safety';
 import { guardAiRequest, isPlainText } from '@/lib/api-guard';
-import { callLlm } from '@/lib/ai/provider';
+import { callLlm, anyAiApiKey } from '@/lib/ai/provider';
 import {
   buildCacheKey,
   getEncryptedCachedReading,
@@ -12,10 +12,10 @@ import {
 import { getSessionUser } from '@/lib/server/auth';
 import { listEntitlements } from '@/lib/server/payments';
 
-const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY || '';
+
 
 export async function POST(req: NextRequest) {
-  const blocked = guardAiRequest(req, OPENROUTER_API_KEY, 'chat', 12);
+  const blocked = guardAiRequest(req, anyAiApiKey(), 'chat', 12);
   if (blocked) return blocked;
 
   try {

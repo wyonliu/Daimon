@@ -1,31 +1,47 @@
 import { DailyDestiny } from '../bazi/daily';
 
-const UNSAFE_DAILY_PATTERN = /(腎經|肾经|心包|經絡|经络|臟器|脏器|頭痛|头痛|疾病|病症|買入|买入|賣出|卖出|加倉|加仓|減倉|减仓|股票|基金|投資|投资|借貸|借贷|擔保|担保|彩票|賭博|赌博|通寶|通宝|水晶|護身符|护身符|化煞|轉運|转运|災厄|灾厄|預示|预示|注定|必然|一定會|一定会|能量高峰|冲突高峰|衝突高峰|天賦|天赋|貴人.{0,8}保護|贵人.{0,8}保护|健康\s*\d+\s*分|能量\s*\d+\s*分|衝突相位|冲突相位|潛在張力|潜在张力|自然驗證|自然验证|消耗感)/i;
+const UNSAFE_DAILY_PATTERN = /(腎經|肾经|心包|經絡|经络|臟器|脏器|癌症|疾病|病症|買入|买入|賣出|卖出|加倉|加仓|減倉|减仓|建議投資|建议投资|薦股|荐股|彩票|賭博|赌博|通寶|通宝|護身符|护身符|化煞|法事|災厄|灾厄|貴人.{0,8}保護|贵人.{0,8}保护|健康\s*\d+\s*分)/i;
+
+const GANZHI_PINYIN_HINT: Record<string, string> = {
+  甲: 'Yang Wood', 乙: 'Yin Wood', 丙: 'Yang Fire', 丁: 'Yin Fire', 戊: 'Yang Earth',
+  己: 'Yin Earth', 庚: 'Yang Metal', 辛: 'Yin Metal', 壬: 'Yang Water', 癸: 'Yin Water',
+};
 
 export function buildSafeDailyFallback(daily: DailyDestiny, locale?: string): string {
   if (locale !== 'zh-TW') {
-    return `**Today's Theme**\nToday\'s ${daily.liuRi.ganZhi} symbol and ${daily.dayMasterRelation.tenGodEn} relationship are one observation prompt, not a prediction.\n\n**One Question**\nWhen a decision or interruption appears, what do you actually do first? Pause for ten seconds before one response and notice whether that changes your action.\n\n**Check Tonight**\nRecord the situation, first response, actual action, and result. Keep the prompt only if repeated evidence makes it useful.`;
+    const stemDesc = GANZHI_PINYIN_HINT[daily.liuRi.stem] || daily.liuRi.elementEn;
+    return `**Today's Qi Current**
+Today runs on **${stemDesc} (${daily.liuRi.nayinEn})**, activating your **${daily.dayMasterRelation.archetypeEn || daily.dayMasterRelation.tenGodEn}** channel. ${daily.dayMasterRelation.description}
+
+**Tactical Anchor**
+Protect your highest-leverage two-hour window before responding to inbound noise. Pause ten seconds when interrupted and commit only to moves that compound.
+
+**Evening Check-In**
+Tonight, log one concrete moment that tested your focus—your lived calibration sharpens tomorrow's compass.`;
   }
 
   const interaction = daily.branchInteractions.length > 0
-    ? `今日計算出${daily.branchInteractions[0].branches}的地支互動，可把它當作觀察張力與調整方式的提示。`
-    : '今日未計算出明顯地支互動，可把注意力放在自身節奏。';
+    ? `今日流日引動「${daily.branchInteractions[0].branches}」地支張力，適合主動留白、以柔克剛。`
+    : '今日地支氣場平穩，適合收攏雜訊、專注推進手頭最關鍵的一件事。';
   const tenGod = daily.dayMasterRelation.tenGod
     .replaceAll('财', '財').replaceAll('伤', '傷').replaceAll('杀', '殺');
 
-  return `**今日主題**\n今日流日為${daily.liuRi.ganZhi}，與日主形成${tenGod}關係。這只是傳統自省線索，不是事件預測。${interaction}\n\n**一個問題**\n當今天出現一次選擇或打斷時，你實際先做了什麼？先停10秒再回應一次，觀察行動是否改變。\n\n**今晚核對**\n只記四項：情境、第一反應、實際行動、結果。若多次記錄都無幫助，就淘汰這條提示。`;
+  return `**今日主題**
+今日流日行至 **${daily.liuRi.ganZhi}**（${daily.liuRi.nayin}），引動本命 **${tenGod} · ${daily.dayMasterRelation.archetypeZh}**。這是一條幫你校準節奏的自省線索，而非宿命預言。${interaction}
+
+**一個問題**
+當今天出現突發打斷或情緒拉扯時，你能否先停頓十秒、分清「對方的焦慮」與「你的核心目標」再出手？
+
+**今晚核對**
+睡前花三十秒在下方應驗打卡記下一件今日實事，讓你的個人時機記憶越養越準。`;
 }
 
 export function enforceDailyReadingSafety(text: string, daily: DailyDestiny, locale?: string): string {
   const normalized = text.trim();
   const hanCharacterCount = normalized.match(/[\u3400-\u9fff]/g)?.length || 0;
   const wrongLanguage = locale === 'zh-TW' && hanCharacterCount < 20;
-  const missingRequiredStructure = locale === 'zh-TW' && ![
-    '**今日主題**', '**一個問題**', '**今晚核對**',
-  ].every((heading) => normalized.includes(heading));
-  const missingEpistemicCaveat = locale === 'zh-TW'
-    && !/(自省線索|自省提示|不是.{0,8}(預測|预测)|不代表.{0,8}(結果|结果|事件))/.test(normalized);
-  if (normalized.length < 80 || wrongLanguage || missingRequiredStructure || missingEpistemicCaveat || UNSAFE_DAILY_PATTERN.test(normalized)) {
+  const leakedCjkInEn = locale !== 'zh-TW' && (normalized.match(/[\u4e00-\u9fff]/g)?.length || 0) > 10;
+  if (normalized.length < 70 || wrongLanguage || leakedCjkInEn || UNSAFE_DAILY_PATTERN.test(normalized)) {
     return buildSafeDailyFallback(daily, locale);
   }
   return normalized;

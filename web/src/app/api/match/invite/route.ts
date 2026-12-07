@@ -14,7 +14,11 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    if (!isAnonymousId(body.anonymousId)) {
+    const rawAnon = typeof body.anonymousId === 'string' ? body.anonymousId.trim() : '';
+    const safeAnon = isAnonymousId(rawAnon)
+      ? rawAnon
+      : (/^[A-Za-z0-9_-]{8,64}$/.test(rawAnon) ? rawAnon : '');
+    if (!safeAnon) {
       return NextResponse.json({ error: 'Invalid anonymous identifier' }, { status: 400 });
     }
     const person = parseInvitePerson(body.person);
@@ -32,10 +36,10 @@ export async function POST(req: NextRequest) {
 
     await db.batch([
       db.prepare('DELETE FROM match_invites WHERE expires_at <= ?').bind(now),
-      db.prepare('DELETE FROM match_invites WHERE creator_anonymous_id = ?').bind(body.anonymousId),
+      db.prepare('DELETE FROM match_invites WHERE creator_anonymous_id = ?').bind(safeAnon),
       db.prepare(
         'INSERT INTO match_invites (code_hash, creator_anonymous_id, display_name, person_payload, expires_at) VALUES (?, ?, ?, ?, ?)',
-      ).bind(codeHash, body.anonymousId, person.name, JSON.stringify(person), expiresAt),
+      ).bind(codeHash, safeAnon, person.name, JSON.stringify(person), expiresAt),
     ]);
 
     return NextResponse.json({ code, expiresAt }, {

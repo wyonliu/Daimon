@@ -16,6 +16,7 @@ import {
 import { useLocale } from '@/components/LocaleProvider';
 import { getProfile } from '@/lib/user-profile';
 import { isPro } from '@/lib/subscription';
+import { hasSkuAccess, syncServerEntitlements } from '@/lib/entitlements-client';
 import { generateMatchCard, shareOrDownloadCanvas } from '@/lib/share-image';
 import { getAnonymousId, track } from '@/lib/analytics';
 
@@ -60,7 +61,8 @@ function BondContent() {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    setUnlocked(isPro());
+    setUnlocked(isPro() || hasSkuAccess('bond-deep'));
+    void syncServerEntitlements().then(() => { if (hasSkuAccess('bond-deep')) setUnlocked(true); });
     setRoster(loadBondRoster());
     const saved = getProfile();
     if (saved && !inviteParam) {

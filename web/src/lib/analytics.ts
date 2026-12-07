@@ -19,7 +19,10 @@ export type AnalyticsEvent =
   | 'bond_roster_saved'
   | 'bond_5s_complete'
   | 'momentary_oracle_cast'
-  | 'blind_test_rated';
+  | 'blind_test_rated'
+  | 'checkout_sheet_viewed'
+  | 'checkout_initiated'
+  | 'purchase_verified';
 
 const ANON_KEY = 'daimon_anon_id';
 const CONSENT_KEY = 'daimon_analytics_consent';

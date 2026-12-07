@@ -135,6 +135,19 @@ export const SKU_CATALOG: Record<string, SkuDef> = {
   'naming': { sku: 'naming', appleProductId: 'quest.daimon.unlock.naming', name: '八字起名', nameEn: 'BaZi Naming', amountCents: 4999, currency: 'usd', kind: 'one-off' },
 };
 
+export const SKU_ALIASES: Record<string, string> = {
+  trial: 'annual-pivot', pro: 'sanctuary-month', master: 'sanctuary-year',
+  deep: 'career-pivot', chat: 'sanctuary-month', timing: 'career-pivot',
+};
+export function resolveSku(rawSku: string): SkuDef | null {
+  return SKU_CATALOG[rawSku] ?? (SKU_ALIASES[rawSku] ? SKU_CATALOG[SKU_ALIASES[rawSku]] ?? null : null);
+}
+export function sanitizeReturnUrl(raw?: string): string {
+  if (!raw || typeof raw !== 'string') return '/';
+  const s = raw.trim();
+  return s.startsWith('/') && !s.startsWith('//') ? s.slice(0, 180) : '/';
+}
+
 export function paymentsConfigured(): boolean {
   return Boolean(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_WEBHOOK_SECRET);
 }
@@ -143,8 +156,10 @@ export async function createCheckoutSession(opts: {
   sku: string;
   userId?: string | null;
   anonymousId?: string;
+  returnUrl?: string;
 }): Promise<{ checkoutUrl: string; orderId: string } | { error: string }> {
-  const def = SKU_CATALOG[opts.sku];
+  const def = resolveSku(opts.sku);
+  const safeReturn = sanitizeReturnUrl(opts.returnUrl || '/pricing');
   if (!def) return { error: 'Unknown SKU' };
   const secret = process.env.STRIPE_SECRET_KEY || '';
   const db = getDaimonDatabase();
@@ -160,8 +175,8 @@ export async function createCheckoutSession(opts: {
     'line_items[0][price_data][currency]': def.currency,
     'line_items[0][price_data][unit_amount]': String(def.amountCents),
     'line_items[0][price_data][product_data][name]': def.nameEn,
-    success_url: `${base}/success?order=${orderId}`,
-    cancel_url: `${base}/pricing`,
+    success_url: `${base}/success?order=${orderId}&sku=${encodeURIComponent(def.sku)}&returnUrl=${encodeURIComponent(safeReturn)}`,
+    cancel_url: `${base}${safeReturn}`,
     'metadata[order_id]': orderId,
     'metadata[sku]': def.sku,
   });

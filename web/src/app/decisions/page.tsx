@@ -12,6 +12,7 @@ import {
   BilingualNameCandidate,
 } from '@/lib/bazi/decisions';
 import { isPro } from '@/lib/subscription';
+import { hasSkuAccess, isSanctuaryMember, syncServerEntitlements } from '@/lib/entitlements-client';
 
 type StudioTab = 'career' | 'relationship' | 'compass' | 'naming';
 
@@ -40,11 +41,16 @@ export default function DecisionsStudioPage() {
   // Naming options
   const [namingScenario, setNamingScenario] = useState<'baby-zh' | 'executive-en' | 'brand'>('executive-en');
   const [surname, setSurname] = useState('林');
+  const [dilemma, setDilemma] = useState('');
+  const [bespokeVerdict, setBespokeVerdict] = useState<string | null>(null);
+  const [askingAi, setAskingAi] = useState(false);
 
   useEffect(() => {
     const saved = getProfile();
     setProfile(saved);
-    setUserIsPro(isPro());
+    const checkUnlock = () => setUserIsPro(isPro() || isSanctuaryMember() || hasSkuAccess('career-pivot') || hasSkuAccess('relationship-crossroads'));
+    checkUnlock();
+    void syncServerEntitlements().then(checkUnlock);
     if (!saved) setShowForm(true);
   }, []);
 
@@ -118,6 +124,29 @@ export default function DecisionsStudioPage() {
     window.addEventListener('deviceorientation', handler, true);
   };
 
+  const askBespokeDilemma = async (targetTab: 'career' | 'relationship', qText?: string) => {
+    const q = (qText ?? dilemma).trim();
+    if (!profile || q.length < 4) return;
+    setAskingAi(true);
+    setBespokeVerdict(null);
+    try {
+      navigator.vibrate?.(10);
+      const res = await fetch('/api/decisions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: targetTab, year: profile.year, month: profile.month, day: profile.day,
+          hour: profile.hour, minute: profile.minute, gender: profile.gender,
+          longitude: profile.longitude, latitude: profile.latitude,
+          tzMeridian: profile.tzMeridian, timeZone: profile.timeZone,
+          timeBasis: profile.timeBasis, question: q, locale,
+        }),
+      });
+      const data = await res.json();
+      if (data.bespokeVerdict) setBespokeVerdict(data.bespokeVerdict);
+    } finally { setAskingAi(false); }
+  };
+
   const handleSaveBirth = (data: BirthFormData) => {
     const next: UserProfile = { ...data, savedAt: new Date().toISOString() };
     saveProfile(next);
@@ -173,7 +202,7 @@ export default function DecisionsStudioPage() {
             <button
               key={item.id}
               type="button"
-              onClick={() => setTab(item.id)}
+              onClick={() => { navigator.vibrate?.(8); setTab(item.id); setBespokeVerdict(null); }}
               className={`rounded-xl p-3 text-left border transition-all press-effect ${
                 tab === item.id
                   ? 'bg-gold-500/15 border-gold-500/45 text-gold-300'
@@ -213,6 +242,25 @@ export default function DecisionsStudioPage() {
               <p className="text-sm text-paper-200/85 leading-relaxed">
                 {zh ? careerDossier.rationaleZh : careerDossier.rationaleEn}
               </p>
+
+                            <div className="rounded-xl bg-white/[0.025] border border-gold-500/25 p-4 space-y-2.5">
+                <span className="text-[10px] tracking-[0.18em] uppercase text-gold-300 block">
+                  {zh ? '輸入你的真實分岔口 · 生成專屬決斷' : 'YOUR SPECIFIC DILEMMA · BESPOKE VERDICT'}
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {(zh
+                    ? ['獵頭給了新 Offer 該不該接？', '現在適合辭職創業嗎？', '該主動談加薪還是先蓄力？']
+                    : ['Take the new offer or stay?', 'Leave corporate to launch now?', 'Push for promotion or hold?']
+                  ).map((chip) => (
+                    <button key={chip} type="button" onClick={() => { setDilemma(chip); void askBespokeDilemma('career', chip); }} className="text-[11px] px-2.5 py-1 rounded-full border border-white/12 bg-void/60 text-paper-200/85 hover:border-gold-400 press-effect">✦ {chip}</button>
+                  ))}
+                </div>
+                <div className="flex gap-2">
+                  <input value={dilemma} onChange={(e) => setDilemma(e.target.value)} placeholder={zh ? '例：大廠留守 vs 新創合夥人 Offer…' : 'e.g. Safe BigTech role vs. Series-A lead…'} className="flex-1 min-w-0 bg-void/80 border border-white/10 rounded-xl px-3 py-2 text-xs text-paper-100 focus:border-gold-500 focus:outline-none" />
+                  <button type="button" disabled={askingAi || dilemma.trim().length < 4} onClick={() => void askBespokeDilemma('career')} className="px-3.5 min-h-[42px] rounded-xl bg-gold-500/20 border border-gold-500/45 text-gold-200 text-xs font-medium disabled:opacity-45 press-effect">{askingAi ? '…' : (zh ? '推演' : 'Judge')}</button>
+                </div>
+                {bespokeVerdict && <div className="mt-2 pt-2.5 border-t border-gold-500/20 text-xs text-paper-100 leading-relaxed">{bespokeVerdict}</div>}
+              </div>
 
               <div className="rounded-xl bg-void/70 border border-gold-500/20 p-4 text-xs text-paper-100/90 leading-relaxed">
                 <strong className="text-gold-400 block mb-1">
@@ -300,6 +348,13 @@ export default function DecisionsStudioPage() {
               <strong className="text-gold-400">{zh ? '最佳攤牌／定錨時機：' : 'Timing Window: '}</strong>
               {zh ? relDossier.timingAdviceZh : relDossier.timingAdviceEn}
             </div>
+            {!userIsPro && (
+              <div className="pt-1">
+                <button type="button" onClick={() => router.push('/pay?sku=relationship-crossroads&returnUrl=/decisions')} className="w-full min-h-[46px] py-3 rounded-xl bg-gradient-to-r from-gold-700 via-gold-500 to-gold-700 text-void text-xs font-semibold press-effect">
+                  {zh ? '單次解鎖這段關係進退全卷與破冰腳本 ($4.99)' : 'Unlock Full Stay-or-Go Crossroads Dossier ($4.99)'}
+                </button>
+              </div>
+            )}
           </div>
         )}
 

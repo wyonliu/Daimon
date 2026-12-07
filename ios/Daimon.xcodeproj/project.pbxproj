@@ -1,0 +1,566 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0DB89972403AB6EE533398FF /* DaimonAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 757CBCAE09C7F17A7005CC64 /* DaimonAPIClient.swift */; };
+		21E7E56A7D840BA6E266345D /* DecisionStudioView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B52138D6A45E92A5C6E6FE5C /* DecisionStudioView.swift */; };
+		31F2B3910AF4AD09D2B15333 /* MetalParticleAwakeningView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68EF3A2CC6B77A2FBF63846E /* MetalParticleAwakeningView.swift */; };
+		3B998700FFF69F045BCEB523 /* NatalAtlasTimelineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2422ECC3D51FA46E67E2D1F /* NatalAtlasTimelineView.swift */; };
+		3B9D7311AFDC47FA02CFCA87 /* DaimonApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D99A67578575F5E702A746C /* DaimonApp.swift */; };
+		4B81F6D85C5FA57EC877E4B2 /* QuietLuxuryTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF7B2DF45EB0E9233086AE13 /* QuietLuxuryTheme.swift */; };
+		5579E06DF5EA6A640B6FDCD5 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 0FF91A244DF14D13E98722CE /* PrivacyInfo.xcprivacy */; };
+		59368F565F93F83DCD10E032 /* DaimonStoreManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 281C08512598C52E96E55EC1 /* DaimonStoreManager.swift */; };
+		5C898FEE7B4A9F6A7C8B40B4 /* MomentaryOracleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38EABB64136708C9B1BE7FDE /* MomentaryOracleView.swift */; };
+		66A4D1E153B73EFFEEB183B4 /* DaimonWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 0171B428300298275D16BF4C /* DaimonWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		749FD6E442DB2CBB3F6AEC3E /* DaimonTalismanWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B895E4F21BEBC21A6832961 /* DaimonTalismanWidget.swift */; };
+		7C67B5661B1D95570B12FDC0 /* DaimonCore in Frameworks */ = {isa = PBXBuildFile; productRef = 1A68224A9D4E8D1F9D855638 /* DaimonCore */; };
+		A112D05FB8E611FB8868F5D4 /* HapticsEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = C19758E33D20F5BCB0F84044 /* HapticsEngine.swift */; };
+		A20B6935E582FEFC32D3A76D /* DailyQiCompassView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E5FB6BF3CDAA7C238E61504 /* DailyQiCompassView.swift */; };
+		B00DFA1F97B77854676DB84E /* SoulPosterRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BE7295AB96BDC109DCA59F9 /* SoulPosterRenderer.swift */; };
+		C9B306DEC5B272BFB24DFAA0 /* BondSynastryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E08F7162129D77B34A4BEFB0 /* BondSynastryView.swift */; };
+		EE90CDA88695125CB18EB71E /* DaimonCore in Frameworks */ = {isa = PBXBuildFile; productRef = 07550C2B770E1C7E84883A5A /* DaimonCore */; };
+		F74ED289ACF4DA1466049D5E /* RootSanctuaryTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AB3BA4A5E354FB4C604AFFC /* RootSanctuaryTabView.swift */; };
+		F9BDD2FADE26451692559A6C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 7E756E47FF3EE616A806CAB2 /* Assets.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		550AAB05409506AE3CE5089A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7C0ECA261AD0C40C8BE319DC /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 11E347B06E1F448377329DA2;
+			remoteInfo = DaimonWidgetExtension;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		189DC6A5EDFBD3940AF38B8E /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				66A4D1E153B73EFFEEB183B4 /* DaimonWidgetExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		0171B428300298275D16BF4C /* DaimonWidgetExtension.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = DaimonWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		0FF91A244DF14D13E98722CE /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		281C08512598C52E96E55EC1 /* DaimonStoreManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DaimonStoreManager.swift; sourceTree = "<group>"; };
+		2B895E4F21BEBC21A6832961 /* DaimonTalismanWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DaimonTalismanWidget.swift; sourceTree = "<group>"; };
+		38EABB64136708C9B1BE7FDE /* MomentaryOracleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MomentaryOracleView.swift; sourceTree = "<group>"; };
+		3E5FB6BF3CDAA7C238E61504 /* DailyQiCompassView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyQiCompassView.swift; sourceTree = "<group>"; };
+		4FFAA51A2D3013533C975F1C /* DaimonCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = DaimonCore; path = Packages/DaimonCore; sourceTree = SOURCE_ROOT; };
+		68EF3A2CC6B77A2FBF63846E /* MetalParticleAwakeningView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetalParticleAwakeningView.swift; sourceTree = "<group>"; };
+		6AB3BA4A5E354FB4C604AFFC /* RootSanctuaryTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootSanctuaryTabView.swift; sourceTree = "<group>"; };
+		757CBCAE09C7F17A7005CC64 /* DaimonAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DaimonAPIClient.swift; sourceTree = "<group>"; };
+		7BE7295AB96BDC109DCA59F9 /* SoulPosterRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoulPosterRenderer.swift; sourceTree = "<group>"; };
+		7D99A67578575F5E702A746C /* DaimonApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DaimonApp.swift; sourceTree = "<group>"; };
+		7E756E47FF3EE616A806CAB2 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		834752B37BC8E0F8F9A40DC3 /* DaimonApp.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = DaimonApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B52138D6A45E92A5C6E6FE5C /* DecisionStudioView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DecisionStudioView.swift; sourceTree = "<group>"; };
+		C19758E33D20F5BCB0F84044 /* HapticsEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HapticsEngine.swift; sourceTree = "<group>"; };
+		CF7B2DF45EB0E9233086AE13 /* QuietLuxuryTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuietLuxuryTheme.swift; sourceTree = "<group>"; };
+		E08F7162129D77B34A4BEFB0 /* BondSynastryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BondSynastryView.swift; sourceTree = "<group>"; };
+		E2422ECC3D51FA46E67E2D1F /* NatalAtlasTimelineView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NatalAtlasTimelineView.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		4328DF62546565796BFAFE0D /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				EE90CDA88695125CB18EB71E /* DaimonCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		92574F6F0B84BAC4B1CEC1E7 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7C67B5661B1D95570B12FDC0 /* DaimonCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		06404A18C4AF7AC0AE6414A1 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				E08F7162129D77B34A4BEFB0 /* BondSynastryView.swift */,
+				3E5FB6BF3CDAA7C238E61504 /* DailyQiCompassView.swift */,
+				B52138D6A45E92A5C6E6FE5C /* DecisionStudioView.swift */,
+				68EF3A2CC6B77A2FBF63846E /* MetalParticleAwakeningView.swift */,
+				38EABB64136708C9B1BE7FDE /* MomentaryOracleView.swift */,
+				E2422ECC3D51FA46E67E2D1F /* NatalAtlasTimelineView.swift */,
+				6AB3BA4A5E354FB4C604AFFC /* RootSanctuaryTabView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		38568DFBE2E1E42C29F2B3A7 /* DaimonWidgetExtension */ = {
+			isa = PBXGroup;
+			children = (
+				2B895E4F21BEBC21A6832961 /* DaimonTalismanWidget.swift */,
+			);
+			path = DaimonWidgetExtension;
+			sourceTree = "<group>";
+		};
+		49F46CE596665B92CFBA4E0A /* Network */ = {
+			isa = PBXGroup;
+			children = (
+				757CBCAE09C7F17A7005CC64 /* DaimonAPIClient.swift */,
+			);
+			path = Network;
+			sourceTree = "<group>";
+		};
+		854AE25D68588070FC8C0657 /* DesignSystem */ = {
+			isa = PBXGroup;
+			children = (
+				C19758E33D20F5BCB0F84044 /* HapticsEngine.swift */,
+				CF7B2DF45EB0E9233086AE13 /* QuietLuxuryTheme.swift */,
+			);
+			path = DesignSystem;
+			sourceTree = "<group>";
+		};
+		8E5CEC99ADCDF1DD7120204E /* DaimonApp */ = {
+			isa = PBXGroup;
+			children = (
+				7E756E47FF3EE616A806CAB2 /* Assets.xcassets */,
+				7D99A67578575F5E702A746C /* DaimonApp.swift */,
+				0FF91A244DF14D13E98722CE /* PrivacyInfo.xcprivacy */,
+				854AE25D68588070FC8C0657 /* DesignSystem */,
+				49F46CE596665B92CFBA4E0A /* Network */,
+				C5B67EF2C7A5D427305FECE9 /* Share */,
+				B9B0917694C386E7F869A833 /* Store */,
+				06404A18C4AF7AC0AE6414A1 /* Views */,
+			);
+			path = DaimonApp;
+			sourceTree = "<group>";
+		};
+		9F1DE4550331F3030557259E /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				834752B37BC8E0F8F9A40DC3 /* DaimonApp.app */,
+				0171B428300298275D16BF4C /* DaimonWidgetExtension.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		B63D8151864F91210C92619C /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				4FFAA51A2D3013533C975F1C /* DaimonCore */,
+			);
+			path = Packages;
+			sourceTree = "<group>";
+		};
+		B9B0917694C386E7F869A833 /* Store */ = {
+			isa = PBXGroup;
+			children = (
+				281C08512598C52E96E55EC1 /* DaimonStoreManager.swift */,
+			);
+			path = Store;
+			sourceTree = "<group>";
+		};
+		C5B67EF2C7A5D427305FECE9 /* Share */ = {
+			isa = PBXGroup;
+			children = (
+				7BE7295AB96BDC109DCA59F9 /* SoulPosterRenderer.swift */,
+			);
+			path = Share;
+			sourceTree = "<group>";
+		};
+		E57849552223DCD64FF57A92 = {
+			isa = PBXGroup;
+			children = (
+				8E5CEC99ADCDF1DD7120204E /* DaimonApp */,
+				38568DFBE2E1E42C29F2B3A7 /* DaimonWidgetExtension */,
+				B63D8151864F91210C92619C /* Packages */,
+				9F1DE4550331F3030557259E /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		11E347B06E1F448377329DA2 /* DaimonWidgetExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F55CB7FBC2009829B7B2F086 /* Build configuration list for PBXNativeTarget "DaimonWidgetExtension" */;
+			buildPhases = (
+				293B5D8166DFC78D6EEA51B6 /* Sources */,
+				92574F6F0B84BAC4B1CEC1E7 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = DaimonWidgetExtension;
+			packageProductDependencies = (
+				1A68224A9D4E8D1F9D855638 /* DaimonCore */,
+			);
+			productName = DaimonWidgetExtension;
+			productReference = 0171B428300298275D16BF4C /* DaimonWidgetExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		5574E6013077ACAC4282E5E6 /* DaimonApp */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D619781039B531E79A8CED05 /* Build configuration list for PBXNativeTarget "DaimonApp" */;
+			buildPhases = (
+				8AC53BFEF22F9B10A3AC5630 /* Sources */,
+				0ABC413157D13B74D8DEFD56 /* Resources */,
+				4328DF62546565796BFAFE0D /* Frameworks */,
+				189DC6A5EDFBD3940AF38B8E /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				87D7A2A016949DF5DD9003FA /* PBXTargetDependency */,
+			);
+			name = DaimonApp;
+			packageProductDependencies = (
+				07550C2B770E1C7E84883A5A /* DaimonCore */,
+			);
+			productName = DaimonApp;
+			productReference = 834752B37BC8E0F8F9A40DC3 /* DaimonApp.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		7C0ECA261AD0C40C8BE319DC /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+				};
+			};
+			buildConfigurationList = CBED266B38E5DAFDA98700E2 /* Build configuration list for PBXProject "Daimon" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = E57849552223DCD64FF57A92;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				F1C720B359845E8A93DF31E7 /* XCLocalSwiftPackageReference "Packages/DaimonCore" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 9F1DE4550331F3030557259E /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				5574E6013077ACAC4282E5E6 /* DaimonApp */,
+				11E347B06E1F448377329DA2 /* DaimonWidgetExtension */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		0ABC413157D13B74D8DEFD56 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F9BDD2FADE26451692559A6C /* Assets.xcassets in Resources */,
+				5579E06DF5EA6A640B6FDCD5 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		293B5D8166DFC78D6EEA51B6 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				749FD6E442DB2CBB3F6AEC3E /* DaimonTalismanWidget.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8AC53BFEF22F9B10A3AC5630 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C9B306DEC5B272BFB24DFAA0 /* BondSynastryView.swift in Sources */,
+				A20B6935E582FEFC32D3A76D /* DailyQiCompassView.swift in Sources */,
+				0DB89972403AB6EE533398FF /* DaimonAPIClient.swift in Sources */,
+				3B9D7311AFDC47FA02CFCA87 /* DaimonApp.swift in Sources */,
+				59368F565F93F83DCD10E032 /* DaimonStoreManager.swift in Sources */,
+				21E7E56A7D840BA6E266345D /* DecisionStudioView.swift in Sources */,
+				A112D05FB8E611FB8868F5D4 /* HapticsEngine.swift in Sources */,
+				31F2B3910AF4AD09D2B15333 /* MetalParticleAwakeningView.swift in Sources */,
+				5C898FEE7B4A9F6A7C8B40B4 /* MomentaryOracleView.swift in Sources */,
+				3B998700FFF69F045BCEB523 /* NatalAtlasTimelineView.swift in Sources */,
+				4B81F6D85C5FA57EC877E4B2 /* QuietLuxuryTheme.swift in Sources */,
+				F74ED289ACF4DA1466049D5E /* RootSanctuaryTabView.swift in Sources */,
+				B00DFA1F97B77854676DB84E /* SoulPosterRenderer.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		87D7A2A016949DF5DD9003FA /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 11E347B06E1F448377329DA2 /* DaimonWidgetExtension */;
+			targetProxy = 550AAB05409506AE3CE5089A /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		433123F45742867A773406BC /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon.widget;
+				CODE_SIGN_ENTITLEMENTS = DaimonWidgetExtension/DaimonWidget.entitlements;
+				INFOPLIST_FILE = DaimonWidgetExtension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = quest.daimon.app;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		6A958549614C2890A59011CA /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = DaimonApp/DaimonApp.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = DaimonApp/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = quest.daimon.app;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		9BCD6C90A25EACCA11F81EB5 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = DaimonApp/DaimonApp.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = DaimonApp/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = quest.daimon.app;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		C73EB9E99D4089CF044D8A77 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 90;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.9.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		E49FCDA6991F16BF619B950C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 90;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.9.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		F28CE889200BEA9262E4AC79 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon.widget;
+				CODE_SIGN_ENTITLEMENTS = DaimonWidgetExtension/DaimonWidget.entitlements;
+				INFOPLIST_FILE = DaimonWidgetExtension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = quest.daimon.app;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		CBED266B38E5DAFDA98700E2 /* Build configuration list for PBXProject "Daimon" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E49FCDA6991F16BF619B950C /* Debug */,
+				C73EB9E99D4089CF044D8A77 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		D619781039B531E79A8CED05 /* Build configuration list for PBXNativeTarget "DaimonApp" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9BCD6C90A25EACCA11F81EB5 /* Debug */,
+				6A958549614C2890A59011CA /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		F55CB7FBC2009829B7B2F086 /* Build configuration list for PBXNativeTarget "DaimonWidgetExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				433123F45742867A773406BC /* Debug */,
+				F28CE889200BEA9262E4AC79 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		F1C720B359845E8A93DF31E7 /* XCLocalSwiftPackageReference "Packages/DaimonCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/DaimonCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		07550C2B770E1C7E84883A5A /* DaimonCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = DaimonCore;
+		};
+		1A68224A9D4E8D1F9D855638 /* DaimonCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = DaimonCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 7C0ECA261AD0C40C8BE319DC /* Project object */;
+}
