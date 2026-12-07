@@ -1,39 +1,40 @@
-# Daimon
+# Daimon｜知命・知己・知行
 
-Daimon是一款面向香港及海外华人的八字自省产品。它用固定规则生成四柱、十神、五行、神煞、大运、流年与合盘结果，再通过AI把结果整理成每日记录、关系讨论和下一步行动问题。
+**看懂你的命盤，帶著真實近況，把眼前的問題說清楚。**
 
-## 当前能力边界
+[免費開始](https://daimon.quest/beta?utm_campaign=first100&utm_source=github&utm_content=chart) · [會員方案](https://daimon.quest/pricing) · [使用回饋](https://github.com/wyonliu/Daimon/issues/1)
 
-| 能力 | 当前状态 | 对外承诺 |
-|---|---|---|
-| 八字四柱 | 已实现，基于`lunar-javascript` | 结果可复现，建议与可信万年历交叉核对 |
-| 每日流日 | 已实现 | 作为记录与自省提示，不是确定性预测 |
-| 双人合盘 | 已实现，支持7天私密邀请与双方同意 | 分数仅为固定规则的自省指数，不是关系概率 |
-| 西方占星 | 太阳星座+近似月亮星座 | 不声称具备上升、完整行星或宫位能力 |
-| AI解读 | 通过OpenRouter调用模型 | 可能出错，不替代医疗、法律、投资等专业意见 |
-| 付费 | 尚未上线 | 测试阶段不收款，不通过客户端按钮伪造解锁 |
+Daimon以八字四柱為起點，呈現排盤依據，連接日常記錄、關係合盤、通勝擇日、家宅方位與起名。你可以帶著具體的工作或生活問題，選擇是否使用AI解讀，再整理需要核實的條件與下一步。繁體中文與英文均可使用。
 
-## Web开发
+## 第一次來
 
-```bash
-cd web
-npm install
-npm run dev
-npm run build
-```
+1. [看看入門說明](https://daimon.quest/beta?utm_campaign=first100&utm_source=github&utm_content=chart)。免費體驗不需要帳戶或信用卡。
+2. 填寫自己的出生資料；不知道時辰就保留未知。先查看計算出的命盤，再決定是否允許AI解讀。
+3. 帶入一件具體的事，例如「兩份工作邀請，薪資和加班條件不同，我該先問清什麼？」記下有用的觀察，再回來核對。
 
-环境变量：
+想先讀一個不用填資料的問題，可以打開[先聽，還是先幫？](https://daimon.quest/together/listen-first?utm_campaign=first100&utm_source=github&utm_content=relationship)。這是公開的對話題，不會替收卡者排盤或判定關係。
 
-```bash
-OPENROUTER_API_KEY=your_key
-```
+## 免費與會員
 
-当前生产体验地址：[daimon-aqa.pages.dev](https://daimon-aqa.pages.dev)。非支付产品链路、匿名D1数据底座、可导出／删除的数据权利及私密合盘邀请已经上线；订单、权益、退款与恢复购买将在支付账户开通后接入。
+| | 免費體驗 | 付費陪伴卡 |
+| --- | --- | --- |
+| 深入AI回應 | 每天最多3次 | 每天最多10次 |
+| 基礎體驗 | 命盤、每天最多2次新解讀、每日記錄等 | 包含免費體驗 |
+| 延伸功能 | 依功能頁說明 | 日記與練習回顧、深入名字分析等 |
+| 費用 | 免費 | HK$58／30天或HK$388／365天 |
 
-## 产品方向
+不同AI功能共用每日回應額度。付費卡一次付款，到期不自動扣款；使用Stripe銀行卡結帳。詳細範圍以[價格頁](https://daimon.quest/pricing)為準，首次購買7天內申請退款的適用條件見[退款說明](https://daimon.quest/refund)。
 
-90天商业化指标、竞品拆解、上线闸门与停止条件见[商业化作战基线](docs/DAIMON_90天商业化作战基线_2026-07-30.md)。核心路径不是继续堆算命功能，而是打穿四个闭环：首次命盘激活、每日自省、关系邀请、可信付费。
+## 先說清楚
 
-## 名称
+八字是文化探索與自省的工具，不承諾預測人生事件；AI也可能出錯。七章長篇解讀仍為實驗功能，未完成不扣解讀額度。西方星座參照不包含完整行星、上升與宮位分析。
 
-苏格拉底把内在指引之声称为Daimon。产品因此强调“帮助用户看清自己”，而不是替用户宣判命运。
+本機記錄、可選雲端備份、AI處理與匿名統計各有不同資料範圍，詳見[私隱說明](https://daimon.quest/privacy)。請勿在公開Issue貼出生資料、私人對話、付款資訊或登入連結。帳戶與退款問題請使用官網列出的支援郵箱。
+
+## English
+
+**Understand your chart. Bring your actual question.** Daimon offers BaZi charts, reflection prompts and optional AI conversations in Traditional Chinese and English. Start free without an account or card. Companion passes cost HK$58 for 30 days or HK$388 for 365 days, with no automatic renewal. Daily usage limits and refund terms apply; see the [plans](https://daimon.quest/pricing).
+
+BaZi is a cultural reflection framework, not a guarantee about future events. AI output can be wrong. [Start here](https://daimon.quest/beta?utm_campaign=first100&utm_source=github&utm_content=chart).
+
+Updated 8 October 2026. The current service is at **daimon.quest**. Historical repository code and notes may describe earlier deployments; this README does not claim the repository snapshot matches the running service.
