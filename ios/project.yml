@@ -21,16 +21,25 @@ targets:
     platform: iOS
     sources:
       - path: DaimonApp
+        excludes:
+          - "Info.plist"
+          - "*.entitlements"
     dependencies:
       - package: DaimonCore
       - target: DaimonWidgetExtension
+    info:
+      path: DaimonApp/Info.plist
+      properties:
+        CFBundleDisplayName: Daimon
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        LSApplicationCategoryType: public.app-category.lifestyle
+        NSMotionUsageDescription: "Used for the live Period-9 Spatial Orientation Compass."
+        NSLocationWhenInUseUsageDescription: "Used to calibrate True Heading for the Period-9 Spatial Compass."
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: quest.daimon.app
-        INFOPLIST_KEY_CFBundleDisplayName: Daimon
-        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.lifestyle
-        INFOPLIST_KEY_NSMotionUsageDescription: "Used for the live Period-9 Spatial Orientation Compass."
-        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "Used to calibrate True Heading for the Period-9 Spatial Compass."
     entitlements:
       path: DaimonApp/DaimonApp.entitlements
       properties:
@@ -44,13 +53,20 @@ targets:
     platform: iOS
     sources:
       - path: DaimonWidgetExtension
+        excludes:
+          - "Info.plist"
+          - "*.entitlements"
     dependencies:
       - package: DaimonCore
+    info:
+      path: DaimonWidgetExtension/Info.plist
+      properties:
+        CFBundleDisplayName: Daimon Talisman
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: quest.daimon.app.widget
-        INFOPLIST_KEY_CFBundleDisplayName: Daimon Talisman
-        INFOPLIST_KEY_NSExtensionPointIdentifier: com.apple.widgetkit-extension
     entitlements:
       path: DaimonWidgetExtension/DaimonWidget.entitlements
       properties:
