@@ -145,8 +145,8 @@ export async function POST(req: NextRequest) {
     const llm = await callLlm({
       system: systemPrompt,
       messages: chatMessages,
-      maxTokens: truncated ? 950 : 1800,
-      timeoutMs: 14_000,
+      maxTokens: truncated ? 750 : 1200,
+      timeoutMs: 22_000,
     });
 
     if (llm.ok) {

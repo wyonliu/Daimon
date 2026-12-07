@@ -139,7 +139,7 @@ export async function callLlm(opts: LlmCallOptions): Promise<LlmResult> {
   }
 
   const attempts: LlmAttempt[] = [];
-  const timeout = opts.timeoutMs ?? 12_000;
+  const timeout = opts.timeoutMs ?? 16_000;
 
   for (const provider of buildChain()) {
     if (!provider.apiKey) {
@@ -148,7 +148,8 @@ export async function callLlm(opts: LlmCallOptions): Promise<LlmResult> {
     }
 
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeout);
+    const perProviderTimeout = provider.name === 'openrouter' && process.env.DASHSCOPE_API_KEY ? Math.min(timeout, 4500) : timeout;
+    const timer = setTimeout(() => controller.abort(), perProviderTimeout);
     try {
       const resp = await fetch(provider.baseUrl, {
         method: 'POST',

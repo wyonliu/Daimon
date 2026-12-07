@@ -46,8 +46,8 @@ export type ReadingContext = {
 function extractContext({ baziText, zodiacText }: ReadingContext) {
   const dayMaster = baziText.match(/Day Master \(日主\):\s*([甲乙丙丁戊己庚辛壬癸])\s*—\s*([A-Za-z]+)\s+(yin|yang)/i);
   const pattern = baziText.match(/Chart Pattern \(格局\):\s*([^\s(]+)/);
-  const sun = zodiacText.match(/Sun(?:\s+Sign)?:\s*[^A-Za-z]*([A-Za-z]+)/);
-  const moon = zodiacText.match(/Moon(?:\s+Sign)?:\s*[^A-Za-z]*([A-Za-z]+)/);
+  const sun = zodiacText.match(/Sun[^:\n]*:\s*[^A-Za-z\n]*([A-Za-z]+)/);
+  const moon = zodiacText.match(/Moon[^:\n]*:\s*[^A-Za-z\n]*([A-Za-z]+)/);
   const asc = zodiacText.match(/(?:Ascendant|Rising)[^A-Za-z]*([A-Za-z]+)/);
   const elements = [...baziText.matchAll(/([A-Za-z]+) \([木火土金水]\):\s*(\d+)%/g)]
     .map((match) => ({ element: match[1], percentage: Number(match[2]) }))
