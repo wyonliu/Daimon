@@ -1,4 +1,6 @@
 'use client';
+import { calculateBazi } from '@/lib/bazi/calculator';
+import { calculateDailyDestiny } from '@/lib/bazi/daily';
 
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
@@ -302,10 +304,19 @@ export default function DailyPage() {
   }, []);
 
   const fetchDaily = useCallback(async (prof: UserProfile) => {
-    setLoading(true);
     setError('');
-    setDaily(null);
     setAiReading('');
+    try {
+      const localBazi = calculateBazi(prof.year, prof.month, prof.day, prof.hour, prof.gender, {
+        minute: prof.minute, longitude: prof.longitude, latitude: prof.latitude,
+        tzMeridian: prof.tzMeridian, timeZone: prof.timeZone, timeBasis: prof.timeBasis,
+      });
+      setDaily(calculateDailyDestiny(localBazi));
+      setLoading(false);
+    } catch {
+      setLoading(true);
+      setDaily(null);
+    }
 
     try {
       const recentCheckIns = getRecentEntries(5).map((e) => ({

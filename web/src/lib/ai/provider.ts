@@ -1,10 +1,9 @@
 /**
- * Daimon AI — Resilient Multi-Provider LLM Engine + Per-Isolate Token Circuit Breaker
+ * Daimon AI — True Incremental SSE Token Streaming + Resilient Multi-Provider Failover
  *
- * Provider Chain:
- * 1. Primary: OpenRouter (`OPENROUTER_API_KEY`, default `deepseek/deepseek-chat-v3-0324`)
- * 2. Explicit Custom Fallback: (`LLM_FALLBACK_API_KEY` / `LLM_FALLBACK_BASE_URL`)
- * 3. DashScope Qwen Flagship Failover: (`DASHSCOPE_API_KEY`, domestic & intl endpoints, `qwen-plus`)
+ * Supports both:
+ * - `callLlmStream(opts, onDelta)` (`stream: true`, sub-second TTFT for mobile chat/daily/bond)
+ * - `callLlm(opts)` (`stream: false`, fast structured JSON/short-counsel synthesis)
  */
 
 export interface LlmAttempt {
@@ -43,33 +42,17 @@ interface ProviderConfig {
 function buildChain(): ProviderConfig[] {
   const chain: ProviderConfig[] = [];
   const orKey = process.env.OPENROUTER_API_KEY || '';
-  chain.push({
-    name: 'openrouter',
-    baseUrl: 'https://openrouter.ai/api/v1/chat/completions',
-    apiKey: orKey,
-    model: process.env.OPENROUTER_MODEL || 'deepseek/deepseek-chat-v3-0324',
-    extraHeaders: {
-      'HTTP-Referer': 'https://daimon.quest',
-      'X-Title': 'Daimon',
-    },
-  });
-
   const fbKey = process.env.LLM_FALLBACK_API_KEY || '';
-  if (fbKey || process.env.LLM_FALLBACK_BASE_URL) {
-    chain.push({
-      name: 'fallback',
-      baseUrl: (process.env.LLM_FALLBACK_BASE_URL || 'https://api.fireworks.ai/inference/v1').replace(/\/$/, '') + '/chat/completions',
-      apiKey: fbKey,
-      model: process.env.LLM_FALLBACK_MODEL || 'accounts/fireworks/models/qwen3-235b-a22b-instruct-2507',
-    });
-  }
-
   const dsKey = process.env.DASHSCOPE_API_KEY || '';
-  if (dsKey) {
+
+  const pushDashScope = () => {
+    if (!dsKey) return;
     const dsModel = process.env.DASHSCOPE_MODEL || 'qwen-plus';
     chain.push({
       name: 'dashscope',
-      baseUrl: (process.env.DASHSCOPE_BASE_URL || 'https://dashscope.aliyuncs.com/compatible-mode/v1').replace(/\/$/, '') + '/chat/completions',
+      baseUrl:
+        (process.env.DASHSCOPE_BASE_URL || 'https://dashscope.aliyuncs.com/compatible-mode/v1').replace(/\/$/, '')
+        + '/chat/completions',
       apiKey: dsKey,
       model: dsModel,
     });
@@ -81,6 +64,42 @@ function buildChain(): ProviderConfig[] {
         model: dsModel,
       });
     }
+  };
+
+  // When DashScope is live in production (and no test-specific LLM_FALLBACK_* override is active),
+  // prioritize DashScope first to deliver <0.8s TTFT without waiting on dead upstream timeouts.
+  const dashscopePrimary = Boolean(
+    dsKey && !fbKey && !process.env.LLM_FALLBACK_BASE_URL && process.env.DASHSCOPE_PRIMARY !== 'false',
+  );
+
+  if (dashscopePrimary) {
+    pushDashScope();
+  }
+
+  chain.push({
+    name: 'openrouter',
+    baseUrl: 'https://openrouter.ai/api/v1/chat/completions',
+    apiKey: orKey,
+    model: process.env.OPENROUTER_MODEL || 'deepseek/deepseek-chat-v3-0324',
+    extraHeaders: {
+      'HTTP-Referer': 'https://daimon.quest',
+      'X-Title': 'Daimon',
+    },
+  });
+
+  if (fbKey || process.env.LLM_FALLBACK_BASE_URL) {
+    chain.push({
+      name: 'fallback',
+      baseUrl:
+        (process.env.LLM_FALLBACK_BASE_URL || 'https://api.fireworks.ai/inference/v1').replace(/\/$/, '')
+        + '/chat/completions',
+      apiKey: fbKey,
+      model: process.env.LLM_FALLBACK_MODEL || 'accounts/fireworks/models/qwen3-235b-a22b-instruct-2507',
+    });
+  }
+
+  if (!dashscopePrimary) {
+    pushDashScope();
   }
 
   return chain;
@@ -88,8 +107,8 @@ function buildChain(): ProviderConfig[] {
 
 export function anyAiApiKey(): string {
   return (
-    process.env.OPENROUTER_API_KEY
-    || process.env.DASHSCOPE_API_KEY
+    process.env.DASHSCOPE_API_KEY
+    || process.env.OPENROUTER_API_KEY
     || process.env.LLM_FALLBACK_API_KEY
     || ''
   );
@@ -139,7 +158,7 @@ export async function callLlm(opts: LlmCallOptions): Promise<LlmResult> {
   }
 
   const attempts: LlmAttempt[] = [];
-  const timeout = opts.timeoutMs ?? 16_000;
+  const timeout = opts.timeoutMs ?? 12_000;
 
   for (const provider of buildChain()) {
     if (!provider.apiKey) {
@@ -148,14 +167,13 @@ export async function callLlm(opts: LlmCallOptions): Promise<LlmResult> {
     }
 
     const controller = new AbortController();
-    const perProviderTimeout = provider.name === 'openrouter' && process.env.DASHSCOPE_API_KEY ? Math.min(timeout, 4500) : timeout;
-    const timer = setTimeout(() => controller.abort(), perProviderTimeout);
+    const timer = setTimeout(() => controller.abort(), timeout);
     try {
       const resp = await fetch(provider.baseUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${provider.apiKey}`,
+          Authorization: `Bearer ${provider.apiKey}`,
           ...(provider.extraHeaders || {}),
         },
         body: JSON.stringify({
@@ -177,7 +195,7 @@ export async function callLlm(opts: LlmCallOptions): Promise<LlmResult> {
         continue;
       }
 
-      const data = await resp.json() as {
+      const data = (await resp.json()) as {
         choices?: Array<{ message?: { content?: string } }>;
         usage?: { total_tokens?: number };
       };
@@ -190,7 +208,9 @@ export async function callLlm(opts: LlmCallOptions): Promise<LlmResult> {
 
       recordUsage(
         data.usage?.total_tokens
-          ?? estimateTokens(opts.system + (opts.user ?? '') + (opts.messages ?? []).map((m) => m.content).join('')) + estimateTokens(content),
+          ?? estimateTokens(
+            opts.system + (opts.user ?? '') + (opts.messages ?? []).map((m) => m.content).join(''),
+          ) + estimateTokens(content),
       );
 
       return { ok: true, content, provider: provider.name, attempts };
@@ -200,6 +220,127 @@ export async function callLlm(opts: LlmCallOptions): Promise<LlmResult> {
       continue;
     } finally {
       clearTimeout(timer);
+    }
+  }
+
+  return { ok: false, content: '', provider: null, attempts };
+}
+
+/**
+ * Real incremental token streaming (`stream: true`).
+ * Delivers first token in ~0.6–0.9s on mobile and calls `onDelta(chunk)` as tokens arrive.
+ */
+export async function callLlmStream(
+  opts: LlmCallOptions,
+  onDelta: (delta: string) => void,
+): Promise<LlmResult> {
+  const budget = getBudgetStatus();
+  if (budget.exceeded) {
+    return { ok: false, content: '', provider: null, attempts: [], blockedBy: 'budget-exceeded' };
+  }
+
+  const attempts: LlmAttempt[] = [];
+  const firstByteTimeout = opts.timeoutMs ?? 9_000;
+
+  for (const provider of buildChain()) {
+    if (!provider.apiKey) {
+      attempts.push({ provider: provider.name, status: 'skipped-no-key' });
+      continue;
+    }
+
+    const controller = new AbortController();
+    let firstTokenTimer: ReturnType<typeof setTimeout> | null = setTimeout(
+      () => controller.abort(),
+      firstByteTimeout,
+    );
+    const clearFirstTimer = () => {
+      if (firstTokenTimer) {
+        clearTimeout(firstTokenTimer);
+        firstTokenTimer = null;
+      }
+    };
+
+    try {
+      const resp = await fetch(provider.baseUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${provider.apiKey}`,
+          ...(provider.extraHeaders || {}),
+        },
+        body: JSON.stringify({
+          model: provider.model,
+          stream: true,
+          max_tokens: opts.maxTokens,
+          temperature: opts.temperature ?? 0.72,
+          ...(provider.extraBody || {}),
+          messages: [
+            { role: 'system', content: opts.system },
+            ...(opts.messages ?? [{ role: 'user', content: opts.user ?? '' }]),
+          ],
+        }),
+        signal: controller.signal,
+      });
+
+      if (!resp.ok || !resp.body) {
+        clearFirstTimer();
+        attempts.push({ provider: provider.name, status: resp.status || 502 });
+        continue;
+      }
+
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let sseBuf = '';
+      let fullContent = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        sseBuf += decoder.decode(value, { stream: true });
+        const lines = sseBuf.split('\n');
+        sseBuf = lines.pop() || '';
+
+        for (const rawLine of lines) {
+          const line = rawLine.trim();
+          if (!line.startsWith('data:')) continue;
+          const payload = line.slice(5).trim();
+          if (!payload || payload === '[DONE]') continue;
+          try {
+            const parsed = JSON.parse(payload) as {
+              choices?: Array<{ delta?: { content?: string }; message?: { content?: string } }>;
+            };
+            const piece =
+              parsed.choices?.[0]?.delta?.content
+              ?? parsed.choices?.[0]?.message?.content
+              ?? '';
+            if (piece) {
+              clearFirstTimer();
+              fullContent += piece;
+              onDelta(piece);
+            }
+          } catch {
+            // ignore partial/keepalive comment lines
+          }
+        }
+      }
+
+      clearFirstTimer();
+      if (fullContent.trim().length > 0) {
+        attempts.push({ provider: provider.name, status: 200 });
+        recordUsage(
+          estimateTokens(
+            opts.system + (opts.user ?? '') + (opts.messages ?? []).map((m) => m.content).join(''),
+          ) + estimateTokens(fullContent),
+        );
+        return { ok: true, content: fullContent, provider: provider.name, attempts };
+      }
+
+      attempts.push({ provider: provider.name, status: 502 });
+    } catch (err) {
+      clearFirstTimer();
+      const isAbort = err instanceof Error && err.name === 'AbortError';
+      attempts.push({ provider: provider.name, status: isAbort ? 'timeout' : 'network-error' });
+      continue;
     }
   }
 

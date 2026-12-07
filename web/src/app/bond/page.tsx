@@ -55,6 +55,7 @@ function BondContent() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<CompatibilityResult | null>(null);
+  const [bondAiReading, setBondAiReading] = useState('');
   const [unlocked, setUnlocked] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [inviteUrl, setInviteUrl] = useState('');
@@ -90,6 +91,7 @@ function BondContent() {
     if (roster.length === 0) return [];
     try {
       const pA = parseYmd(dateA);
+      const savedProf = getProfile();
       const userBazi = calculateBazi(pA.year, pA.month, pA.day, 12, genderA);
       return roster.map((member) => computeDailyBondWeather(userBazi, member));
     } catch {
@@ -126,9 +128,11 @@ function BondContent() {
     setLoading(true);
     setError('');
     setResult(null);
+    setBondAiReading('');
 
     try {
       const pA = parseYmd(dateA);
+      const savedProf = getProfile();
       const pB = parseYmd(dateB);
 
       const response = await fetch('/api/match', {
@@ -141,14 +145,14 @@ function BondContent() {
                 mode,
                 anonymousId: getAnonymousId(),
                 locale,
-                personB: { ...pB, hour: 12, gender: genderB, name: nameB || (zh ? '你' : 'You') },
+                personB: { ...pB, hour: null, gender: genderB, name: nameB || (zh ? '你' : 'You') },
               }
             : {
                 mode,
                 anonymousId: getAnonymousId(),
                 locale,
-                personA: { ...pA, hour: 12, gender: genderA, name: nameA || (zh ? '甲方' : 'Person A') },
-                personB: { ...pB, hour: 12, gender: genderB, name: nameB || (zh ? '乙方' : 'Person B') },
+                personA: { ...pA, hour: savedProf?.hour ?? null, minute: savedProf?.minute ?? 0, cityKey: savedProf?.cityKey, timeBasis: savedProf?.timeBasis, gender: genderA, name: nameA || (zh ? '甲方' : 'Person A') },
+                personB: { ...pB, hour: null, gender: genderB, name: nameB || (zh ? '乙方' : 'Person B') },
               },
         ),
       });
@@ -183,6 +187,8 @@ function BondContent() {
                 setResult(parsed.compatibility);
                 track('bond_5s_complete', { mode });
                 setLoading(false);
+              } else if ((parsed.type === 'text' || parsed.text) && parsed.text) {
+                setBondAiReading((prev) => prev + String(parsed.text));
               }
             } catch {
               // ignore
@@ -199,6 +205,7 @@ function BondContent() {
 
   const handleCreateViralLink = async () => {
     const pA = parseYmd(dateA);
+      const savedProf = getProfile();
     try {
       const res = await fetch('/api/match/invite', {
         method: 'POST',
@@ -579,6 +586,16 @@ function BondContent() {
                 </div>
               </div>
 
+              {bondAiReading && unlocked && (
+                <div className="rounded-xl bg-void/70 border border-gold-500/25 p-4 space-y-2">
+                  <div className="text-[10px] tracking-[0.18em] uppercase text-gold-300">
+                    {zh ? '守護靈雙盤合參深解 · LIVE SYNTHESIS' : 'DAIMON DUAL-CHART LIVE SYNTHESIS'}
+                  </div>
+                  <div className="text-xs sm:text-sm text-paper-100/90 leading-relaxed whitespace-pre-line">
+                    {bondAiReading}
+                  </div>
+                </div>
+              )}
               {/* Impulse $3.99 Micro-Unlock Gate */}
               {unlocked ? (
                 <div className="grid sm:grid-cols-2 gap-3 pt-1">

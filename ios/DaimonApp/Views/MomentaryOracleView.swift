@@ -3,6 +3,7 @@ import DaimonCore
 
 public struct MomentaryOracleView: View {
     public let chart: BaZiChart
+    public let profile: UserBirthProfile?
     public let isZh: Bool
 
     @State private var question: String = ""
@@ -12,8 +13,9 @@ public struct MomentaryOracleView: View {
     @State private var bespokeCounsel: String?
     @State private var loadingAI: Bool = false
 
-    public init(chart: BaZiChart, isZh: Bool) {
+    public init(chart: BaZiChart, profile: UserBirthProfile? = nil, isZh: Bool) {
         self.chart = chart
+        self.profile = profile
         self.isZh = isZh
     }
 
@@ -205,13 +207,14 @@ public struct MomentaryOracleView: View {
         loadingAI = true
         let zhFlag = isZh
         let uncutFlag = uncutMode
+        let prof = profile
         Task {
             let reply = await DaimonAPIClient.shared.fetchBespokeOracleCounsel(
-                year: 1995,
-                month: 6,
-                day: 15,
-                hour: chart.hourKnown ? 10 : nil,
-                isFemale: true,
+                year: prof?.year ?? 1995,
+                month: prof?.month ?? 6,
+                day: prof?.day ?? 15,
+                hour: prof?.hour,
+                isFemale: prof?.gender == .female,
                 question: q,
                 isZh: zhFlag,
                 uncutMode: uncutFlag

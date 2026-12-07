@@ -13,6 +13,26 @@ export interface OfferMeta {
 }
 
 export const OFFERS: Record<string, OfferMeta> = {
+  'chat-pack': {
+    sku: 'chat-pack',
+    badgeEn: 'ONE-TIME SESSION PASS',
+    badgeZh: '單次對話微購包',
+    titleEn: 'Daimon Deep Dialogue Pack',
+    titleZh: '守護靈深度追問暢聊包',
+    price: '$4.99',
+    periodEn: 'One-time unlock · 30 deep turns',
+    periodZh: '一次性買斷 · 解鎖 30 輪深度追問',
+    bulletsEn: [
+      'Continue your live East × West Daimon thread without daily turn caps',
+      'Full access to both Sanctuary and 2 AM Uncut Mirror voice modes',
+      'Context-aware memory across your Natal Chart, Blind Test, and Check-Ins',
+    ],
+    bulletsZh: [
+      '即刻接續剛才的守護靈對話，解鎖 30 輪無限制深度追問',
+      '自由切換「溫潤庇護」與「真話手術刀」雙語氣模式',
+      '完整調用你的真太陽時本命盤、盲測印證與每日打卡記憶',
+    ],
+  },
   'bond-deep': {
     sku: 'bond-deep',
     badgeEn: 'ONE-TIME MICRO-UNLOCK',

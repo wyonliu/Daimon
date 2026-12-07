@@ -19,6 +19,7 @@ const SUBSCRIPTION_SKUS = new Set([
 const EQUIVALENT_SKU_GROUPS: string[][] = [
   ['bond-deep', 'unlock-bond-synastry', 'report-relationship'],
   ['relationship-crossroads'],
+  ['chat-pack'],
   ['career-pivot', 'unlock-decision-dossier'],
   ['annual-pivot', 'unlock-turning-point', 'report-annual'],
   ['naming-atelier', 'unlock-bilingual-naming', 'naming'],

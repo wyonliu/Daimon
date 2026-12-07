@@ -10,6 +10,10 @@ public struct NatalAtlasTimelineView: View {
     @State private var selectedYearIndex: Double = 0
     @State private var lastTickedIndex: Int = -1
     @State private var showMasterDraft: Bool = false
+    @State private var askQuestion: String = ""
+    @State private var uncutAsk: Bool = true
+    @State private var liveDaimonReply: String?
+    @State private var askingDaimon: Bool = false
 
     public init(chart: BaZiChart, astrolabe: WesternNatalAstrolabe, evidence: EastWestEvidenceGraph, isZh: Bool) {
         self.chart = chart
@@ -83,6 +87,8 @@ public struct NatalAtlasTimelineView: View {
                 } else if let sens = chart.threePillarSensitivity {
                     honestThreePillarSection(sens)
                 }
+
+                liveDaimonConsultSection
 
                 // 4. Expandable Master Technical Astrolabe & Four Pillars Draft
                 VStack(alignment: .leading, spacing: 12) {
@@ -236,6 +242,92 @@ public struct NatalAtlasTimelineView: View {
             }
         }
         .quietLuxuryCard()
+    }
+
+
+    private var liveDaimonConsultSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text(isZh ? "對話本命守護靈 · LIVE DAIMON" : "CONSULT YOUR DAIMON LIVE")
+                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                    .tracking(1.5)
+                    .foregroundStyle(DaimonTheme.champagneGold)
+                Spacer()
+                Button {
+                    uncutAsk.toggle()
+                    DaimonHaptics.shared.timelineTick()
+                } label: {
+                    Text(uncutAsk ? (isZh ? "◈ 真話手術刀" : "◈ Uncut") : (isZh ? "溫潤庇護" : "Sanctuary"))
+                        .font(.system(size: 10, weight: .semibold))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Capsule().fill(DaimonTheme.champagneGold.opacity(uncutAsk ? 0.22 : 0.08)))
+                        .foregroundStyle(DaimonTheme.paleGold)
+                }
+                .buttonStyle(.plain)
+            }
+
+            HStack(spacing: 8) {
+                TextField(
+                    isZh ? "追問你的事業轉折、關係拉扯或今年進退…" : "Ask about a career move, timing window, or tension…",
+                    text: $askQuestion
+                )
+                .textFieldStyle(.plain)
+                .font(.system(size: 13))
+                .padding(10)
+                .background(RoundedRectangle(cornerRadius: 10).fill(DaimonTheme.obsidianRaised))
+                .foregroundStyle(DaimonTheme.xuanPaper)
+
+                Button {
+                    askLiveDaimon()
+                } label: {
+                    Text(askingDaimon ? "…" : (isZh ? "推演" : "Ask"))
+                        .font(.system(size: 12, weight: .semibold))
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                        .background(RoundedRectangle(cornerRadius: 10).fill(DaimonTheme.champagneGold))
+                        .foregroundStyle(DaimonTheme.obsidian)
+                }
+                .buttonStyle(.plain)
+                .disabled(askingDaimon)
+            }
+
+            if let reply = liveDaimonReply {
+                Text(reply)
+                    .font(.system(size: 13))
+                    .foregroundStyle(DaimonTheme.xuanPaper)
+                    .lineSpacing(4)
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(DaimonTheme.obsidianRaised))
+            }
+        }
+        .quietLuxuryCard(highlighted: true)
+    }
+
+    private func askLiveDaimon() {
+        DaimonHaptics.shared.timelineTick()
+        askingDaimon = true
+        let q = askQuestion.trimmingCharacters(in: .whitespacesAndNewlines)
+        let sun = astrolabe.planets.first { $0.body == "Sun" }?.sign.en ?? "Aries"
+        let moon = astrolabe.planets.first { $0.body == "Moon" }?.sign.en ?? "Taurus"
+        let baziSum = "Day Master (日主): \(chart.day.stem) — \(chart.day.stemElement.en) yang\nYear: \(chart.year.ganZhi)\nMonth: \(chart.month.ganZhi)\nDay: \(chart.day.ganZhi)\nHour (時柱): \(chart.hour?.ganZhi ?? "Unknown")\nFavorable (喜用): \(chart.favorableElements.map(\.en).joined(separator: ", "))"
+        let westSum = "Sun Sign: \(sun)\nMoon Sign: \(moon)"
+        let zhFlag = isZh
+        let uncutFlag = uncutAsk
+        Task {
+            let out = await DaimonAPIClient.shared.fetchDaimonChatReply(
+                baziSummary: baziSum,
+                westernSummary: westSum,
+                userQuestion: q.isEmpty ? (zhFlag ? "請給我最核心的本命與今年進退判斷。" : "Give me my sharpest East-West timing read right now.") : q,
+                isZh: zhFlag,
+                uncutMode: uncutFlag
+            )
+            await MainActor.run {
+                self.liveDaimonReply = out
+                self.askingDaimon = false
+            }
+        }
     }
 
     private func prismBox(title: String, text: String) -> some View {

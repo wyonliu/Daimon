@@ -36,7 +36,7 @@ export default function ChatPaywall({ pendingQuestion, turnsSpent = 3, locale = 
 
       <div className="grid sm:grid-cols-2 gap-2.5">
         <Link
-          href={`/pay?sku=career-pivot&returnUrl=${returnUrl}`}
+          href={`/pay?sku=chat-pack&returnUrl=${returnUrl}`}
           className="block w-full py-3 rounded-xl border border-gold-500/35 text-gold-300 font-medium text-xs text-center hover:bg-gold-500/10"
         >
           {zh ? '單次微購對話包 ($4.99)' : 'Single Session Pack ($4.99)'}

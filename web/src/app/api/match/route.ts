@@ -7,7 +7,7 @@ import { hashInviteCode, isInviteCode, parseInvitePerson } from '@/lib/match-inv
 import { getDaimonDatabase } from '@/lib/server/database';
 import { buildSafeCompatibilityFallback, enforceCompatibilitySafety } from '@/lib/ai/compatibility-safety';
 import { CITIES, findCity } from '@/lib/bazi/cities';
-import { callLlm, aiConfigured } from '@/lib/ai/provider';
+import { callLlmStream, aiConfigured } from '@/lib/ai/provider';
 import {
   buildCacheKey,
   getEncryptedCachedReading,
@@ -224,36 +224,35 @@ export async function POST(req: NextRequest) {
       locale,
     );
 
-    let safeReading = buildSafeCompatibilityFallback(safetyContext);
-    const llm = await callLlm({
-      system: systemPrompt,
-      user: getCompatibilityReadingPrompt(),
-      maxTokens: 950,
-      timeoutMs: 9_000,
-    });
-    if (llm.ok) {
-      safeReading = enforceCompatibilitySafety(llm.content, safetyContext);
-      await setEncryptedCachedReading({
-        cacheKey,
-        scope: 'compatibility',
-        plaintext: safeReading,
-        provider: llm.provider,
-        ttlSeconds: 7 * 86_400,
-      });
-    }
-
-    const sseBody = [
-      `data: ${JSON.stringify({ type: 'data', compatibility, baziA: chartViewA, baziB: chartViewB })}`,
-      `data: ${JSON.stringify({ type: 'text', text: safeReading })}`,
-      'data: [DONE]',
-      '',
-    ].join('\n\n');
-
-    return new Response(sseBody, {
-      headers: {
-        'Content-Type': 'text/event-stream',
-        'Cache-Control': 'no-store, max-age=0',
+    const encoder = new TextEncoder();
+    const stream = new ReadableStream({
+      async start(controller) {
+        const send = (obj: unknown) => controller.enqueue(encoder.encode(`data: ${JSON.stringify(obj)}\n\n`));
+        send({ type: 'data', compatibility, baziA: chartViewA, baziB: chartViewB });
+        let emitted = 0;
+        try {
+          const llm = await callLlmStream(
+            { system: systemPrompt, user: getCompatibilityReadingPrompt(), maxTokens: 780, timeoutMs: 9_000 },
+            (delta) => { emitted += delta.length; send({ type: 'text', text: delta }); },
+          );
+          if (llm.ok) {
+            const safe = enforceCompatibilitySafety(llm.content, safetyContext);
+            if (safe === llm.content.trim()) {
+              await setEncryptedCachedReading({ cacheKey, scope: 'compatibility', plaintext: safe, provider: llm.provider, ttlSeconds: 7 * 86_400 });
+            }
+          } else if (emitted === 0) {
+            send({ type: 'text', text: buildSafeCompatibilityFallback(safetyContext) });
+          }
+        } catch {
+          if (emitted === 0) send({ type: 'text', text: buildSafeCompatibilityFallback(safetyContext) });
+        } finally {
+          controller.enqueue(encoder.encode('data: [DONE]\n\n'));
+          controller.close();
+        }
       },
+    });
+    return new Response(stream, {
+      headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive' },
     });
   } catch (error) {
     console.error('Match error:', error);

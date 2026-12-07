@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { getSystemPrompt, getInitialReadingPrompt, getTruncatedReadingPrompt } from '@/lib/ai/system-prompt';
 import { buildSafeFollowupFallback, buildSafeReadingFallback, enforceFollowupSafety, enforceReadingSafety } from '@/lib/ai/reading-safety';
 import { guardAiRequest, isPlainText } from '@/lib/api-guard';
-import { callLlm, anyAiApiKey } from '@/lib/ai/provider';
+import { callLlmStream, anyAiApiKey } from '@/lib/ai/provider';
 import {
   buildCacheKey,
   getEncryptedCachedReading,
@@ -12,10 +12,8 @@ import {
 import { getSessionUser } from '@/lib/server/auth';
 import { listEntitlements } from '@/lib/server/payments';
 
-
-
 export async function POST(req: NextRequest) {
-  const blocked = guardAiRequest(req, anyAiApiKey(), 'chat', 12);
+  const blocked = guardAiRequest(req, anyAiApiKey(), 'chat', 16);
   if (blocked) return blocked;
 
   try {
@@ -41,7 +39,7 @@ export async function POST(req: NextRequest) {
     if (user) {
       const ents = await listEntitlements(user.id).catch(() => []);
       isSubscriber = ents.some((e) =>
-        ['sanctuary-year', 'sanctuary-month', 'member-year', 'member-month'].includes(e.sku),
+        ['sanctuary-year', 'sanctuary-month', 'member-year', 'member-month', 'chat-pack'].includes(e.sku),
       );
     }
 
@@ -52,7 +50,7 @@ export async function POST(req: NextRequest) {
 
     const monthWindow = new Date().toISOString().slice(0, 7);
     const initialCacheKey = isInitial
-      ? await buildCacheKey(['initial-reading', baziText.slice(0, 600), monthWindow, locale || 'en', toneMode, truncated ? 'trunc' : 'full'])
+      ? await buildCacheKey(['initial-reading-v2', baziText.slice(0, 600), monthWindow, locale || 'en', toneMode, truncated ? 'trunc' : 'full'])
       : null;
 
     if (initialCacheKey) {
@@ -138,46 +136,75 @@ export async function POST(req: NextRequest) {
 
     const safetyContext = { baziText, zodiacText, locale };
     const latestUserMessage = [...chatMessages].reverse().find((message) => message.role === 'user')?.content || '';
-    let safeReading = isInitial
-      ? buildSafeReadingFallback(safetyContext)
-      : buildSafeFollowupFallback(safetyContext, latestUserMessage);
+    const encoder = new TextEncoder();
 
-    const llm = await callLlm({
-      system: systemPrompt,
-      messages: chatMessages,
-      maxTokens: truncated ? 750 : 1200,
-      timeoutMs: 22_000,
+    const stream = new ReadableStream({
+      async start(controller) {
+        let emittedChars = 0;
+        const sendEvent = (obj: unknown) => {
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify(obj)}\n\n`));
+        };
+
+        try {
+          const llm = await callLlmStream(
+            {
+              system: systemPrompt,
+              messages: chatMessages,
+              maxTokens: truncated ? 720 : 1150,
+              timeoutMs: 9_000,
+            },
+            (delta) => {
+              emittedChars += delta.length;
+              sendEvent({ text: delta });
+            },
+          );
+
+          if (llm.ok) {
+            const checked = isInitial
+              ? enforceReadingSafety(llm.content, safetyContext)
+              : enforceFollowupSafety(llm.content, safetyContext, latestUserMessage);
+
+            // Only store clean readings in encrypted D1 cache
+            if (initialCacheKey && checked === llm.content.trim()) {
+              await setEncryptedCachedReading({
+                cacheKey: initialCacheKey,
+                scope: 'initial-reading',
+                plaintext: checked,
+                provider: llm.provider,
+                ttlSeconds: 7 * 86_400,
+              });
+            }
+          } else if (emittedChars === 0) {
+            const fallback = isInitial
+              ? buildSafeReadingFallback(safetyContext)
+              : buildSafeFollowupFallback(safetyContext, latestUserMessage);
+            sendEvent({ text: fallback });
+          }
+
+          if (truncated) {
+            sendEvent({ paywall: true });
+          }
+          controller.enqueue(encoder.encode('data: [DONE]\n\n'));
+        } catch (err) {
+          if (emittedChars === 0) {
+            const fallback = isInitial
+              ? buildSafeReadingFallback(safetyContext)
+              : buildSafeFollowupFallback(safetyContext, latestUserMessage);
+            sendEvent({ text: fallback });
+          }
+          controller.enqueue(encoder.encode('data: [DONE]\n\n'));
+          console.error('Stream chat error:', err);
+        } finally {
+          controller.close();
+        }
+      },
     });
 
-    if (llm.ok) {
-      safeReading = isInitial
-        ? enforceReadingSafety(llm.content, safetyContext)
-        : enforceFollowupSafety(llm.content, safetyContext, latestUserMessage);
-
-      if (initialCacheKey) {
-        await setEncryptedCachedReading({
-          cacheKey: initialCacheKey,
-          scope: 'initial-reading',
-          plaintext: safeReading,
-          provider: llm.provider,
-          ttlSeconds: 7 * 86_400,
-        });
-      }
-    } else {
-      console.error('Reading generation unavailable:', llm.blockedBy || llm.attempts);
-    }
-
-    const events = [
-      `data: ${JSON.stringify({ text: safeReading })}`,
-      ...(truncated ? [`data: ${JSON.stringify({ paywall: true })}`] : []),
-      'data: [DONE]',
-      '',
-    ];
-
-    return new Response(events.join('\n\n'), {
+    return new Response(stream, {
       headers: {
         'Content-Type': 'text/event-stream',
-        'Cache-Control': 'no-cache',
+        'Cache-Control': 'no-cache, no-transform',
+        Connection: 'keep-alive',
       },
     });
   } catch (error) {

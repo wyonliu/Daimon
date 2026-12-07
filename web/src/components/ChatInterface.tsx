@@ -304,6 +304,7 @@ export default function ChatInterface({
 
       const decoder = new TextDecoder();
       let assistantText = '';
+      let sseBuf = '';
 
       setMessages([...newMessages, { role: 'assistant', content: '' }]);
 
@@ -311,8 +312,9 @@ export default function ChatInterface({
         const { done, value } = await reader.read();
         if (done) break;
 
-        const chunk = decoder.decode(value);
-        const lines = chunk.split('\n');
+        sseBuf += decoder.decode(value, { stream: true });
+        const lines = sseBuf.split('\n');
+        sseBuf = lines.pop() || '';
 
         for (const line of lines) {
           if (line.startsWith('data: ')) {

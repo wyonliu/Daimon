@@ -94,7 +94,7 @@ ${chartAText}
 ${chartBText}
 
 ## Instructions
-Write a razor-sharp 320–450 word reading in native contemporary English using these exact bold headers: **How to Read This**, **The Magnetic Architecture**, **Are Your Clocks in Sync?**, **2 AM Faultline & Repair Protocol**, **Epistemic Boundary**.
+Write a razor-sharp 300–420 word reading in 100% pure native contemporary English (transliterate all stems/branches like 'Gui-Si Water-Fire' with ZERO raw Chinese characters) using these exact bold headers: **How to Read This**, **The Magnetic Architecture**, **Are Your Clocks in Sync?**, **2 AM Faultline & Repair Protocol**, **Epistemic Boundary**.
 - Ground every point in supplied stems, branches, elemental complementarity, and Decade Timing Sync.
 - Omit any unknown Hour Pillar.
 - Close by stating clearly that birth data cannot establish feelings, consent, loyalty, safety, attraction, or future outcomes.`;
@@ -106,7 +106,7 @@ export function getCompatibilityReadingPrompt(): string {
 
 export function getInitialReadingPrompt(locale?: string): string {
   if (locale === 'zh-TW') {
-    return `請基於確定性排盤與《當下氣機證據圖譜》，撰寫 850–1150 字繁體中文深度合參報告。必須包含一句清晰的自省假設邊界說明（不代表必然事件或性格定論），並按以下三幕結構展開：
+    return `請基於確定性排盤與《當下氣機證據圖譜》，撰寫 750–980 字繁體中文深度合參報告。第一句直接破題進入第一幕（嚴禁在開頭單列「自省假設邊界說明」免責段落；所有星體與行運名詞一律譯為優雅繁體中文如「行運火星對分本命土星」，勿夾雜英文短語），按以下三幕展開：
 
 ## 一語破局 · 當下氣機與時鐘位置
 直接點明命主當前所處的大運與流年進退位置（或三柱確定性基石），以及與西方實時行運的交叉信號。
@@ -118,7 +118,7 @@ export function getInitialReadingPrompt(locale?: string): string {
 給出一條具體、低風險、可在未來 48 小時至 7 天內親身檢驗的行動建議，並邀請命主以「像／一半／不像」回饋校準。`;
   }
 
-  return `Deliver a piercing 500–700 word East × West calibration reading grounded strictly in the supplied chart and Stage-1 Evidence Graph. Explicitly note that this is a structured reflection hypothesis rather than event prediction, using three sections:
+  return `Deliver a piercing 460–620 word East × West calibration reading grounded strictly in the supplied chart and Stage-1 Evidence Graph. Open directly with the first movement (no upfront disclaimer preamble; transliterate all Chinese stems/branches into clean Pinyin + element such as 'Xin-Wei Metal-Earth' with ZERO raw Chinese characters), using three sections:
 
 ## The Live Current · Where Your Clock Stands Now
 Synthesize their current Decade × Annual timing posture alongside active Western planetary transits.

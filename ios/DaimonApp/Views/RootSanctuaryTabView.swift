@@ -67,7 +67,7 @@ public struct RootSanctuaryTabView: View {
                 }
                 .tag(2)
 
-                MomentaryOracleView(chart: chart, isZh: isZh)
+                MomentaryOracleView(chart: chart, profile: prof, isZh: isZh)
                     .tabItem {
                         Label(isZh ? "此刻問事" : "Oracle", systemImage: "circle.dotted.circle")
                     }

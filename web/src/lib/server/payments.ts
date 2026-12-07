@@ -45,6 +45,15 @@ export const SKU_CATALOG: Record<string, SkuDef> = {
     currency: 'usd',
     kind: 'subscription-year',
   },
+  'chat-pack': {
+    sku: 'chat-pack',
+    appleProductId: 'quest.daimon.unlock.chat.pack',
+    name: '守護靈深度對話暢聊包',
+    nameEn: 'Daimon Deep Session Pack',
+    amountCents: 499,
+    currency: 'usd',
+    kind: 'one-off',
+  },
   'bond-deep': {
     sku: 'bond-deep',
     appleProductId: 'quest.daimon.unlock.bond.deep',
