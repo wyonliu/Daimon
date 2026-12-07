@@ -1,0 +1,104 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { DAY_MASTER_ALMANAC } from '@/lib/seo-almanac';
+
+export const metadata: Metadata = {
+  title: '2026–2027 East × West Timing Almanac — All 10 BaZi Day Masters',
+  description:
+    'Explore how the 2026–2027 Fire-Horse and Fire-Goat solar pillars interact with all 10 Eastern BaZi Day Masters (Jia Wood to Gui Water) alongside Western natal transits.',
+  alternates: {
+    canonical: '/almanac',
+  },
+};
+
+const ZODIAC_SIGNS = [
+  'aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo',
+  'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces',
+];
+
+export default function AlmanacHubPage() {
+  return (
+    <main className="min-h-screen pb-28 px-4 pt-8 max-w-4xl mx-auto">
+      <header className="flex items-center justify-between border-b border-white/[0.07] pb-4 mb-8">
+        <Link href="/" className="text-xs text-paper-300/70 hover:text-gold-400">
+          ← Daimon Astrolabe
+        </Link>
+        <span className="text-[10px] tracking-[0.26em] uppercase text-gold-400/80">
+          2026–2027 TIMING ALMANAC · 丙午丁未擇時年鑑
+        </span>
+      </header>
+
+      <section className="space-y-4 mb-10">
+        <h1 className="font-display text-3xl sm:text-4xl font-bold text-gradient-gold leading-tight">
+          Western Astrology Tells You Who You Are.
+          <span className="block text-paper-100 mt-1">
+            Eastern Four Pillars Tell You When to Move.
+          </span>
+        </h1>
+        <p className="text-sm text-paper-200/80 leading-relaxed max-w-2xl">
+          2026 (Bing-Wu Fire Horse · 丙午) and 2027 (Ding-Wei Fire Goat · 丁未) form the fiercest consecutive double-Fire peak in a 60-year sexagenary cycle. Read your Day Master’s structural dossier below, or calibrate your exact True Solar Time chart in 10 seconds.
+        </p>
+        <div className="pt-2 flex flex-wrap gap-3">
+          <Link
+            href="/"
+            className="px-5 py-3 rounded-xl bg-gradient-to-r from-[#C9A96E] to-[#B89456] text-[#09090B] font-semibold text-xs tracking-wide"
+          >
+            Calibrate My True Solar Chart Free · 免費排演真太陽時本命盤 →
+          </Link>
+          <Link
+            href="/bond"
+            className="px-5 py-3 rounded-xl border border-gold-500/35 text-gold-300 text-xs font-medium hover:bg-gold-500/10"
+          >
+            Dual-Chart Timing Sync · 雙人合盤同頻 →
+          </Link>
+        </div>
+      </section>
+
+      <section className="space-y-4 mb-12">
+        <h2 className="text-xs tracking-[0.22em] uppercase text-gold-400 font-semibold">
+          THE 10 EASTERN DAY MASTERS · 十天干日主流年專卷
+        </h2>
+        <div className="grid sm:grid-cols-2 gap-3.5">
+          {DAY_MASTER_ALMANAC.map((dm) => (
+            <Link
+              key={dm.slug}
+              href={`/almanac/${dm.slug}`}
+              className="glass-card rounded-2xl p-5 border border-white/[0.07] hover:border-gold-500/45 transition-all block space-y-2"
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-baseline gap-2.5">
+                  <span className="text-2xl chinese-char font-bold text-gold-300">{dm.hanzi}</span>
+                  <span className="font-display text-base font-semibold text-paper-100">{dm.pinyin}</span>
+                </div>
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full border border-gold-500/30 text-gold-300">
+                  {dm.polarityEn} {dm.elementEn}
+                </span>
+              </div>
+              <p className="text-xs text-gold-400/90">{dm.archetypeZh} · {dm.archetypeEn}</p>
+              <p className="text-xs text-paper-300/75 line-clamp-2 leading-relaxed">
+                {dm.fireCycle2026Zh}
+              </p>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-xs tracking-[0.22em] uppercase text-gold-400 font-semibold">
+          12 WESTERN SOLAR ARCHETYPES · 十二星座本命星盤入口
+        </h2>
+        <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+          {ZODIAC_SIGNS.map((sign) => (
+            <Link
+              key={sign}
+              href={`/zodiac/${sign}`}
+              className="rounded-xl border border-white/[0.07] bg-white/[0.02] hover:border-gold-500/40 py-2.5 px-3 text-center text-xs capitalize text-paper-200/85 hover:text-gold-300"
+            >
+              {sign}
+            </Link>
+          ))}
+        </div>
+      </section>
+    </main>
+  );
+}

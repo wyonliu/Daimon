@@ -8,6 +8,7 @@ import Link from 'next/link';
 import BirthForm, { BirthFormData } from '@/components/BirthForm';
 import { getProfile, saveProfile, UserProfile } from '@/lib/user-profile';
 import { isPro, canUseReading, useReading } from '@/lib/subscription';
+import { isSanctuaryMember, syncServerEntitlements } from '@/lib/entitlements-client';
 import InlinePaywall from '@/components/InlinePaywall';
 import { DailyDestiny, HourlyQiSlot, SevenDayForecastNode } from '@/lib/bazi/daily';
 import { useLocale } from '@/components/LocaleProvider';
@@ -294,7 +295,10 @@ export default function DailyPage() {
     track('daily_view', { source: 'daily_page' });
     const saved = getProfile();
     setProfile(saved);
-    setUserIsPro(isPro() || canUseReading());
+    setUserIsPro(isPro() || isSanctuaryMember() || canUseReading());
+    void syncServerEntitlements().then(() => {
+      if (isPro() || isSanctuaryMember()) setUserIsPro(true);
+    });
     setStreak(getCurrentStreak());
     setRitualStats(getStats());
     if (!saved) {

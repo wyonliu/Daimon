@@ -26,20 +26,19 @@ export default function DecisionsStudioPage() {
   const [showForm, setShowForm] = useState(false);
   const [tab, setTab] = useState<StudioTab>('career');
   const [loading, setLoading] = useState(false);
-  const [userIsPro, setUserIsPro] = useState(false);
+  const [hasCareerAccess, setHasCareerAccess] = useState(false);
+  const [hasRelAccess, setHasRelAccess] = useState(false);
+  const [hasNamingAccess, setHasNamingAccess] = useState(false);
 
-  // Studio outputs
   const [careerDossier, setCareerDossier] = useState<CareerDecisionDossier | null>(null);
   const [relDossier, setRelDossier] = useState<RelationshipDecisionDossier | null>(null);
   const [compassDossier, setCompassDossier] = useState<Period9CompassDossier | null>(null);
   const [bilingualNames, setBilingualNames] = useState<BilingualNameCandidate[]>([]);
   const [chineseNames, setChineseNames] = useState<any[]>([]);
 
-  // Live sensor heading for Period-9 Compass
   const [heading, setHeading] = useState<number>(180);
   const [sensorActive, setSensorActive] = useState(false);
 
-  // Naming options
   const [namingScenario, setNamingScenario] = useState<'baby-zh' | 'executive-en' | 'brand'>('executive-en');
   const [surname, setSurname] = useState('林');
   const [dilemma, setDilemma] = useState('');
@@ -49,7 +48,18 @@ export default function DecisionsStudioPage() {
   useEffect(() => {
     const saved = getProfile();
     setProfile(saved);
-    const checkUnlock = () => setUserIsPro(isPro() || isSanctuaryMember() || hasSkuAccess('career-pivot') || hasSkuAccess('relationship-crossroads'));
+    if (typeof window !== 'undefined') {
+      const qTab = new URLSearchParams(window.location.search).get('tab');
+      if (qTab === 'career' || qTab === 'relationship' || qTab === 'compass' || qTab === 'naming') {
+        setTab(qTab);
+      }
+    }
+    const checkUnlock = () => {
+      const member = isPro() || isSanctuaryMember();
+      setHasCareerAccess(member || hasSkuAccess('career-pivot'));
+      setHasRelAccess(member || hasSkuAccess('relationship-crossroads'));
+      setHasNamingAccess(member || hasSkuAccess('naming-atelier'));
+    };
     checkUnlock();
     void syncServerEntitlements().then(checkUnlock);
     if (!saved) setShowForm(true);
@@ -174,10 +184,10 @@ export default function DecisionsStudioPage() {
   }
 
   const TABS: { id: StudioTab; zh: string; en: string; price: string }[] = [
-    { id: 'career', zh: '跳槽／創業擇時', en: 'Career & Venture', price: '$6.99' },
-    { id: 'relationship', zh: '關係進退決斷', en: 'Stay or Go', price: '$4.99' },
-    { id: 'compass', zh: '九運空間羅盤', en: 'Period-9 Compass', price: 'Pro' },
-    { id: 'naming', zh: '喜用神雙語賜名', en: 'Naming Atelier', price: '$8.99' },
+    { id: 'career', zh: '跳槽／創業擇時', en: 'Career & Venture', price: hasCareerAccess ? '✦' : '$6.99' },
+    { id: 'relationship', zh: '關係進退決斷', en: 'Stay or Go', price: hasRelAccess ? '✦' : '$4.99' },
+    { id: 'compass', zh: '九運空間羅盤', en: 'Period-9 Compass', price: 'Free' },
+    { id: 'naming', zh: '喜用神雙語賜名', en: 'Naming Atelier', price: hasNamingAccess ? '✦' : '$8.99' },
   ];
 
   return (
@@ -197,7 +207,6 @@ export default function DecisionsStudioPage() {
       </header>
 
       <div className="max-w-4xl mx-auto px-4 py-6 space-y-6">
-        {/* 4 Studio Tabs */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {TABS.map((item) => (
             <button
@@ -222,7 +231,6 @@ export default function DecisionsStudioPage() {
           </div>
         )}
 
-        {/* TAB 1: CAREER / OFFER / VENTURE TIMING */}
         {!loading && tab === 'career' && careerDossier && (
           <div className="space-y-5 fade-in">
             <div className="glass-card rounded-2xl p-6 space-y-4">
@@ -244,7 +252,7 @@ export default function DecisionsStudioPage() {
                 {zh ? careerDossier.rationaleZh : careerDossier.rationaleEn}
               </p>
 
-                            <div className="rounded-xl bg-white/[0.025] border border-gold-500/25 p-4 space-y-2.5">
+              <div className="rounded-xl bg-white/[0.025] border border-gold-500/25 p-4 space-y-2.5">
                 <span className="text-[10px] tracking-[0.18em] uppercase text-gold-300 block">
                   {zh ? '輸入你的真實分岔口 · 生成專屬決斷' : 'YOUR SPECIFIC DILEMMA · BESPOKE VERDICT'}
                 </span>
@@ -270,13 +278,12 @@ export default function DecisionsStudioPage() {
                 {zh ? careerDossier.negotiationLeverageZh : careerDossier.negotiationLeverageEn}
               </div>
 
-              {/* 6-Month Rolling Window */}
               <div>
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-gold-500/80 mb-3">
                   {zh ? '未來 6 個月流月推進節奏表' : '6-Month Rolling Execution Windows'}
                 </h3>
                 <div className="grid sm:grid-cols-2 gap-2.5">
-                  {careerDossier.monthlyWindows.map((mw) => (
+                  {(hasCareerAccess ? careerDossier.monthlyWindows : careerDossier.monthlyWindows.slice(0, 2)).map((mw) => (
                     <div key={mw.yearMonth} className="rounded-xl bg-white/[0.025] border border-white/[0.07] p-3.5 flex items-start justify-between gap-2">
                       <div>
                         <div className="flex items-center gap-2">
@@ -292,14 +299,14 @@ export default function DecisionsStudioPage() {
                 </div>
               </div>
 
-              {!userIsPro && (
+              {!hasCareerAccess && (
                 <div className="pt-2">
                   <button
                     type="button"
-                    onClick={() => router.push('/pay?sku=career-pivot&returnUrl=/decisions')}
-                    className="w-full py-3 rounded-xl bg-gradient-to-r from-gold-700 via-gold-500 to-gold-700 text-void text-xs font-semibold"
+                    onClick={() => router.push('/pay?sku=career-pivot&returnUrl=' + encodeURIComponent('/decisions?tab=career'))}
+                    className="w-full min-h-[46px] py-3 rounded-xl bg-gradient-to-r from-gold-700 via-gold-500 to-gold-700 text-void text-xs font-semibold press-effect"
                   >
-                    {zh ? '單次解鎖完整 Offer 對比與守護靈專案問答 ($6.99)' : 'Unlock Full Offer Comparison & AI Strategy Session ($6.99)'}
+                    {zh ? '單次解鎖完整 6 個月推進曆與 Offer 深度對比 ($6.99)' : 'Unlock Full 6-Month Windows & Offer Strategy ($6.99)'}
                   </button>
                 </div>
               )}
@@ -307,7 +314,6 @@ export default function DecisionsStudioPage() {
           </div>
         )}
 
-        {/* TAB 2: RELATIONSHIP STAY-OR-GO */}
         {!loading && tab === 'relationship' && relDossier && (
           <div className="glass-card rounded-2xl p-6 space-y-5 fade-in">
             <div className="flex items-center justify-between">
@@ -335,31 +341,37 @@ export default function DecisionsStudioPage() {
 
             <div className="space-y-2">
               <div className="text-xs font-semibold text-gold-400">
-                {zh ? '進退試金石（未來 14 天觀察這 3 件事）：' : '3 Litmus Tests Over the Next 14 Days:'}
+                {zh ? '進退試金石（未來 14 天觀察指標）：' : 'Litmus Tests Over the Next 14 Days:'}
               </div>
-              {(zh ? relDossier.litmusQuestionsZh : relDossier.litmusQuestionsEn).map((q, idx) => (
-                <div key={idx} className="rounded-xl bg-white/[0.025] border border-white/[0.06] p-3 text-xs text-paper-100/90 flex gap-2.5">
-                  <span className="text-gold-500 font-mono">0{idx + 1}</span>
-                  <span>{q}</span>
-                </div>
-              ))}
+              {(zh ? relDossier.litmusQuestionsZh : relDossier.litmusQuestionsEn)
+                .slice(0, hasRelAccess ? 10 : 1)
+                .map((q, idx) => (
+                  <div key={idx} className="rounded-xl bg-white/[0.025] border border-white/[0.06] p-3 text-xs text-paper-100/90 flex gap-2.5">
+                    <span className="text-gold-500 font-mono">0{idx + 1}</span>
+                    <span>{q}</span>
+                  </div>
+                ))}
             </div>
 
-            <div className="rounded-xl bg-gold-500/[0.06] border border-gold-500/25 p-4 text-xs text-paper-100 leading-relaxed">
-              <strong className="text-gold-400">{zh ? '最佳攤牌／定錨時機：' : 'Timing Window: '}</strong>
-              {zh ? relDossier.timingAdviceZh : relDossier.timingAdviceEn}
-            </div>
-            {!userIsPro && (
+            {hasRelAccess ? (
+              <div className="rounded-xl bg-gold-500/[0.06] border border-gold-500/25 p-4 text-xs text-paper-100 leading-relaxed">
+                <strong className="text-gold-400">{zh ? '最佳攤牌／定錨時機：' : 'Timing Window: '}</strong>
+                {zh ? relDossier.timingAdviceZh : relDossier.timingAdviceEn}
+              </div>
+            ) : (
               <div className="pt-1">
-                <button type="button" onClick={() => router.push('/pay?sku=relationship-crossroads&returnUrl=/decisions')} className="w-full min-h-[46px] py-3 rounded-xl bg-gradient-to-r from-gold-700 via-gold-500 to-gold-700 text-void text-xs font-semibold press-effect">
-                  {zh ? '單次解鎖這段關係進退全卷與破冰腳本 ($4.99)' : 'Unlock Full Stay-or-Go Crossroads Dossier ($4.99)'}
+                <button
+                  type="button"
+                  onClick={() => router.push('/pay?sku=relationship-crossroads&returnUrl=' + encodeURIComponent('/decisions?tab=relationship'))}
+                  className="w-full min-h-[46px] py-3 rounded-xl bg-gradient-to-r from-gold-700 via-gold-500 to-gold-700 text-void text-xs font-semibold press-effect"
+                >
+                  {zh ? '單次解鎖全部 3 項進退試金石與攤牌時機全卷 ($4.99)' : 'Unlock Full Stay-or-Go Litmus Tests & Timing Window ($4.99)'}
                 </button>
               </div>
             )}
           </div>
         )}
 
-        {/* TAB 3: LIVE SENSOR PERIOD-9 SPATIAL COMPASS */}
         {!loading && tab === 'compass' && compassDossier && (
           <div className="glass-card rounded-2xl p-6 space-y-5 fade-in">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -382,7 +394,6 @@ export default function DecisionsStudioPage() {
               </button>
             </div>
 
-            {/* Interactive Compass Dial + Manual Calibration Slider */}
             <div className="rounded-2xl bg-void/80 border border-gold-500/25 p-5 text-center space-y-3">
               <div className="text-4xl font-mono font-bold text-gradient-gold">{heading}°</div>
               <div className="text-sm text-paper-100 font-medium">
@@ -456,7 +467,6 @@ export default function DecisionsStudioPage() {
           </div>
         )}
 
-        {/* TAB 4: BILINGUAL AUSPICIOUS NAMING ATELIER */}
         {!loading && tab === 'naming' && (
           <div className="glass-card rounded-2xl p-6 space-y-5 fade-in">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -516,7 +526,7 @@ export default function DecisionsStudioPage() {
 
             {namingScenario !== 'baby-zh' ? (
               <div className="grid sm:grid-cols-2 gap-3">
-                {bilingualNames.map((cand) => (
+                {(hasNamingAccess ? bilingualNames : bilingualNames.slice(0, 2)).map((cand) => (
                   <div key={cand.name} className="rounded-xl bg-white/[0.025] border border-gold-500/20 p-4 space-y-1.5">
                     <div className="flex items-center justify-between">
                       <span className="font-display text-lg font-bold text-gold-300">{cand.name}</span>
@@ -533,7 +543,7 @@ export default function DecisionsStudioPage() {
               </div>
             ) : (
               <div className="grid sm:grid-cols-2 gap-3">
-                {chineseNames.slice(0, 6).map((item, idx) => (
+                {(hasNamingAccess ? chineseNames.slice(0, 8) : chineseNames.slice(0, 2)).map((item, idx) => (
                   <div key={idx} className="rounded-xl bg-white/[0.025] border border-gold-500/20 p-4 space-y-1.5">
                     <div className="flex items-center justify-between">
                       <span className="text-xl chinese-char font-bold text-gold-300">{item.fullName}</span>
@@ -543,6 +553,23 @@ export default function DecisionsStudioPage() {
                     <p className="text-xs text-paper-200/85 leading-relaxed">{item.meaning}</p>
                   </div>
                 ))}
+              </div>
+            )}
+
+            {!hasNamingAccess && (
+              <div className="pt-2 space-y-2">
+                <p className="text-xs text-paper-300/65 text-center">
+                  {zh
+                    ? '已免費預覽前 2 組喜用神定製方案，解鎖全卷獲取完整 8 組典藏方案與字義平仄解析'
+                    : 'Previewing top 2 favorable-element candidates. Unlock the full 8-name curated dossier:'}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => router.push('/pay?sku=naming-atelier&returnUrl=' + encodeURIComponent('/decisions?tab=naming'))}
+                  className="w-full min-h-[46px] py-3 rounded-xl bg-gradient-to-r from-gold-700 via-gold-500 to-gold-700 text-void text-xs font-semibold press-effect"
+                >
+                  {zh ? '單次解鎖喜用神雙語賜名館全案 8 組典藏 ($8.99)' : 'Unlock Full 8-Name Bilingual Naming Atelier ($8.99)'}
+                </button>
               </div>
             )}
           </div>

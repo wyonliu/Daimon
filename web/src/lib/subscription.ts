@@ -1,4 +1,4 @@
-// Client-side subscription management (MVP — localStorage-based)
+// Unified Client Subscription, Chat Pack Quota & Referral Bonus Ledger
 
 export interface UserPlan {
   plan: 'free' | 'pro' | 'master';
@@ -7,18 +7,19 @@ export interface UserPlan {
   expiresAt?: string; // ISO date
   sessionId?: string;
   dayKey?: string; // "YYYY-MM-DD" for daily reset tracking
-  // Chat turn quota (sunk-cost conversion lever)
-  chatTurnsUsedToday?: number;       // free turns spent today
-  chatPackTurns?: number;             // reserved for future server-verified chat packs
+  chatTurnsUsedToday?: number;
+  chatPackTurns?: number;
   chatDayKey?: string;
-  // Loyalty marker — true once a user has ever activated pro/master,
-  // so we can offer a returning-user discount after expiration.
   hadPro?: boolean;
+  creditedOrders?: string[];
+  creditedBonuses?: string[];
 }
 
 const STORAGE_KEY = 'daimon_user_plan';
+const REPORTS_KEY = 'daimon_reports';
 const MAX_FREE_READINGS_PER_DAY = 2;
-const MAX_FREE_CHAT_TURNS_PER_DAY = 3; // first 3 follow-up chats free, then paywall
+const MAX_FREE_CHAT_TURNS_PER_DAY = 3;
+export const CHAT_PACK_TURNS_GRANT = 30;
 
 function getCurrentDayKey(): string {
   const now = new Date();
@@ -34,6 +35,8 @@ function getDefaultPlan(): UserPlan {
     chatTurnsUsedToday: 0,
     chatPackTurns: 0,
     chatDayKey: getCurrentDayKey(),
+    creditedOrders: [],
+    creditedBonuses: [],
   };
 }
 
@@ -46,11 +49,9 @@ export function getUserPlan(): UserPlan {
 
     const parsed: UserPlan = JSON.parse(stored);
 
-    // Daily reset for free users (also handles legacy monthly keys)
     const currentDay = getCurrentDayKey();
     const needsReset = parsed.plan === 'free' && (
       parsed.dayKey !== currentDay ||
-      // Migrate from old monthly format (e.g. "2026-04" → "2026-04-03")
       (parsed.dayKey && parsed.dayKey.length <= 7)
     );
     if (needsReset) {
@@ -60,25 +61,24 @@ export function getUserPlan(): UserPlan {
       setUserPlan(parsed);
     }
 
-    // Daily reset for free chat turns (independent of reading reset)
     if (parsed.chatDayKey !== currentDay) {
       parsed.chatTurnsUsedToday = 0;
       parsed.chatDayKey = currentDay;
       setUserPlan(parsed);
     }
 
-    // Check if pro/master subscription expired — preserve loyalty marker so
-    // returning users see a renewal discount instead of full price.
     if (parsed.plan !== 'free' && parsed.expiresAt) {
       if (new Date(parsed.expiresAt) < new Date()) {
         const reset = getDefaultPlan();
         reset.hadPro = true;
+        reset.chatPackTurns = parsed.chatPackTurns || 0;
+        reset.creditedOrders = parsed.creditedOrders || [];
+        reset.creditedBonuses = parsed.creditedBonuses || [];
         setUserPlan(reset);
         return reset;
       }
     }
 
-    // Ensure maxFreeReadings is set
     if (!parsed.maxFreeReadings) {
       parsed.maxFreeReadings = MAX_FREE_READINGS_PER_DAY;
     }
@@ -95,6 +95,73 @@ export function setUserPlan(plan: UserPlan): void {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(plan));
   } catch {
     // Storage full or unavailable
+  }
+}
+
+export function activateSubscriptionPlan(tier: 'pro' | 'master', orderId?: string): void {
+  if (typeof window === 'undefined') return;
+  const current = getUserPlan();
+  const days = tier === 'master' ? 366 : 32;
+  const nextExpires = new Date(Date.now() + days * 86_400_000).toISOString();
+  // Keep longer expiry if already active on annual
+  const keepExistingMaster =
+    current.plan === 'master'
+    && tier === 'pro'
+    && current.expiresAt
+    && new Date(current.expiresAt) > new Date(nextExpires);
+
+  const credited = new Set(current.creditedOrders || []);
+  if (orderId) credited.add(orderId);
+
+  setUserPlan({
+    ...current,
+    plan: keepExistingMaster ? 'master' : tier,
+    expiresAt: keepExistingMaster ? current.expiresAt : nextExpires,
+    hadPro: true,
+    creditedOrders: Array.from(credited).slice(-50),
+  });
+}
+
+export function creditChatPackOrder(orderId: string, turns = CHAT_PACK_TURNS_GRANT): boolean {
+  if (typeof window === 'undefined') return false;
+  const key = (orderId || 'chat-pack-default').trim();
+  const current = getUserPlan();
+  const credited = new Set(current.creditedOrders || []);
+  if (credited.has(key)) return false;
+  credited.add(key);
+  setUserPlan({
+    ...current,
+    chatPackTurns: (current.chatPackTurns || 0) + turns,
+    creditedOrders: Array.from(credited).slice(-50),
+  });
+  return true;
+}
+
+export function grantReferralBonusTurns(bonusKey: string, turns = 3): boolean {
+  if (typeof window === 'undefined' || !bonusKey) return false;
+  const current = getUserPlan();
+  const bonuses = new Set(current.creditedBonuses || []);
+  if (bonuses.has(bonusKey)) return false;
+  bonuses.add(bonusKey);
+  setUserPlan({
+    ...current,
+    chatPackTurns: (current.chatPackTurns || 0) + turns,
+    creditedBonuses: Array.from(bonuses).slice(-50),
+  });
+  return true;
+}
+
+export function unlockLegacyReportKey(productKey: string): void {
+  if (typeof window === 'undefined' || !productKey) return;
+  try {
+    const raw = localStorage.getItem(REPORTS_KEY);
+    const owned: string[] = raw ? JSON.parse(raw) : [];
+    if (!owned.includes(productKey)) {
+      owned.push(productKey);
+      localStorage.setItem(REPORTS_KEY, JSON.stringify(owned));
+    }
+  } catch {
+    // ignore
   }
 }
 
@@ -122,8 +189,6 @@ export function getReadingsRemaining(): number {
   if (plan.plan === 'pro' || plan.plan === 'master') return Infinity;
   return Math.max(0, plan.maxFreeReadings - plan.freeReadingsUsed);
 }
-
-// ============ Chat turn quota — sunk-cost conversion lever ============
 
 export function canUseChatTurn(): boolean {
   const plan = getUserPlan();
@@ -170,12 +235,8 @@ export function getChatQuota(): ChatQuota {
   };
 }
 
-// ============ One-time report unlocks (high-ticket: timing / naming) ============
-// Independent of the subscription plan — a permanent unlock per product.
-
-const REPORTS_KEY = 'daimon_reports';
-
 export function hasReport(product: string): boolean {
+  if (isPro()) return true;
   if (typeof window === 'undefined') return false;
   try {
     const raw = localStorage.getItem(REPORTS_KEY);

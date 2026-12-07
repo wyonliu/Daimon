@@ -1,15 +1,5 @@
 /**
- * Daimon Server Payments — Dual-Funnel StoreKit 2 / Stripe SKU Catalog
- *
- * 1. Impulse Micro-Unlocks (Co-Star benchmark: $3.99–$8.99):
- *    - `unlock-bond-synastry` ($3.99)
- *    - `unlock-turning-point` ($4.99)
- *    - `unlock-decision-dossier` ($6.99)
- *    - `unlock-bilingual-naming` ($8.99)
- * 2. Core Sanctuary Subscriptions (CHANI benchmark: $7.99/mo · $59.99/yr):
- *    - `sanctuary-month` ($7.99/mo)
- *    - `sanctuary-year` ($59.99/yr)
- * (Legacy SKU keys `member-year`, `member-month`, `naming`, etc. preserved for backward compatibility)
+ * Daimon Server Payments — Dual-Funnel StoreKit 2 / Stripe SKU Catalog & Reconciliation Engine
  */
 
 import { getDaimonDatabase } from './database';
@@ -23,10 +13,10 @@ export interface SkuDef {
   amountCents: number;
   currency: 'usd' | 'hkd';
   kind: 'subscription-year' | 'subscription-month' | 'one-off';
+  defaultDestination?: string;
 }
 
 export const SKU_CATALOG: Record<string, SkuDef> = {
-  // Flagship 0.9.0 -> 1.0.0 Global Dual Funnel (USD)
   'sanctuary-month': {
     sku: 'sanctuary-month',
     appleProductId: 'quest.daimon.sub.monthly',
@@ -35,6 +25,7 @@ export const SKU_CATALOG: Record<string, SkuDef> = {
     amountCents: 799,
     currency: 'usd',
     kind: 'subscription-month',
+    defaultDestination: '/reading',
   },
   'sanctuary-year': {
     sku: 'sanctuary-year',
@@ -44,15 +35,17 @@ export const SKU_CATALOG: Record<string, SkuDef> = {
     amountCents: 5999,
     currency: 'usd',
     kind: 'subscription-year',
+    defaultDestination: '/reading',
   },
   'chat-pack': {
     sku: 'chat-pack',
     appleProductId: 'quest.daimon.unlock.chat.pack',
-    name: '守護靈深度對話暢聊包',
-    nameEn: 'Daimon Deep Session Pack',
+    name: '守護靈深度對話暢聊包（30輪）',
+    nameEn: 'Daimon Deep Session Pack (30 Turns)',
     amountCents: 499,
     currency: 'usd',
     kind: 'one-off',
+    defaultDestination: '/reading',
   },
   'bond-deep': {
     sku: 'bond-deep',
@@ -62,6 +55,7 @@ export const SKU_CATALOG: Record<string, SkuDef> = {
     amountCents: 399,
     currency: 'usd',
     kind: 'one-off',
+    defaultDestination: '/bond',
   },
   'relationship-crossroads': {
     sku: 'relationship-crossroads',
@@ -71,6 +65,7 @@ export const SKU_CATALOG: Record<string, SkuDef> = {
     amountCents: 499,
     currency: 'usd',
     kind: 'one-off',
+    defaultDestination: '/decisions',
   },
   'annual-pivot': {
     sku: 'annual-pivot',
@@ -80,6 +75,7 @@ export const SKU_CATALOG: Record<string, SkuDef> = {
     amountCents: 599,
     currency: 'usd',
     kind: 'one-off',
+    defaultDestination: '/reading',
   },
   'career-pivot': {
     sku: 'career-pivot',
@@ -89,6 +85,7 @@ export const SKU_CATALOG: Record<string, SkuDef> = {
     amountCents: 699,
     currency: 'usd',
     kind: 'one-off',
+    defaultDestination: '/decisions',
   },
   'naming-atelier': {
     sku: 'naming-atelier',
@@ -98,6 +95,7 @@ export const SKU_CATALOG: Record<string, SkuDef> = {
     amountCents: 899,
     currency: 'usd',
     kind: 'one-off',
+    defaultDestination: '/decisions',
   },
   'unlock-bond-synastry': {
     sku: 'unlock-bond-synastry',
@@ -107,6 +105,7 @@ export const SKU_CATALOG: Record<string, SkuDef> = {
     amountCents: 399,
     currency: 'usd',
     kind: 'one-off',
+    defaultDestination: '/bond',
   },
   'unlock-turning-point': {
     sku: 'unlock-turning-point',
@@ -116,6 +115,7 @@ export const SKU_CATALOG: Record<string, SkuDef> = {
     amountCents: 599,
     currency: 'usd',
     kind: 'one-off',
+    defaultDestination: '/reading',
   },
   'unlock-decision-dossier': {
     sku: 'unlock-decision-dossier',
@@ -125,6 +125,7 @@ export const SKU_CATALOG: Record<string, SkuDef> = {
     amountCents: 699,
     currency: 'usd',
     kind: 'one-off',
+    defaultDestination: '/decisions',
   },
   'unlock-bilingual-naming': {
     sku: 'unlock-bilingual-naming',
@@ -134,23 +135,30 @@ export const SKU_CATALOG: Record<string, SkuDef> = {
     amountCents: 899,
     currency: 'usd',
     kind: 'one-off',
+    defaultDestination: '/decisions',
   },
 
-  // Backward-compatible legacy catalog entries (used by existing integration tests)
-  'member-year': { sku: 'member-year', appleProductId: 'quest.daimon.legacy.year', name: '年度会员', nameEn: 'Annual Membership', amountCents: 4999, currency: 'usd', kind: 'subscription-year' },
-  'member-month': { sku: 'member-month', appleProductId: 'quest.daimon.legacy.month', name: '月度会员', nameEn: 'Monthly Membership', amountCents: 899, currency: 'usd', kind: 'subscription-month' },
-  'report-relationship': { sku: 'report-relationship', appleProductId: 'quest.daimon.unlock.bond', name: '关系深度报告', nameEn: 'Relationship Report', amountCents: 899, currency: 'usd', kind: 'one-off' },
-  'report-annual': { sku: 'report-annual', appleProductId: 'quest.daimon.unlock.turningpoint', name: '年度深度报告', nameEn: 'Annual Report', amountCents: 1199, currency: 'usd', kind: 'one-off' },
-  'naming': { sku: 'naming', appleProductId: 'quest.daimon.unlock.naming', name: '八字起名', nameEn: 'BaZi Naming', amountCents: 4999, currency: 'usd', kind: 'one-off' },
+  // Backward-compatible legacy catalog entries
+  'member-year': { sku: 'member-year', appleProductId: 'quest.daimon.legacy.year', name: '年度会员', nameEn: 'Annual Membership', amountCents: 4999, currency: 'usd', kind: 'subscription-year', defaultDestination: '/reading' },
+  'member-month': { sku: 'member-month', appleProductId: 'quest.daimon.legacy.month', name: '月度会员', nameEn: 'Monthly Membership', amountCents: 899, currency: 'usd', kind: 'subscription-month', defaultDestination: '/reading' },
+  'report-relationship': { sku: 'report-relationship', appleProductId: 'quest.daimon.unlock.bond', name: '关系深度报告', nameEn: 'Relationship Report', amountCents: 899, currency: 'usd', kind: 'one-off', defaultDestination: '/bond' },
+  'report-annual': { sku: 'report-annual', appleProductId: 'quest.daimon.unlock.turningpoint', name: '年度深度报告', nameEn: 'Annual Report', amountCents: 1199, currency: 'usd', kind: 'one-off', defaultDestination: '/reading' },
+  'naming': { sku: 'naming', appleProductId: 'quest.daimon.unlock.naming', name: '八字起名', nameEn: 'BaZi Naming', amountCents: 4999, currency: 'usd', kind: 'one-off', defaultDestination: '/naming' },
 };
 
 export const SKU_ALIASES: Record<string, string> = {
-  trial: 'annual-pivot', pro: 'sanctuary-month', master: 'sanctuary-year',
-  deep: 'career-pivot', chat: 'sanctuary-month', timing: 'career-pivot',
+  trial: 'annual-pivot',
+  pro: 'sanctuary-month',
+  master: 'sanctuary-year',
+  deep: 'career-pivot',
+  chat: 'sanctuary-month',
+  timing: 'career-pivot',
 };
+
 export function resolveSku(rawSku: string): SkuDef | null {
   return SKU_CATALOG[rawSku] ?? (SKU_ALIASES[rawSku] ? SKU_CATALOG[SKU_ALIASES[rawSku]] ?? null : null);
 }
+
 export function sanitizeReturnUrl(raw?: string): string {
   if (!raw || typeof raw !== 'string') return '/';
   const s = raw.trim();
@@ -164,12 +172,20 @@ export function paymentsConfigured(): boolean {
 export async function createCheckoutSession(opts: {
   sku: string;
   userId?: string | null;
+  userEmail?: string | null;
   anonymousId?: string;
   returnUrl?: string;
+  locale?: string;
 }): Promise<{ checkoutUrl: string; orderId: string } | { error: string }> {
   const def = resolveSku(opts.sku);
-  const safeReturn = sanitizeReturnUrl(opts.returnUrl || '/pricing');
   if (!def) return { error: 'Unknown SKU' };
+
+  const requestedReturn = sanitizeReturnUrl(opts.returnUrl || '/pricing');
+  const postPurchaseReturn =
+    requestedReturn === '/pricing' && def.defaultDestination
+      ? def.defaultDestination
+      : requestedReturn;
+
   const secret = process.env.STRIPE_SECRET_KEY || '';
   const db = getDaimonDatabase();
   if (!secret || !db) return { error: 'Payments not configured' };
@@ -177,20 +193,32 @@ export async function createCheckoutSession(opts: {
   const base = (process.env.APP_BASE_URL || 'https://daimon.quest').replace(/\/$/, '');
   const orderId = crypto.randomUUID();
   const isSub = def.kind === 'subscription-month' || def.kind === 'subscription-year';
+  const isZh = opts.locale === 'zh-TW';
+  const safeAnon = (opts.anonymousId || '').slice(0, 64);
 
   const params = new URLSearchParams({
     mode: isSub ? 'subscription' : 'payment',
+    allow_promotion_codes: 'true',
     'line_items[0][quantity]': '1',
     'line_items[0][price_data][currency]': def.currency,
     'line_items[0][price_data][unit_amount]': String(def.amountCents),
-    'line_items[0][price_data][product_data][name]': def.nameEn,
-    success_url: `${base}/success?order=${orderId}&sku=${encodeURIComponent(def.sku)}&returnUrl=${encodeURIComponent(safeReturn)}`,
-    cancel_url: `${base}${safeReturn}`,
+    'line_items[0][price_data][product_data][name]': isZh ? `${def.name} · ${def.nameEn}` : def.nameEn,
+    success_url: `${base}/success?order=${orderId}&sku=${encodeURIComponent(def.sku)}&returnUrl=${encodeURIComponent(postPurchaseReturn)}`,
+    cancel_url: `${base}${requestedReturn}`,
     'metadata[order_id]': orderId,
     'metadata[sku]': def.sku,
   });
+  if (safeAnon) {
+    params.set('metadata[anonymous_id]', safeAnon);
+  }
+  if (opts.userEmail) {
+    params.set('customer_email', opts.userEmail);
+  }
   if (isSub) {
     params.set('line_items[0][price_data][recurring][interval]', def.kind === 'subscription-year' ? 'year' : 'month');
+    params.set('subscription_data[metadata][order_id]', orderId);
+    params.set('subscription_data[metadata][sku]', def.sku);
+    if (opts.userId) params.set('subscription_data[metadata][user_id]', opts.userId);
   }
   if (opts.userId) params.set('metadata[user_id]', opts.userId);
 
@@ -212,7 +240,7 @@ export async function createCheckoutSession(opts: {
   await db.prepare(
     `INSERT INTO orders (id, user_id, anonymous_id, sku, amount_cents, currency, status, stripe_session_id)
      VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)`,
-  ).bind(orderId, opts.userId ?? null, (opts.anonymousId || '').slice(0, 64), def.sku, def.amountCents, def.currency, session.id).run();
+  ).bind(orderId, opts.userId ?? null, safeAnon, def.sku, def.amountCents, def.currency, session.id).run();
 
   return { checkoutUrl: session.url, orderId };
 }
@@ -225,6 +253,15 @@ async function hmacSha256Hex(key: string, message: string): Promise<string> {
   return Array.from(new Uint8Array(sig), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+function timingSafeEqualHex(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
 export async function verifyStripeSignature(
   rawBody: string,
   signatureHeader: string,
@@ -232,15 +269,22 @@ export async function verifyStripeSignature(
 ): Promise<boolean> {
   const secret = process.env.STRIPE_WEBHOOK_SECRET || '';
   if (!secret || !signatureHeader) return false;
-  const parts = Object.fromEntries(
-    signatureHeader.split(',').map((kv) => kv.split('=') as [string, string]),
-  );
-  const t = parts['t'];
-  const v1 = parts['v1'];
-  if (!t || !v1) return false;
-  if (Math.abs(Date.now() / 1000 - Number(t)) > toleranceSeconds) return false;
-  const expected = await hmacSha256Hex(secret, `${t}.${rawBody}`);
-  return expected === v1;
+  const tokens = signatureHeader.split(',').map((s) => s.trim());
+  let timestamp = '';
+  const v1Candidates: string[] = [];
+  for (const token of tokens) {
+    const eqIdx = token.indexOf('=');
+    if (eqIdx <= 0) continue;
+    const k = token.slice(0, eqIdx);
+    const v = token.slice(eqIdx + 1);
+    if (k === 't') timestamp = v;
+    else if (k === 'v1' && v) v1Candidates.push(v);
+  }
+  if (!timestamp || v1Candidates.length === 0) return false;
+  const parsedTs = Number(timestamp);
+  if (!Number.isFinite(parsedTs) || Math.abs(Date.now() / 1000 - parsedTs) > toleranceSeconds) return false;
+  const expected = await hmacSha256Hex(secret, `${timestamp}.${rawBody}`);
+  return v1Candidates.some((candidate) => timingSafeEqualHex(expected, candidate));
 }
 
 interface StripeEvent {
@@ -258,30 +302,56 @@ export async function handleStripeEvent(rawBody: string): Promise<{ handled: str
     return { error: 'Invalid JSON' };
   }
 
-  if (event.type === 'checkout.session.completed') {
+  if (
+    event.type === 'checkout.session.completed'
+    || event.type === 'checkout.session.async_payment_succeeded'
+  ) {
     const obj = event.data.object as {
       id?: string;
       payment_intent?: string;
       payment_status?: string;
+      status?: string;
       metadata?: { order_id?: string; sku?: string; user_id?: string };
     };
     const orderId = obj.metadata?.order_id;
     if (!orderId) return { error: 'Missing order metadata' };
-    if (obj.payment_status !== 'paid') return { handled: 'ignored-unpaid-session' };
+    if (event.type === 'checkout.session.completed' && obj.payment_status !== 'paid') {
+      return { handled: 'ignored-unpaid-session' };
+    }
 
     const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
+    // Race-safe update: even if /api/orders/verify already flipped status='paid' moments earlier,
+    // persist stripe_payment_intent and guarantee entitlements row exists.
+    await db.prepare(
+      `UPDATE orders
+         SET status = 'paid',
+             paid_at = COALESCE(paid_at, ?),
+             stripe_payment_intent = COALESCE(stripe_payment_intent, ?),
+             user_id = COALESCE(user_id, ?)
+       WHERE id = ? AND status IN ('pending', 'paid')`,
+    ).bind(now, obj.payment_intent || null, obj.metadata?.user_id || null, orderId).run();
+
     const order = await db.prepare(
-      `UPDATE orders SET status = 'paid', paid_at = ?, stripe_payment_intent = ?
-       WHERE id = ? AND status = 'pending'
-       RETURNING id, user_id, sku`,
-    ).bind(now, obj.payment_intent || null, orderId).first<{ id: string; user_id: string | null; sku: string }>();
+      `SELECT id, user_id, sku FROM orders WHERE id = ? AND status = 'paid'`,
+    ).bind(orderId).first<{ id: string; user_id: string | null; sku: string }>();
 
     if (order && order.user_id) {
       await db.prepare(
         `INSERT OR IGNORE INTO entitlements (user_id, sku, order_id) VALUES (?, ?, ?)`,
       ).bind(order.user_id, order.sku, order.id).run();
     }
-    return { handled: 'checkout.session.completed' };
+    return { handled: event.type };
+  }
+
+  if (event.type === 'customer.subscription.deleted') {
+    const obj = event.data.object as { metadata?: { order_id?: string } };
+    const orderId = obj.metadata?.order_id;
+    if (!orderId) return { handled: 'ignored-sub-delete-without-order' };
+    const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
+    await db.prepare(
+      `UPDATE entitlements SET revoked_at = ? WHERE order_id = ? AND revoked_at IS NULL`,
+    ).bind(now, orderId).run();
+    return { handled: 'customer.subscription.deleted' };
   }
 
   if (event.type === 'charge.refunded') {
@@ -304,13 +374,62 @@ export async function handleStripeEvent(rawBody: string): Promise<{ handled: str
   return { handled: `ignored-${event.type}` };
 }
 
-export async function listEntitlements(userId: string): Promise<{ sku: string; createdAt: string }[]> {
+export async function listEntitlements(userId: string): Promise<{ sku: string; orderId?: string; createdAt: string }[]> {
   const db = getDaimonDatabase();
   if (!db) return [];
   const rows = await db.prepare(
-    `SELECT sku, created_at FROM entitlements WHERE user_id = ? AND revoked_at IS NULL ORDER BY created_at DESC`,
-  ).bind(userId).all<{ sku: string; created_at: string }>();
-  return (rows.results ?? []).map((r) => ({ sku: r.sku, createdAt: r.created_at }));
+    `SELECT sku, order_id, created_at FROM entitlements WHERE user_id = ? AND revoked_at IS NULL ORDER BY created_at DESC`,
+  ).bind(userId).all<{ sku: string; order_id: string; created_at: string }>();
+  return (rows.results ?? []).map((r) => ({ sku: r.sku, orderId: r.order_id, createdAt: r.created_at }));
+}
+
+export async function listActivePaidSkus(opts: {
+  userId?: string | null;
+  anonymousId?: string | null;
+}): Promise<{ sku: string; orderId: string; createdAt: string }[]> {
+  const db = getDaimonDatabase();
+  if (!db) return [];
+
+  const seenOrders = new Set<string>();
+  const combined: { sku: string; orderId: string; createdAt: string }[] = [];
+
+  if (opts.userId) {
+    const ents = await listEntitlements(opts.userId);
+    for (const e of ents) {
+      const oid = e.orderId || `${opts.userId}:${e.sku}`;
+      if (!seenOrders.has(oid)) {
+        seenOrders.add(oid);
+        combined.push({ sku: e.sku, orderId: oid, createdAt: e.createdAt });
+      }
+    }
+  }
+
+  const cleanAnon = typeof opts.anonymousId === 'string' ? opts.anonymousId.trim() : '';
+  if (/^[A-Za-z0-9_-]{8,64}$/.test(cleanAnon)) {
+    const anonRows = await db.prepare(
+      `SELECT id, sku, COALESCE(paid_at, created_at) AS paid_ts
+       FROM orders
+       WHERE anonymous_id = ? AND status = 'paid'
+       ORDER BY paid_at DESC LIMIT 25`,
+    ).bind(cleanAnon).all<{ id: string; sku: string; paid_ts: string }>();
+
+    const nowMs = Date.now();
+    for (const row of anonRows.results ?? []) {
+      if (seenOrders.has(row.id)) continue;
+      const def = SKU_CATALOG[row.sku];
+      const paidMs = Date.parse(row.paid_ts.includes('T') ? row.paid_ts : `${row.paid_ts.replace(' ', 'T')}Z`);
+      if (def?.kind === 'subscription-month' && Number.isFinite(paidMs) && nowMs - paidMs > 33 * 86_400_000) {
+        continue;
+      }
+      if (def?.kind === 'subscription-year' && Number.isFinite(paidMs) && nowMs - paidMs > 367 * 86_400_000) {
+        continue;
+      }
+      seenOrders.add(row.id);
+      combined.push({ sku: row.sku, orderId: row.id, createdAt: row.paid_ts });
+    }
+  }
+
+  return combined;
 }
 
 export async function requestFingerprint(parts: string[]): Promise<string> {

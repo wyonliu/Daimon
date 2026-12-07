@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { canUseChatTurn, useChatTurn, getChatQuota } from '@/lib/subscription';
+import { syncServerEntitlements } from '@/lib/entitlements-client';
 import ChatPaywall from './ChatPaywall';
 import { getAnonymousId, track } from '@/lib/analytics';
 import { getRecentEntries } from '@/lib/ritual';
@@ -182,7 +183,15 @@ export default function ChatInterface({
 
   useEffect(() => {
     setQuota(getChatQuota());
+    if (canUseChatTurn()) setChatBlocked(false);
   }, [messages.length]);
+
+  useEffect(() => {
+    void syncServerEntitlements().then(() => {
+      setQuota(getChatQuota());
+      if (canUseChatTurn()) setChatBlocked(false);
+    });
+  }, []);
 
   const quickQuestions = zh
     ? [
@@ -471,15 +480,27 @@ export default function ChatInterface({
       )}
 
       {chatBlocked && !disableChat && (
-        <ChatPaywall pendingQuestion={pendingQuestion} turnsSpent={quota.maxFreePerDay} locale={locale} />
+        <ChatPaywall
+          pendingQuestion={pendingQuestion}
+          turnsSpent={quota.maxFreePerDay}
+          locale={locale}
+          onBonusUnlocked={() => {
+            setQuota(getChatQuota());
+            if (canUseChatTurn()) setChatBlocked(false);
+          }}
+        />
       )}
 
-      {!disableChat && !chatBlocked && !quota.unlimited && messages.length > 1 && quota.total <= 2 && (
+      {!disableChat && !chatBlocked && !quota.unlimited && (quota.packLeft > 0 || (messages.length > 1 && quota.total <= 2)) && (
         <div className="text-center mb-2">
           <p className="text-[11px] text-gold-500/75">
-            {zh
-              ? `今日免費深度推演剩餘 ${quota.freeLeftToday}/${quota.maxFreePerDay} 輪`
-              : `${quota.freeLeftToday}/${quota.maxFreePerDay} complimentary synthesis turns left today`}
+            {quota.packLeft > 0
+              ? (zh
+                  ? `深度追問餘額：免費 ${quota.freeLeftToday} 輪 + 暢聊包 ${quota.packLeft} 輪`
+                  : `Session balance: ${quota.freeLeftToday} daily + ${quota.packLeft} pack turns`)
+              : (zh
+                  ? `今日免費深度推演剩餘 ${quota.freeLeftToday}/${quota.maxFreePerDay} 輪`
+                  : `${quota.freeLeftToday}/${quota.maxFreePerDay} complimentary synthesis turns left today`)}
           </p>
         </div>
       )}

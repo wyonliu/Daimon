@@ -10,7 +10,7 @@ import {
   checkAndConsumeServerQuota,
 } from '@/lib/server/ai-cache';
 import { getSessionUser } from '@/lib/server/auth';
-import { listEntitlements } from '@/lib/server/payments';
+import { listActivePaidSkus } from '@/lib/server/payments';
 
 export async function POST(req: NextRequest) {
   const blocked = guardAiRequest(req, anyAiApiKey(), 'chat', 16);
@@ -35,13 +35,13 @@ export async function POST(req: NextRequest) {
 
     const sessionToken = req.cookies.get('daimon_session')?.value;
     const user = await getSessionUser(sessionToken).catch(() => null);
-    let isSubscriber = false;
-    if (user) {
-      const ents = await listEntitlements(user.id).catch(() => []);
-      isSubscriber = ents.some((e) =>
-        ['sanctuary-year', 'sanctuary-month', 'member-year', 'member-month', 'chat-pack'].includes(e.sku),
-      );
-    }
+    const activePaid = await listActivePaidSkus({
+      userId: user?.id ?? null,
+      anonymousId: typeof anonymousId === 'string' ? anonymousId : null,
+    }).catch(() => []);
+    const isSubscriber = activePaid.some((e) =>
+      ['sanctuary-year', 'sanctuary-month', 'member-year', 'member-month', 'chat-pack'].includes(e.sku),
+    );
 
     const ip = req.headers.get('cf-connecting-ip')
       || req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()

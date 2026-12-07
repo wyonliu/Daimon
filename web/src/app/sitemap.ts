@@ -1,17 +1,55 @@
 import type { MetadataRoute } from 'next';
+import { DAY_MASTER_ALMANAC } from '@/lib/seo-almanac';
+
+const ZODIAC_SIGNS = [
+  'aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo',
+  'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces',
+];
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://daimon.quest';
+  const base = (process.env.NEXT_PUBLIC_SITE_URL || 'https://daimon.quest').replace(/\/$/, '');
   const now = new Date();
-  return [
-    { url: `${base}/`, lastModified: now, changeFrequency: 'daily', priority: 1 },
+
+  const corePages: MetadataRoute.Sitemap = [
+    { url: `${base}/`, lastModified: now, changeFrequency: 'daily', priority: 1.0 },
+    { url: `${base}/almanac`, lastModified: now, changeFrequency: 'weekly', priority: 0.95 },
     { url: `${base}/daily`, lastModified: now, changeFrequency: 'daily', priority: 0.95 },
     { url: `${base}/oracle`, lastModified: now, changeFrequency: 'daily', priority: 0.9 },
     { url: `${base}/bond`, lastModified: now, changeFrequency: 'daily', priority: 0.9 },
-    { url: `${base}/match`, lastModified: now, changeFrequency: 'weekly', priority: 0.85 },
-    { url: `${base}/decisions`, lastModified: now, changeFrequency: 'weekly', priority: 0.85 },
-    { url: `${base}/pricing`, lastModified: now, changeFrequency: 'weekly', priority: 0.7 },
+    { url: `${base}/decisions`, lastModified: now, changeFrequency: 'weekly', priority: 0.88 },
+    { url: `${base}/naming`, lastModified: now, changeFrequency: 'weekly', priority: 0.85 },
+    { url: `${base}/timing`, lastModified: now, changeFrequency: 'weekly', priority: 0.85 },
+    { url: `${base}/pricing`, lastModified: now, changeFrequency: 'weekly', priority: 0.75 },
     { url: `${base}/privacy`, lastModified: now, changeFrequency: 'monthly', priority: 0.3 },
     { url: `${base}/terms`, lastModified: now, changeFrequency: 'monthly', priority: 0.3 },
+    { url: `${base}/refund`, lastModified: now, changeFrequency: 'monthly', priority: 0.3 },
   ];
+
+  const dayMasterPages: MetadataRoute.Sitemap = DAY_MASTER_ALMANAC.map((dm) => ({
+    url: `${base}/almanac/${dm.slug}`,
+    lastModified: now,
+    changeFrequency: 'weekly',
+    priority: 0.88,
+  }));
+
+  const zodiacPages: MetadataRoute.Sitemap = ZODIAC_SIGNS.map((sign) => ({
+    url: `${base}/zodiac/${sign}`,
+    lastModified: now,
+    changeFrequency: 'weekly',
+    priority: 0.82,
+  }));
+
+  const fortunePages: MetadataRoute.Sitemap = [];
+  for (let offset = -3; offset <= 14; offset++) {
+    const d = new Date(now.getTime() + offset * 86_400_000);
+    const iso = d.toISOString().slice(0, 10);
+    fortunePages.push({
+      url: `${base}/fortune/${iso}`,
+      lastModified: now,
+      changeFrequency: 'daily',
+      priority: 0.78,
+    });
+  }
+
+  return [...corePages, ...dayMasterPages, ...zodiacPages, ...fortunePages];
 }

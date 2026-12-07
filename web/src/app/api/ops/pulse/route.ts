@@ -1,0 +1,67 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getDaimonDatabase } from '@/lib/server/database';
+import { paymentsConfigured, SKU_CATALOG } from '@/lib/server/payments';
+import { guardRequest } from '@/lib/api-guard';
+
+export async function GET(req: NextRequest) {
+  const blocked = guardRequest(req, 'ops-pulse-read', 12);
+  if (blocked) return blocked;
+
+  const db = getDaimonDatabase();
+  let funnel: Record<string, unknown> = { dbAvailable: Boolean(db) };
+
+  if (db) {
+    try {
+      const [ordersRes, eventsRes, feedbackRes, invitesRes] = await Promise.all([
+        db
+          .prepare('SELECT status, sku, COUNT(*) AS cnt FROM orders GROUP BY status, sku')
+          .bind()
+          .all<{ status: string; sku: string; cnt: number }>()
+          .catch(() => ({ results: [] })),
+        db
+          .prepare(
+            "SELECT event_name, COUNT(*) AS cnt FROM product_events WHERE created_at >= datetime('now', '-7 days') GROUP BY event_name ORDER BY cnt DESC LIMIT 25",
+          )
+          .bind()
+          .all<{ event_name: string; cnt: number }>()
+          .catch(() => ({ results: [] })),
+        db
+          .prepare(
+            'SELECT COUNT(*) AS total, ROUND(AVG(rating), 2) AS avg_rating FROM product_feedback',
+          )
+          .bind()
+          .first<{ total: number; avg_rating: number | null }>()
+          .catch(() => null),
+        db
+          .prepare('SELECT COUNT(*) AS active_invites FROM match_invites WHERE expires_at > ?')
+          .bind(new Date().toISOString())
+          .first<{ active_invites: number }>()
+          .catch(() => null),
+      ]);
+
+      funnel = {
+        dbAvailable: true,
+        ordersByStatusAndSku: ordersRes.results ?? [],
+        events7d: eventsRes.results ?? [],
+        feedback: feedbackRes || { total: 0, avg_rating: null },
+        activeBondInvites: invitesRes?.active_invites ?? 0,
+      };
+    } catch {
+      funnel = { dbAvailable: true, queryError: true };
+    }
+  }
+
+  return NextResponse.json(
+    {
+      ok: true,
+      timestamp: new Date().toISOString(),
+      version: '0.9.0-r6',
+      payments: {
+        configured: paymentsConfigured(),
+        activeSkus: Object.keys(SKU_CATALOG).length,
+      },
+      funnel,
+    },
+    { headers: { 'Cache-Control': 'no-store, max-age=0' } },
+  );
+}

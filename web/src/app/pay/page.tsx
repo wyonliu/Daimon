@@ -42,6 +42,7 @@ function PaySheetContent() {
           sku: offer.sku,
           anonymousId,
           returnUrl,
+          locale,
         }),
       });
       const data = (await res.json()) as { checkoutUrl?: string; error?: string };

@@ -16,13 +16,16 @@ export async function POST(req: NextRequest) {
     const sku = typeof body.sku === 'string' ? body.sku : '';
     const anonymousId = typeof body.anonymousId === 'string' ? body.anonymousId : '';
     const returnUrl = typeof body.returnUrl === 'string' ? body.returnUrl : '/pricing';
+    const locale = typeof body.locale === 'string' ? body.locale : 'en';
     const user = await getSessionUser(req.cookies.get('daimon_session')?.value).catch(() => null);
 
     const result = await createCheckoutSession({
       sku,
       userId: user?.id ?? null,
+      userEmail: user?.email ?? null,
       anonymousId,
       returnUrl,
+      locale,
     });
     if ('error' in result) {
       return Response.json({ error: result.error }, { status: 400 });
