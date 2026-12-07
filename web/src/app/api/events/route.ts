@@ -11,6 +11,10 @@ const ALLOWED_EVENTS = new Set([
   'share_created',
   'paywall_viewed',
   'checkout_intent',
+  'checkout_sheet_viewed',
+  'checkout_initiated',
+  'purchase_verified',
+  'reading_calibrated',
   'daily_checkin',
   'journey_view',
   'feedback_submitted',
@@ -20,8 +24,22 @@ const ALLOWED_EVENTS = new Set([
 ]);
 
 const ALLOWED_PROPERTIES = new Set([
-  'has_profile', 'source', 'has_hour', 'interest_count', 'plan', 'price',
-  'rating', 'category', 'streak', 'enabled', 'share_type',
+  'has_profile',
+  'source',
+  'has_hour',
+  'interest_count',
+  'plan',
+  'price',
+  'sku',
+  'order_id',
+  'return_url',
+  'result',
+  'surface',
+  'rating',
+  'category',
+  'streak',
+  'enabled',
+  'share_type',
 ]);
 
 export async function POST(req: NextRequest) {

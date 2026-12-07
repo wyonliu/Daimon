@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
 
   if (db) {
     try {
-      const [ordersRes, eventsRes, feedbackRes, invitesRes] = await Promise.all([
+      const [ordersRes, eventsRes, active24hRes, feedbackRes, invitesRes] = await Promise.all([
         db
           .prepare('SELECT status, sku, COUNT(*) AS cnt FROM orders GROUP BY status, sku')
           .bind()
@@ -20,11 +20,18 @@ export async function GET(req: NextRequest) {
           .catch(() => ({ results: [] })),
         db
           .prepare(
-            "SELECT event_name, COUNT(*) AS cnt FROM product_events WHERE created_at >= datetime('now', '-7 days') GROUP BY event_name ORDER BY cnt DESC LIMIT 25",
+            "SELECT event, COUNT(*) AS cnt, COUNT(DISTINCT anonymous_id) AS unique_users FROM product_events WHERE created_at >= datetime('now', '-7 days') GROUP BY event ORDER BY cnt DESC LIMIT 25",
           )
           .bind()
-          .all<{ event_name: string; cnt: number }>()
+          .all<{ event: string; cnt: number; unique_users: number }>()
           .catch(() => ({ results: [] })),
+        db
+          .prepare(
+            "SELECT COUNT(DISTINCT anonymous_id) AS dau_24h, COUNT(*) AS events_24h FROM product_events WHERE created_at >= datetime('now', '-1 day')",
+          )
+          .bind()
+          .first<{ dau_24h: number; events_24h: number }>()
+          .catch(() => null),
         db
           .prepare(
             'SELECT COUNT(*) AS total, ROUND(AVG(rating), 2) AS avg_rating FROM product_feedback',
@@ -41,6 +48,8 @@ export async function GET(req: NextRequest) {
 
       funnel = {
         dbAvailable: true,
+        dau24h: active24hRes?.dau_24h ?? 0,
+        events24h: active24hRes?.events_24h ?? 0,
         ordersByStatusAndSku: ordersRes.results ?? [],
         events7d: eventsRes.results ?? [],
         feedback: feedbackRes || { total: 0, avg_rating: null },
@@ -55,7 +64,7 @@ export async function GET(req: NextRequest) {
     {
       ok: true,
       timestamp: new Date().toISOString(),
-      version: '0.9.0-r6',
+      version: '0.9.0-r7',
       payments: {
         configured: paymentsConfigured(),
         activeSkus: Object.keys(SKU_CATALOG).length,

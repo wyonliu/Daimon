@@ -51,6 +51,12 @@ export default function AlmanacHubPage() {
           >
             Dual-Chart Timing Sync · 雙人合盤同頻 →
           </Link>
+          <Link
+            href="/almanac/bonds"
+            className="px-5 py-3 rounded-xl border border-white/15 text-paper-200/85 text-xs font-medium hover:border-gold-500/40 hover:text-gold-300"
+          >
+            15 Element Compatibility Guide · 五行合盤大全 →
+          </Link>
         </div>
       </section>
 
