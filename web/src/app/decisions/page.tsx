@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import BirthForm, { BirthFormData } from '@/components/BirthForm';
 import { getProfile, saveProfile, UserProfile } from '@/lib/user-profile';
 import { useLocale } from '@/components/LocaleProvider';
+import { buildClientSoulMemoryContext, recordSoulMemory } from '@/lib/soul-memory';
 import {
   CareerDecisionDossier,
   RelationshipDecisionDossier,
@@ -139,11 +140,11 @@ export default function DecisionsStudioPage() {
           hour: profile.hour, minute: profile.minute, gender: profile.gender,
           longitude: profile.longitude, latitude: profile.latitude,
           tzMeridian: profile.tzMeridian, timeZone: profile.timeZone,
-          timeBasis: profile.timeBasis, question: q, locale,
+          timeBasis: profile.timeBasis, question: q, locale, soulMemory: buildClientSoulMemoryContext(6),
         }),
       });
       const data = await res.json();
-      if (data.bespokeVerdict) setBespokeVerdict(data.bespokeVerdict);
+      if (data.bespokeVerdict) { setBespokeVerdict(data.bespokeVerdict); recordSoulMemory({ kind: 'decision', summary: q }); }
     } finally { setAskingAi(false); }
   };
 

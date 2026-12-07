@@ -17,6 +17,7 @@ import { useLocale } from '@/components/LocaleProvider';
 import { findCity } from '@/lib/bazi/cities';
 import { getAnonymousId } from '@/lib/analytics';
 import { getRecentEntries } from '@/lib/ritual';
+import { buildClientSoulMemoryContext } from '@/lib/soul-memory';
 import { hasSkuAccess, isSanctuaryMember, syncServerEntitlements } from '@/lib/entitlements-client';
 
 function ReadingContent() {
@@ -60,6 +61,7 @@ function ReadingContent() {
   const [isTruncated, setIsTruncated] = useState(false);
   const [showInlinePaywall, setShowInlinePaywall] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
+  const [pendingYearPrompt, setPendingYearPrompt] = useState<string | null>(null);
 
   const handleShareReading = async () => {
     if (!bazi) return;
@@ -164,6 +166,7 @@ function ReadingContent() {
             evidenceGraph: calcData.evidenceGraph,
             anonymousId: getAnonymousId(),
             recentCheckIns,
+            soulMemory: buildClientSoulMemoryContext(8),
             blindTestVerdicts: storedBlind,
             voiceTone: uncutMode ? 'uncut' : 'sanctuary',
             isInitial: true,
@@ -368,7 +371,25 @@ function ReadingContent() {
                   locale={locale}
                   uncutMode={uncutMode}
                   onBlindVerdictsChanged={setBlindVerdicts}
+                  onInspectYear={(q) => { setPendingYearPrompt(q); setActiveTab('reading'); }}
                 />
+                <div className="sticky bottom-[4.6rem] z-30 mt-4">
+                  <button
+                    type="button"
+                    onClick={() => { navigator.vibrate?.(10); setActiveTab('reading'); }}
+                    className="w-full min-h-[48px] px-4 py-2.5 rounded-2xl border border-gold-400/50 bg-[#121217]/95 backdrop-blur-xl shadow-2xl flex items-center justify-between text-xs font-medium text-gold-200 press-effect"
+                  >
+                    <span className="flex items-center gap-2 truncate">
+                      <span className="w-2 h-2 rounded-full bg-gold-400 animate-pulse flex-shrink-0" />
+                      <span className="truncate">
+                        {initialReading
+                          ? (zh ? '守護靈深度合參已就緒 · 點此隨時開啟對話' : 'Daimon Live Synthesis Ready · Tap to Converse')
+                          : (zh ? `正在交叉校準：${bazi.dayMaster.stem}${bazi.dayMaster.element} × ${zodiac.sunSign.name}…` : `Calibrating ${bazi.dayMaster.elementEn} Core × ${zodiac.sunSign.name} Transits…`)}
+                      </span>
+                    </span>
+                    <span className="text-gold-300 ml-2 flex-shrink-0">→</span>
+                  </button>
+                </div>
                 {loading && (
                   <div className="mt-4 flex items-center justify-center gap-2 py-3 rounded-xl bg-gold-500/5 border border-gold-500/15">
                     <span className="relative flex h-2 w-2">
@@ -414,6 +435,8 @@ function ReadingContent() {
                       initialReading={initialReading}
                       locale={locale}
                       disableChat={showInlinePaywall}
+                      pendingYearPrompt={pendingYearPrompt}
+                      onClearPendingPrompt={() => setPendingYearPrompt(null)}
                     />
                     {showInlinePaywall && (
                       <InlinePaywall

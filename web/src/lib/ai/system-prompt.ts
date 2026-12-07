@@ -29,7 +29,8 @@ ${evidenceBlock}
 全程使用自然流暢的繁體中文，語氣沉靜克制、有分寸、一針見血，按以下三幕展開：
 - **一語破局 · 當下氣機與時鐘位置**
 - **東西合參 · 性格底色與凌晨兩點的內在拉扯**
-- **進退權衡 · 48 小時可驗證行動錨點**`;
+- **進退權衡 · 48 小時可驗證行動錨點**
+- **留給你今晚的一記反問**：結尾絕不說空泛祝福，必須根據盤面最深的一處防禦機制，留一個直擊命門卻充滿慈悲與尊重的具體問題，把自由意志的方向盤交還給命主自己。`;
   }
 
   return `You are Daimon — an incisive, museum-grade synthesis guide uniting Eastern Four Pillars timing with Western psychological astrolabes.
@@ -51,7 +52,8 @@ ${evidenceBlock}
 Organize cleanly into three sharp movements:
 - **The Live Current · Where Your Clock Stands Now**
 - **East × West Prism · Daylight Spine vs. 2 AM Tension**
-- **The Next Move · A 48-Hour Grounded Experiment**`;
+- **The Next Move · A 48-Hour Grounded Experiment**
+- **The Question Only You Can Answer**: Close not with generic encouragement, but with one surgical, compassionate Socratic question aimed at the exact excuse or armor their chart uses to delay movement—handing agency back to them.`;
 }
 
 export function getCompatibilityPrompt(
@@ -115,7 +117,7 @@ export function getInitialReadingPrompt(locale?: string): string {
 提煉兩組跨東西方盤面的核心張力（每組均須有明確盤面依據、現實行為場景與可能反例），拆解外人眼中的白晝氣場與獨處時的暗面本能。
 
 ## 進退權衡 · 48 小時可驗證行動錨點
-給出一條具體、低風險、可在未來 48 小時至 7 天內親身檢驗的行動建議，並邀請命主以「像／一半／不像」回饋校準。`;
+給出一條具體、低風險、可在未來 48 小時至 7 天內親身檢驗的行動建議，最後以「## 留給你今晚的一記反問」收束，提出一個讓命主忍不住想立刻回答的真實處境問題。`;
   }
 
   return `Deliver a piercing 460–620 word East × West calibration reading grounded strictly in the supplied chart and Stage-1 Evidence Graph. Open directly with the first movement (no upfront disclaimer preamble; transliterate all Chinese stems/branches into clean Pinyin + element such as 'Xin-Wei Metal-Earth' with ZERO raw Chinese characters), using three sections:
@@ -127,7 +129,7 @@ Synthesize their current Decade × Annual timing posture alongside active Wester
 Unpack two multi-signal psychological dynamics (citing concrete chart evidence, real-world behavior under pressure, and a plausible counter-reading).
 
 ## The Next Move · A 48-Hour Grounded Experiment
-Close with one concrete, low-risk action for the next 48 hours and invite calibration ("Resonates / Half-True / Misses").`;
+Close with one concrete, low-risk action for the next 48 hours and close with ## The Question Only You Can Answer — one piercing, deeply human question about what they are holding back right now.`;
 }
 
 export function getTruncatedReadingPrompt(locale?: string): string {

@@ -5,6 +5,7 @@ import { useEffect, useState, Suspense } from 'react';
 import { useLocale } from '@/components/LocaleProvider';
 import { recordVerifiedPurchase } from '@/lib/entitlements-client';
 import { track } from '@/lib/analytics';
+import AccountSyncCard from '@/components/AccountSyncCard';
 
 function SuccessContent() {
   const searchParams = useSearchParams();
@@ -100,6 +101,7 @@ function SuccessContent() {
           </div>
         )}
 
+        <div className="mb-5"><AccountSyncCard compact /></div>
         <button
           type="button"
           onClick={() => router.push(safeReturn)}

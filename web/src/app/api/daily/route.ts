@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
     const {
       year, month, day, hour, minute, gender,
       cityKey, longitude, latitude, tzMeridian, timeZone, timeBasis,
-      targetDate, locale, recentResonances,
+      targetDate, locale, recentResonances, soulMemory,
     } = body;
 
     if (!year || !month || !day) {
@@ -119,7 +119,8 @@ export async function POST(req: NextRequest) {
           .join(' | ')}`
       : '';
 
-    const systemPrompt = getDailyReadingPrompt(dailyDestiny, baziText, locale, guidance) + memoryLine;
+    const soulLine = typeof soulMemory === 'string' && soulMemory.trim() ? `\n\nLongitudinal Soul Memory (connect today's timing subtly to their ongoing life threads):\n${soulMemory.slice(0, 1200)}` : '';
+    const systemPrompt = getDailyReadingPrompt(dailyDestiny, baziText, locale, guidance) + memoryLine + soulLine;
     const encoder = new TextEncoder();
 
     const stream = new ReadableStream({

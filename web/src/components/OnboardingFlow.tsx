@@ -5,6 +5,7 @@ import { CITIES, searchCities, findCity } from '@/lib/bazi/cities';
 import { previewTrueSolarTime } from '@/lib/bazi/calculator';
 import { useLocale } from '@/components/LocaleProvider';
 import ElementalParticleCanvas from './ElementalParticleCanvas';
+import TactileBirthPicker from './TactileBirthPicker';
 
 interface OnboardingFlowProps {
   onComplete: (data: {
@@ -277,40 +278,16 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                 />
               </div>
 
-              <div>
-                <label className="block text-[11px] uppercase tracking-wider text-gold-400/90 mb-1.5">
-                  {zh ? '公曆出生年月日' : 'Gregorian Birth Date'}
-                </label>
-                <div className="grid grid-cols-3 gap-2">
-                  <select
-                    value={year}
-                    onChange={(e) => setYear(e.target.value)}
-                    className="bg-void-lighter border border-white/[0.09] rounded-xl px-3 py-2.5 text-sm text-xuan focus:border-gold-500/60 focus:outline-none"
-                  >
-                    {Array.from({ length: 100 }, (_, i) => currentYear - i).map((y) => (
-                      <option key={y} value={y}>{y}</option>
-                    ))}
-                  </select>
-                  <select
-                    value={month}
-                    onChange={(e) => setMonth(e.target.value)}
-                    className="bg-void-lighter border border-white/[0.09] rounded-xl px-3 py-2.5 text-sm text-xuan focus:border-gold-500/60 focus:outline-none"
-                  >
-                    {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
-                      <option key={m} value={m}>{String(m).padStart(2, '0')}{zh ? '月' : ''}</option>
-                    ))}
-                  </select>
-                  <select
-                    value={day}
-                    onChange={(e) => setDay(e.target.value)}
-                    className="bg-void-lighter border border-white/[0.09] rounded-xl px-3 py-2.5 text-sm text-xuan focus:border-gold-500/60 focus:outline-none"
-                  >
-                    {Array.from({ length: getDaysInMonth() }, (_, i) => i + 1).map((d) => (
-                      <option key={d} value={d}>{String(d).padStart(2, '0')}{zh ? '日' : ''}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
+              <TactileBirthPicker
+                year={Number(year) || 1995}
+                month={Number(month) || 6}
+                day={Number(day) || 15}
+                hour={hour === '' ? null : Number(hour)}
+                minute={Number(minute) || 0}
+                zh={zh}
+                onChangeDate={(y, m, d) => { setYear(String(y)); setMonth(String(m)); setDay(String(d)); }}
+                onChangeTime={(h, min) => { setHour(h === null ? '' : String(h)); setMinute(String(min)); }}
+              />
 
               <div>
                 <label className="block text-[11px] uppercase tracking-wider text-gold-400/90 mb-1.5">

@@ -8,6 +8,7 @@ import { useLocale } from '@/components/LocaleProvider';
 import Link from 'next/link';
 import FeedbackCard from '@/components/FeedbackCard';
 import PushOptIn from '@/components/PushOptIn';
+import AccountSyncCard from '@/components/AccountSyncCard';
 import { deleteAllDaimonData, downloadDaimonData } from '@/lib/data-control';
 import { getAnalyticsConsent, setAnalyticsConsent, track, type AnalyticsConsent } from '@/lib/analytics';
 
@@ -192,6 +193,7 @@ export default function SettingsPage() {
 
         {/* Push reminder */}
         <section className="glass-card rounded-2xl p-6">
+          <div className="mb-4"><AccountSyncCard /></div>
           <PushOptIn locale={locale} />
         </section>
 

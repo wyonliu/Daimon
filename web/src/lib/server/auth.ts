@@ -63,7 +63,7 @@ export const isValidEmail = (email: string): boolean =>
   /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) && email.length <= 254;
 
 /** 申请魔法链接。返回是否已发出（未配置邮件服务时 false）。 */
-export async function requestMagicLink(email: string): Promise<{ sent: boolean }> {
+export async function requestMagicLink(email: string, anonymousId?: string): Promise<{ sent: boolean }> {
   const db = getDaimonDatabase();
   if (!db || !isValidEmail(email)) return { sent: false };
   const token = generateToken();
@@ -72,8 +72,9 @@ export async function requestMagicLink(email: string): Promise<{ sent: boolean }
     'INSERT INTO auth_tokens (token_hash, email, expires_at) VALUES (?, ?, ?)'
   ).bind(hash, email.toLowerCase(), isoAfter(TOKEN_TTL_MINUTES)).run();
 
-  const base = (process.env.APP_BASE_URL || 'https://daimon-aqa.pages.dev').replace(/\/$/, '');
-  const link = `${base}/api/auth/verify?token=${token}`;
+  const base = (process.env.APP_BASE_URL || 'https://daimon.quest').replace(/\/$/, '');
+  const anonQuery = anonymousId && /^[A-Za-z0-9_-]{8,64}$/.test(anonymousId) ? `&anon=${encodeURIComponent(anonymousId)}` : '';
+  const link = `${base}/api/auth/verify?token=${token}${anonQuery}`;
   const sent = await sendMagicLinkEmail(email.toLowerCase(), link);
   return { sent };
 }

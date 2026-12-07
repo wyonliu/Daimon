@@ -6,6 +6,7 @@ import { callLlm, aiConfigured } from '@/lib/ai/provider';
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const soulMem = typeof body.soulMemory === 'string' && body.soulMemory.trim() ? `\nRecent Soul Memory:\n${body.soulMemory.slice(0, 1000)}` : '';
     const year = Number(body.year) || 1994;
     const month = Number(body.month) || 6;
     const day = Number(body.day) || 15;
@@ -44,12 +45,12 @@ export async function POST(req: NextRequest) {
           ? `本命日主：${bazi.dayMaster}（喜用：${bazi.favorableElements.join('、')}）
 此刻流時：${cast.momentPillars.hour}｜卦象：${cast.hexagram.titleZh}（裁決：${cast.verdictTitleZh}）
 底稿信號：${cast.uncutGuidanceZh}
-求問者問題：「${question}」
+求問者問題：「${question}」${soulMem}
 請直接給出針對此問題的當下破局判斷與 24 小時內的具體分寸：`
           : `Natal Day Master: ${bazi.dayMaster} (Favorable: ${bazi.favorableElements.join(', ')})
 Hexagram: ${cast.hexagram.titleEn} (Verdict: ${cast.verdictTitleEn})
 Baseline signal: ${cast.uncutGuidanceEn}
-Seeker's Question: "${question}"
+Seeker's Question: "${question}"${soulMem}
 Give a direct, piercing read on this exact question and one 24-hour tactical boundary:`,
         maxTokens: 260,
         timeoutMs: 8500,

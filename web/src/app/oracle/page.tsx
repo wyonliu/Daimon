@@ -10,6 +10,7 @@ import { useLocale } from '@/components/LocaleProvider';
 import { MomentaryOracleCast, OracleQuestionCategory } from '@/lib/bazi/momentary-oracle';
 import { generateQuoteCard, shareOrDownloadCanvas } from '@/lib/share-image';
 import { track } from '@/lib/analytics';
+import { buildClientSoulMemoryContext, recordSoulMemory } from '@/lib/soul-memory';
 
 const CATEGORIES: { id: OracleQuestionCategory; zh: string; en: string; sampleZh: string; sampleEn: string }[] = [
   {
@@ -85,12 +86,12 @@ export default function MomentaryOraclePage() {
           category,
           question: finalQuestion,
           locale,
-          voiceTone: uncutMode ? 'uncut' : 'sanctuary',
+          voiceTone: uncutMode ? 'uncut' : 'sanctuary', soulMemory: buildClientSoulMemoryContext(6),
         }),
       });
       if (!res.ok) throw new Error('Oracle cast failed');
       const data = await res.json();
-      setResult(data.cast);
+      setResult(data.cast); recordSoulMemory({ kind: 'oracle', summary: finalQuestion, ganZhi: data.cast?.momentPillars?.hour, verdict: data.cast?.verdict });
       setBespokeCounsel(data.bespokeCounsel || null);
       track('momentary_oracle_cast', { category, verdict: data.cast?.verdict });
       if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {

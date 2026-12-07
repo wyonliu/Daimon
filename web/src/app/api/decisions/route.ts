@@ -17,6 +17,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
+    const soulMem = typeof body.soulMemory === 'string' && body.soulMemory.trim() ? `\nRecent Soul Memory:\n${body.soulMemory.slice(0, 1000)}` : '';
     const birthSrc = (body.birth && typeof body.birth === 'object') ? body.birth : body;
     const {
       kind, type,
@@ -71,9 +72,9 @@ export async function POST(req: NextRequest) {
             : 'You are Daimon\'s Executive Career & Venture Timing Strategist. Grounded in the deterministic timing dossier below, answer the user\'s exact dilemma in 80–120 crisp words of pure English (zero Chinese characters; lead with a clear strategic leaning, then name the exact leverage or downside hedge).',
           user: zh
             ? `日主喜用：${bazi.favorableElements.join('、')}｜當前定調：${dossier.verdictZh}（準備度 ${dossier.readinessScore}/100）｜高分月份：${dossier.monthlyWindows.slice(0, 3).map((w) => w.yearMonth).join(', ')}
-用戶真實抉擇：「${question}」`
+用戶真實抉擇：「${question}」${soulMem}`
             : `Favorable elements: ${bazi.favorableElements.join(', ')} | Current verdict: ${dossier.verdictEn} (Readiness ${dossier.readinessScore}/100) | Top months: ${dossier.monthlyWindows.slice(0, 3).map((w) => w.yearMonth).join(', ')}
-User Dilemma: "${question}"`,
+User Dilemma: "${question}"${soulMem}`,
           maxTokens: 280,
           timeoutMs: 8500,
         });

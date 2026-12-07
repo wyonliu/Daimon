@@ -15,6 +15,7 @@ interface BaziChartProps {
   locale?: string;
   uncutMode?: boolean;
   onBlindVerdictsChanged?: (verdicts: StoredBlindVerdict[]) => void;
+  onInspectYear?: (prompt: string) => void;
 }
 
 const EC: Record<string, string> = {
@@ -71,10 +72,12 @@ function InteractiveCycleTimeline({
   daYun,
   annualTimeline,
   zh,
+  onInspectYear,
 }: {
   daYun: DaYunPillar[];
   annualTimeline: LiuNianInfo[];
   zh: boolean;
+  onInspectYear?: (prompt: string) => void;
 }) {
   const validDecades = useMemo(() => daYun.filter((d) => d.ganZhi), [daYun]);
   const currentYear = new Date().getFullYear();
@@ -262,6 +265,22 @@ function InteractiveCycleTimeline({
               <span className="text-gold-500 font-serif mt-0.5">◈</span>
               <span>{zh ? selectedYear.verificationCueZh : selectedYear.verificationCueEn}</span>
             </div>
+          )}
+          {onInspectYear && (
+            <button
+              type="button"
+              onClick={() => {
+                navigator.vibrate?.(10);
+                const q = zh
+                  ? `請針對我 ${selectedYear.year} 年（${selectedYear.ganZhi}流年，${selectedYear.age}歲，勢能 ${selectedYear.score}/100）深扒：這一年我最核心的機會窗口、暗藏雷區與具體進退劇本是什麼？`
+                  : `Deep-dive my ${selectedYear.year} annual window (age ${selectedYear.age}, momentum ${selectedYear.score}/100, ${selectedYear.tenGodEn}): what is my highest-leverage move and the exact trap to avoid in ${selectedYear.year}?`;
+                onInspectYear(q);
+              }}
+              className="mt-3 w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-gold-500/40 bg-gold-500/[0.10] hover:bg-gold-500/[0.18] text-xs font-medium text-gold-200 flex items-center justify-between press-effect"
+            >
+              <span>{zh ? `✦ 讓守護靈深扒 ${selectedYear.year} 流年攻守劇本` : `✦ Ask Daimon to Unpack ${selectedYear.year} in Depth`}</span>
+              <span>→</span>
+            </button>
           )}
         </div>
       )}
@@ -479,7 +498,7 @@ function PillarCard({ label, labelCn, pillar, isDayMaster, zh }: {
 
 // ==================== Main Component ====================
 
-export default function BaziChart({ bazi, zodiac, evidenceGraph, locale = 'zh-TW', uncutMode = false, onBlindVerdictsChanged }: BaziChartProps) {
+export default function BaziChart({ bazi, zodiac, evidenceGraph, locale = 'zh-TW', uncutMode = false, onBlindVerdictsChanged, onInspectYear }: BaziChartProps) {
   const zh = locale === 'zh-TW';
   const [showMasterDraft, setShowMasterDraft] = useState(false);
   const editorial = useMemo(() => generateEditorialWhisper(bazi, bazi.month.tenGod), [bazi]);
@@ -692,6 +711,7 @@ export default function BaziChart({ bazi, zodiac, evidenceGraph, locale = 'zh-TW
           daYun={bazi.daYun}
           annualTimeline={bazi.annualTimeline}
           zh={zh}
+          onInspectYear={onInspectYear}
         />
       ) : bazi.unknownHourAnalysis ? (
         <UnknownHourCalibrator analysis={bazi.unknownHourAnalysis} zh={zh} />

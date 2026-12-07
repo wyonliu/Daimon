@@ -11,7 +11,8 @@ export async function POST(req: NextRequest) {
     if (!isValidEmail(email)) {
       return Response.json({ error: 'Invalid email' }, { status: 400 });
     }
-    const result = await requestMagicLink(email);
+    const anon = typeof body.anonymousId === 'string' ? body.anonymousId.trim() : '';
+    const result = await requestMagicLink(email, anon);
     // 防枚举：无论邮箱是否存在都返回相同口径
     return Response.json({ ok: true, sent: result.sent });
   } catch {

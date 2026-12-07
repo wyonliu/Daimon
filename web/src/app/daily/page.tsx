@@ -16,6 +16,7 @@ import StreakBadge from '@/components/StreakBadge';
 import DailyCheckIn from '@/components/DailyCheckIn';
 import { getCurrentStreak, getRecentEntries, getStats, RitualStats } from '@/lib/ritual';
 import { getAnonymousId, track } from '@/lib/analytics';
+import { buildClientSoulMemoryContext } from '@/lib/soul-memory';
 
 const TEN_GOD_ZH: Record<string, string> = { 劫财: '劫財', 伤官: '傷官', 偏财: '偏財', 正财: '正財', 七杀: '七殺' };
 const traditionalize = (value: string) => value
@@ -342,6 +343,7 @@ export default function DailyPage() {
           gender: prof.gender,
           anonymousId: getAnonymousId(),
           recentCheckIns,
+          soulMemory: buildClientSoulMemoryContext(6),
           locale,
         }),
       });

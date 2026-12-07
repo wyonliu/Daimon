@@ -5,6 +5,7 @@ import { canUseChatTurn, useChatTurn, getChatQuota } from '@/lib/subscription';
 import ChatPaywall from './ChatPaywall';
 import { getAnonymousId, track } from '@/lib/analytics';
 import { getRecentEntries } from '@/lib/ritual';
+import { buildClientSoulMemoryContext, recordSoulMemory } from '@/lib/soul-memory';
 import { generateQuoteCard, shareOrDownloadCanvas } from '@/lib/share-image';
 
 interface Message {
@@ -26,6 +27,8 @@ interface ChatInterfaceProps {
   locale?: string;
   onReadingUpdate?: (text: string) => void;
   disableChat?: boolean;
+  pendingYearPrompt?: string | null;
+  onClearPendingPrompt?: () => void;
 }
 
 function renderMarkdown(text: string): string {
@@ -115,6 +118,8 @@ export default function ChatInterface({
   initialReading,
   locale = 'zh-TW',
   disableChat,
+  pendingYearPrompt = null,
+  onClearPendingPrompt,
 }: ChatInterfaceProps) {
   const zh = locale === 'zh-TW';
   const storageKey = chartHashKey(baziText);
@@ -244,6 +249,14 @@ export default function ChatInterface({
     setExportingQuoteIdx(null);
   };
 
+  useEffect(() => {
+    if (pendingYearPrompt && !isStreaming) {
+      onClearPendingPrompt?.();
+      void sendMessage(pendingYearPrompt);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingYearPrompt]);
+
   const sendMessage = async (text: string) => {
     if (!text.trim() || isStreaming) return;
 
@@ -254,6 +267,7 @@ export default function ChatInterface({
       return;
     }
 
+    recordSoulMemory({ kind: 'chat_question', summary: text.trim() });
     const userMessage: Message = { role: 'user', content: text.trim() };
     const newMessages = [...messages, userMessage];
     setMessages(newMessages);
@@ -284,6 +298,7 @@ export default function ChatInterface({
           voiceTone,
           anonymousId: getAnonymousId(),
           recentCheckIns,
+          soulMemory: buildClientSoulMemoryContext(8),
           isInitial: false,
           locale,
         }),

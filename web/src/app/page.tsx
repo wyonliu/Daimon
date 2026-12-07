@@ -11,13 +11,16 @@ import { calculateDailyDestiny } from '@/lib/bazi/daily';
 import Link from 'next/link';
 import { useLocale } from '@/components/LocaleProvider';
 import { track } from '@/lib/analytics';
+import BondWeatherStrip from '@/components/BondWeatherStrip';
+import { getDiurnalAtmosphere } from '@/lib/soul-memory';
 
 export default function Home() {
   const [loading, setLoading] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [profile, setProfileState] = useState<UserProfile | null>(null);
-  const [uncutHero, setUncutHero] = useState(false);
+  const diurnal = useMemo(() => getDiurnalAtmosphere(), []);
+  const [uncutHero, setUncutHero] = useState(() => getDiurnalAtmosphere().isLateNight);
   const router = useRouter();
   const { t, locale, setLocale } = useLocale();
   const zh = locale === 'zh-TW';
@@ -178,8 +181,11 @@ export default function Home() {
         <section className="relative z-10 max-w-2xl w-full mx-auto px-5 pt-10 pb-8 space-y-7">
           <ElementalParticleCanvas element={activeElement} intensity={0.75} size={300} className="absolute -top-6 left-1/2 -translate-x-1/2 opacity-25 -z-10" />
 
-          {/* Editorial Oracle Whisper Card */}
-          <div className="relative space-y-5 pt-2">
+          <div className="rounded-2xl border border-gold-500/20 bg-white/[0.02] px-4 py-2.5">
+            <span className="text-[10px] tracking-[0.22em] uppercase text-gold-300 font-medium block">{zh ? diurnal.greetingZh : diurnal.greetingEn}</span>
+            <p className="text-[11px] text-paper-300/70 mt-0.5 leading-relaxed">{zh ? diurnal.sublineZh : diurnal.sublineEn}</p>
+          </div>
+          <div className="relative space-y-5 pt-1">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[10px] tracking-[0.22em] uppercase text-gold-400/90 font-medium truncate">
                 {zh
@@ -226,6 +232,8 @@ export default function Home() {
               </div>
             </div>
           </div>
+
+          <BondWeatherStrip userBazi={liveSnapshot.bazi} zh={zh} />
 
           {/* High-Addiction Action Grid */}
           <div className="space-y-3 pt-2">

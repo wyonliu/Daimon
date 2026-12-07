@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
     const {
       messages, baziText, zodiacText, evidenceGraph, evidencePromptBlock,
       isInitial, truncated, locale, anonymousId,
-      recentResonances, recentCheckIns, blindTestVerdicts, voiceTone,
+      recentResonances, recentCheckIns, blindTestVerdicts, voiceTone, soulMemory,
     } = body;
 
     if (!isPlainText(baziText, 16_000) || !isPlainText(zodiacText, 8_000)) {
@@ -117,6 +117,7 @@ export async function POST(req: NextRequest) {
       + evidenceAddendum
       + resonanceAddendum
       + blindMemoryAddendum
+      + (typeof soulMemory === 'string' && soulMemory.trim() ? `\n\n## Longitudinal Soul Memory (Weave Continuity Naturally)\n${soulMemory.slice(0, 1800)}` : '')
       + uncutAddendum;
 
     const chatMessages: { role: string; content: string }[] = [];

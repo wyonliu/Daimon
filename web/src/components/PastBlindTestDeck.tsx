@@ -8,6 +8,7 @@ import {
   BlindPastCard,
 } from '@/lib/bazi/blind-test';
 import { track } from '@/lib/analytics';
+import { recordSoulMemory } from '@/lib/soul-memory';
 
 export interface StoredBlindVerdict {
   year: number;
@@ -61,7 +62,14 @@ export default function PastBlindTestDeck({
   const handleRateCard = (card: BlindPastCard, verdict: BlindHitVerdict) => {
     const next = { ...verdicts, [card.year]: verdict };
     setVerdicts(next);
+    navigator.vibrate?.([8, 20]);
     track('blind_test_rated', { year: card.year, axis: card.axis, verdict });
+    recordSoulMemory({
+      kind: 'blind_hit',
+      summary: `Year ${card.year} (${card.ganZhi}): seeker rated "${verdict}" on ${card.triggerBadgeEn}`,
+      ganZhi: card.ganZhi,
+      verdict,
+    });
 
     const serialized: StoredBlindVerdict[] = suite.cards
       .filter((c) => next[c.year])

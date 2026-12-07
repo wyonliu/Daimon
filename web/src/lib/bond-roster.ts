@@ -141,7 +141,7 @@ export function computeDailyBondWeather(
   person: BondRosterPerson,
   now = new Date(),
 ): DailyBondWeather {
-  const partnerBazi = calculateBazi(person.year, person.month, person.day, person.hour ?? 12, person.gender);
+  const partnerBazi = calculateBazi(person.year, person.month, person.day, person.hour, person.gender);
   const syn = analyzeCompatibility(userBazi, partnerBazi, person.mode);
 
   const solar = Solar.fromYmd(now.getFullYear(), now.getMonth() + 1, now.getDate());
@@ -181,14 +181,14 @@ export function computeDailyBondWeather(
       ? `今日流日（${dStem}${dBranch}）正沖 ${person.name} 的日支核心宮——TA 今天神經偏緊繃，別在文字訊息裡追問態度，給足空間反而加分。`
       : `今日流日正沖你的日支宮——你容易把 ${person.name} 無心的慢回覆放大解讀；先忙自己的主線，傍晚再輕鬆開口。`;
     todayScriptEn = clashesB
-      ? `Today’s ${dStem}${dBranch} pillar agitates ${person.name}’s core palace — their bandwidth is tight. Skip heavy text threads; give clean space.`
+      ? `Today’s solar pillar agitates ${person.name}’s core palace — their bandwidth is tight. Skip heavy text threads; give clean space.`
       : `Today’s pillar triggers your own relational nerve — don’t project urgency onto ${person.name}’s pauses.`;
   } else if (todayTemperature >= 82 && person.mode === 'romantic') {
     weatherState = 'magnetic-peak';
     badgeZh = `引力升溫日 · ${todayTemperature}°`;
     badgeEn = `Magnetic Peak · ${todayTemperature}°`;
     todayScriptZh = `今日「${todayBranchEl}」氣場同時滋養雙方命盤——極適合約見面、聊平時沒說透的真心話，默契度拉滿。`;
-    todayScriptEn = `Today’s ${dStem}${dBranch} current warms both charts simultaneously — prime evening for face-to-face candor and unguarded chemistry.`;
+    todayScriptEn = `Today’s ${todayBranchEl} current warms both charts simultaneously — prime evening for face-to-face candor and unguarded chemistry.`;
   } else if (todayTemperature >= 76) {
     weatherState = 'deal-flow';
     badgeZh = `同頻拍板日 · ${todayTemperature}°`;
