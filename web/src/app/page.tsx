@@ -1,10 +1,13 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import BirthForm, { BirthFormData } from '@/components/BirthForm';
 import OnboardingFlow from '@/components/OnboardingFlow';
-import { saveProfile, hasProfile, getProfile, UserProfile } from '@/lib/user-profile';
+import ElementalParticleCanvas from '@/components/ElementalParticleCanvas';
+import { saveProfile, getProfile, UserProfile } from '@/lib/user-profile';
+import { calculateBazi } from '@/lib/bazi/calculator';
+import { calculateDailyDestiny } from '@/lib/bazi/daily';
 import Link from 'next/link';
 import { useLocale } from '@/components/LocaleProvider';
 import { track } from '@/lib/analytics';
@@ -14,10 +17,11 @@ export default function Home() {
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [profile, setProfileState] = useState<UserProfile | null>(null);
+  const [uncutHero, setUncutHero] = useState(false);
   const router = useRouter();
-  const { t } = useLocale();
+  const { t, locale, setLocale } = useLocale();
+  const zh = locale === 'zh-TW';
 
-  // Check if user is new (no profile saved)
   useEffect(() => {
     setMounted(true);
     const p = getProfile();
@@ -29,52 +33,29 @@ export default function Home() {
     track('landing_view', { has_profile: Boolean(p) });
   }, []);
 
-  // Quick action: re-run last reading with saved profile
-  const handleContinueReading = () => {
-    if (!profile) return;
-    track('chart_opened', { source: 'returning_home' });
-    const params = new URLSearchParams({
-      y: String(profile.year),
-      m: String(profile.month),
-      d: String(profile.day),
-      n: profile.name,
-      g: profile.gender,
-    });
-    if (profile.hour !== null) {
-      params.set('h', String(profile.hour));
-      params.set('min', String(profile.minute));
-      if (profile.cityKey) params.set('city', profile.cityKey);
-      if (typeof profile.longitude === 'number') params.set('lon', String(profile.longitude));
-      if (typeof profile.tzMeridian === 'number') params.set('tzm', String(profile.tzMeridian));
-      if (profile.timeZone) params.set('tzid', profile.timeZone);
-      params.set('tb', profile.timeBasis);
+  // Instant client-side zero-latency Oracle Whisper for returning users
+  const liveSnapshot = useMemo(() => {
+    if (!profile) return null;
+    try {
+      const bazi = calculateBazi(profile.year, profile.month, profile.day, profile.hour, profile.gender, {
+        minute: profile.minute,
+        longitude: profile.longitude,
+        tzMeridian: profile.tzMeridian,
+        timeZone: profile.timeZone,
+        timeBasis: profile.timeBasis,
+      });
+      const daily = calculateDailyDestiny(bazi);
+      return { bazi, daily };
+    } catch {
+      return null;
     }
-    router.push(`/reading?${params.toString()}`);
-  };
+  }, [profile]);
 
-  const handleOpenDaily = () => {
-    track('daily_view', { source: 'returning_home' });
-    router.push('/daily');
-  };
-
-  const handleSubmit = async (data: BirthFormData) => {
-    setLoading(true);
-    track('profile_completed', { source: 'birth_form', has_hour: data.hour !== null });
-    saveProfile({
-      name: data.name || '求問者',
-      year: data.year,
-      month: data.month,
-      day: data.day,
-      hour: data.hour,
-      minute: data.minute,
-      cityKey: data.cityKey,
-      longitude: data.longitude,
-      tzMeridian: data.tzMeridian,
-      timeZone: data.timeZone,
-      timeBasis: data.timeBasis,
-      gender: data.gender,
-      savedAt: new Date().toISOString(),
-    });
+  const buildReadingQuery = (data: {
+    year: number; month: number; day: number; hour: number | null; minute: number;
+    cityKey?: string; longitude?: number; tzMeridian?: number; timeZone?: string;
+    timeBasis: 'standard' | 'true-solar'; name: string; gender: 'male' | 'female';
+  }) => {
     const params = new URLSearchParams({
       y: String(data.year),
       m: String(data.month),
@@ -91,7 +72,35 @@ export default function Home() {
       if (data.timeZone) params.set('tzid', data.timeZone);
       params.set('tb', data.timeBasis);
     }
-    router.push(`/reading?${params.toString()}`);
+    return params.toString();
+  };
+
+  const handleContinueReading = () => {
+    if (!profile) return;
+    track('chart_opened', { source: 'returning_home' });
+    router.push(`/reading?${buildReadingQuery(profile)}`);
+  };
+
+  const handleSubmit = async (data: BirthFormData) => {
+    setLoading(true);
+    track('profile_completed', { source: 'birth_form', has_hour: data.hour !== null });
+    const nextProfile: UserProfile = {
+      name: data.name || (zh ? '求問者' : 'Seeker'),
+      year: data.year,
+      month: data.month,
+      day: data.day,
+      hour: data.hour,
+      minute: data.minute,
+      cityKey: data.cityKey,
+      longitude: data.longitude,
+      tzMeridian: data.tzMeridian,
+      timeZone: data.timeZone,
+      timeBasis: data.timeBasis,
+      gender: data.gender,
+      savedAt: new Date().toISOString(),
+    };
+    saveProfile(nextProfile);
+    router.push(`/reading?${buildReadingQuery(nextProfile)}`);
   };
 
   const handleOnboardingComplete = (data: {
@@ -100,9 +109,8 @@ export default function Home() {
     name: string; gender: 'male' | 'female'; interests: string[];
   }) => {
     track('profile_completed', { source: 'onboarding', has_hour: data.hour !== null, interest_count: data.interests.length });
-    // Save profile
-    saveProfile({
-      name: data.name || '求問者',
+    const nextProfile: UserProfile = {
+      name: data.name || (zh ? '求問者' : 'Seeker'),
       year: data.year,
       month: data.month,
       day: data.day,
@@ -115,9 +123,8 @@ export default function Home() {
       timeBasis: data.timeBasis,
       gender: data.gender,
       savedAt: new Date().toISOString(),
-    });
-
-    // Save interests for personalized readings
+    };
+    saveProfile(nextProfile);
     if (typeof window !== 'undefined' && data.interests.length > 0) {
       try {
         localStorage.setItem('daimon_interests', JSON.stringify(data.interests));
@@ -125,346 +132,232 @@ export default function Home() {
         // ignore
       }
     }
-
-    // Navigate to reading
-    const params = new URLSearchParams({
-      y: String(data.year),
-      m: String(data.month),
-      d: String(data.day),
-      n: data.name,
-      g: data.gender,
-    });
-    if (data.hour !== null) {
-      params.set('h', String(data.hour));
-      params.set('min', String(data.minute));
-      if (data.cityKey) params.set('city', data.cityKey);
-      if (typeof data.longitude === 'number') params.set('lon', String(data.longitude));
-      if (typeof data.tzMeridian === 'number') params.set('tzm', String(data.tzMeridian));
-      if (data.timeZone) params.set('tzid', data.timeZone);
-      params.set('tb', data.timeBasis);
-    }
-    router.push(`/reading?${params.toString()}`);
+    router.push(`/reading?${buildReadingQuery(nextProfile)}`);
   };
 
-  // Show onboarding for new users
   if (mounted && showOnboarding) {
     return <OnboardingFlow onComplete={handleOnboardingComplete} />;
   }
 
+  const activeElement = (liveSnapshot?.bazi.dayMaster.elementEn as 'Wood' | 'Fire' | 'Earth' | 'Metal' | 'Water') || 'Metal';
+
   return (
-    <main className="min-h-screen flex flex-col">
-
-      {/* Hero */}
-      <section className="relative flex flex-col items-center justify-center px-4 pt-20 pb-16 sm:pt-28 sm:pb-24 overflow-hidden">
-        {/* Background glow */}
-        <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
-          <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[600px] rounded-full bg-gold-500/[0.04] blur-[120px]" />
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[200px] h-[200px] rounded-full bg-gold-500/[0.06] blur-[80px]" />
-        </div>
-
-        <div className="relative z-10 text-center max-w-3xl mx-auto">
-          {/* Floating sigil */}
-          <div className="inline-block mb-8 slide-up">
-            <div className="w-20 h-20 mx-auto rounded-full bg-gradient-to-br from-gold-500/20 to-gold-700/10 border border-gold-500/30 flex items-center justify-center glow-gold-soft animate-float">
-              <span className="text-4xl chinese-char text-gold-500">{'\u547d'}</span>
-            </div>
-          </div>
-
-          {profile ? (
-            <>
-              <h1 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight mb-3 slide-up slide-up-delay-1">
-                <span className="text-gradient-gold">歡迎回來，{profile.name}</span>
-              </h1>
-              <p className="text-sm sm:text-base text-gray-500 mb-10 slide-up slide-up-delay-2">
-                你的命盤已保存 · {profile.year}/{String(profile.month).padStart(2, '0')}/{String(profile.day).padStart(2, '0')}
-              </p>
-            </>
-          ) : (
-            <>
-              <h1 className="font-display text-5xl sm:text-6xl md:text-7xl font-bold tracking-tight mb-6 slide-up slide-up-delay-1">
-                <span className="text-gradient-gold">{t('hero.title')}</span>
-              </h1>
-
-              <p className="text-lg sm:text-xl text-gray-400 max-w-2xl mx-auto leading-relaxed mb-4 slide-up slide-up-delay-2">
-                {t('hero.subtitle')}
-              </p>
-
-              <div className="flex items-center justify-center gap-3 text-xs text-gray-500 mb-10 slide-up slide-up-delay-2">
-                <span>{t('hero.trust1')}</span>
-                <span className="text-gold-500/30">&middot;</span>
-                <span>{t('hero.trust2')}</span>
-                <span className="text-gold-500/30">&middot;</span>
-                <span>{t('hero.trust3')}</span>
-              </div>
-
-              <a
-                href="#reading"
-                className="inline-flex items-center gap-2 px-8 py-4 rounded-full bg-gradient-to-r from-gold-700 via-gold-500 to-gold-700 text-void font-semibold text-lg glow-gold-soft hover:glow-gold press-effect btn-shimmer transition-all duration-300 slide-up slide-up-delay-3"
-              >
-                {t('hero.cta')}
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                </svg>
-              </a>
-            </>
+    <main className="min-h-screen flex flex-col pb-24 relative">
+      {/* Minimal Museum Header */}
+      <header className="relative z-20 max-w-4xl w-full mx-auto px-5 pt-5 flex items-center justify-between">
+        <div className="flex items-center gap-2.5">
+          <span className="font-display text-sm tracking-[0.28em] uppercase text-gold-400 font-semibold">DAIMON</span>
+          {liveSnapshot && (
+            <span className="text-[10px] font-mono text-paper-300/45 hidden sm:inline">
+              · {liveSnapshot.daily.liuRi.ganZhi}{zh ? '日' : ''}
+            </span>
           )}
         </div>
-      </section>
+        <div className="flex items-center gap-2.5">
+          <Link href="/settings" className="text-xs text-paper-300/60 hover:text-gold-400 transition-colors px-2 py-1">
+            {zh ? '設定' : 'Account'}
+          </Link>
+          <Link href="/pricing" className="text-xs text-gold-400/90 hover:text-gold-300 transition-colors px-2 py-1">
+            {zh ? '聖殿' : 'Sanctuary'}
+          </Link>
+          <button
+            type="button"
+            onClick={() => setLocale(zh ? 'en' : 'zh-TW')}
+            className="text-[11px] px-2.5 py-1 rounded-full border border-white/12 text-paper-200/85 hover:border-gold-500/45 transition-colors"
+          >
+            {zh ? 'EN' : '繁中'}
+          </button>
+        </div>
+      </header>
 
-      {/* Returning user: quick actions */}
-      {profile && (
-        <section id="reading" className="px-4 pb-12 sm:pb-20 scroll-mt-8">
-          <div className="max-w-lg mx-auto space-y-3">
-            {/* Primary: the daily return loop */}
-            <button
-              onClick={handleOpenDaily}
-              className="w-full p-5 rounded-2xl bg-gradient-to-r from-gold-700 via-gold-500 to-gold-700 text-void press-effect btn-shimmer text-left flex items-center justify-between group"
-            >
-              <div>
-                <div className="font-bold text-base">查看今天的指引</div>
-                <div className="text-xs opacity-80 mt-0.5">流日重點 · 行動建議 · 晚間驗證</div>
+      {/* Returning User: Editorial Oracle Whisper Hero + Addictive Ritual Hub */}
+      {profile && liveSnapshot ? (
+        <section className="relative z-10 max-w-2xl w-full mx-auto px-5 pt-10 pb-8 space-y-7">
+          <ElementalParticleCanvas element={activeElement} intensity={0.75} size={300} className="absolute -top-6 left-1/2 -translate-x-1/2 opacity-25 -z-10" />
+
+          {/* Editorial Oracle Whisper Card */}
+          <div className="relative space-y-5 pt-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] tracking-[0.22em] uppercase text-gold-400/90 font-medium truncate">
+                {zh
+                  ? `${profile.name} · ${liveSnapshot.bazi.soulPrism.guardianTitleZh}`
+                  : `${profile.name.toUpperCase()} · ${liveSnapshot.bazi.soulPrism.guardianTitleEn}`}
+              </span>
+              <button
+                type="button"
+                onClick={() => setUncutHero((v) => !v)}
+                className={`flex-shrink-0 whitespace-nowrap text-[10px] tracking-[0.12em] uppercase px-3 py-1 rounded-full border transition-all ${
+                  uncutHero
+                    ? 'border-gold-400 bg-gold-500/20 text-gold-200 font-semibold'
+                    : 'border-white/15 text-paper-300/75 hover:border-gold-500/40'
+                }`}
+              >
+                {uncutHero ? (zh ? '◈ 真話已開' : '◈ Uncut Mirror') : (zh ? '真話切面' : 'Uncut Truth')}
+              </button>
+            </div>
+
+            {/* Huge Museum Serif Aphorism */}
+            <blockquote className="font-display text-2xl sm:text-4xl font-semibold text-paper-100 leading-[1.32] tracking-tight">
+              “{uncutHero
+                ? (zh ? liveSnapshot.daily.editorialOracle.uncutCalloutZh : liveSnapshot.daily.editorialOracle.uncutCalloutEn)
+                : (zh ? liveSnapshot.daily.editorialOracle.whisperZh : liveSnapshot.daily.editorialOracle.whisperEn)}”
+            </blockquote>
+
+            {/* Stark DO / DON'T Editorial Micro-Strip */}
+            <div className="grid grid-cols-2 gap-4 pt-3 border-t border-white/[0.08] text-xs">
+              <div className="space-y-1.5">
+                <div className="text-[10px] tracking-[0.22em] uppercase text-gold-400 font-semibold">
+                  {zh ? '今日宜 · DO' : 'TODAY · DO'}
+                </div>
+                <p className="text-paper-100/90 leading-relaxed">
+                  {zh ? liveSnapshot.daily.editorialOracle.doListZh[0] : liveSnapshot.daily.editorialOracle.doListEn[0]}
+                </p>
               </div>
-              <svg className="w-5 h-5 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
-              </svg>
-            </button>
+              <div className="space-y-1.5 border-l border-white/[0.08] pl-4">
+                <div className="text-[10px] tracking-[0.22em] uppercase text-paper-300/55 font-semibold">
+                  {zh ? '今日忌 · DON’T' : 'TODAY · DON’T'}
+                </div>
+                <p className="text-paper-300/75 leading-relaxed">
+                  {zh ? liveSnapshot.daily.editorialOracle.dontListZh[0] : liveSnapshot.daily.editorialOracle.dontListEn[0]}
+                </p>
+              </div>
+            </div>
+          </div>
 
-            {/* Secondary: stable natal chart */}
+          {/* High-Addiction Action Grid */}
+          <div className="space-y-3 pt-2">
+            {/* Primary 1: Past-Life Blind Verification + 80-Year Timeline */}
             <button
               onClick={handleContinueReading}
-              className="block w-full p-5 rounded-2xl bg-void-lighter border border-gold-500/20 press-effect hover:border-gold-500/40 transition-all group text-left"
+              className="w-full p-5 rounded-2xl bg-gradient-to-r from-gold-700 via-gold-500 to-gold-700 text-void press-effect text-left flex items-center justify-between group"
             >
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="font-bold text-base text-gold-500">查看我的命盤</div>
-                  <div className="text-xs text-gray-500 mt-0.5">八字四柱 · 計算原理 · AI自省對話</div>
+              <div>
+                <div className="text-[10px] tracking-[0.22em] uppercase font-semibold opacity-80">
+                  {zh ? '時光盲測三連擊 × 80年大運時間軸' : '3-HIT PAST BLIND TEST & 80-YEAR TIMELINE'}
                 </div>
-                <svg className="w-5 h-5 text-gold-500/60 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                </svg>
+                <div className="font-display font-bold text-lg mt-0.5">
+                  {zh ? '核驗過往三年劇震 · 對話本命守護靈' : 'Verify Past Turning Points & Consult Guardian'}
+                </div>
               </div>
+              <span className="text-lg group-hover:translate-x-1 transition-transform">→</span>
             </button>
 
-            {/* Tertiary: Match */}
-            <Link
-              href="/match"
-              className="block w-full p-5 rounded-2xl bg-void-lighter border border-gray-800 press-effect hover:border-gold-500/30 transition-all group"
-            >
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="font-bold text-base text-gray-200">合盤配對</div>
-                  <div className="text-xs text-gray-500 mt-0.5">與TA的命運契合度分析</div>
+            {/* Primary 2: 2x2 High-Frequency Daily & Impulse Hooks */}
+            <div className="grid sm:grid-cols-2 gap-3">
+              <Link
+                href="/oracle"
+                className="p-4 rounded-2xl glass-card border border-gold-500/25 hover:border-gold-400/55 transition-all block group"
+              >
+                <div className="flex items-center justify-between mb-1">
+                  <span className="text-[10px] tracking-[0.2em] uppercase text-gold-400">
+                    {zh ? '此刻問事 · 梅花起課' : 'RIGHT-NOW ORACLE'}
+                  </span>
+                  <span className="text-sm text-gold-300 font-serif">䷀</span>
                 </div>
-                <svg className="w-5 h-5 text-gray-500 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                </svg>
-              </div>
-            </Link>
+                <div className="font-display font-semibold text-base text-paper-100 group-hover:text-gold-300 transition-colors">
+                  {zh ? '正糾結一件事？按住成卦' : 'Torn on a Move? Hold to Cast'}
+                </div>
+                <p className="text-xs text-paper-300/60 mt-1">
+                  {zh ? '裁決現在出手還是等下一個吉時' : 'Exact verdict + next 24h golden hour'}
+                </p>
+              </Link>
 
-            {/* Change birth data */}
-            <button
-              onClick={() => setShowOnboarding(true)}
-              className="w-full text-center pt-3 text-xs text-gray-600 hover:text-gold-500/70 transition-colors"
-            >
-              重新填寫生辰資料
-            </button>
+              <Link
+                href="/bond"
+                className="p-4 rounded-2xl glass-card hover:border-gold-500/45 transition-all block group"
+              >
+                <div className="flex items-center justify-between mb-1">
+                  <span className="text-[10px] tracking-[0.2em] uppercase text-gold-400">
+                    {zh ? '羈絆星圖 · 實時氣象' : 'SOUL ROSTER WEATHER'}
+                  </span>
+                  <span className="text-xs font-mono text-gold-300">LIVE</span>
+                </div>
+                <div className="font-display font-semibold text-base text-paper-100 group-hover:text-gold-300 transition-colors">
+                  {zh ? '今天誰在旺你 · 誰易擦火' : 'Who Warms or Drains You Today'}
+                </div>
+                <p className="text-xs text-paper-300/60 mt-1">
+                  {zh ? '伴侶／合夥人每日溫度與大運同頻率' : 'Daily chemistry radar & decade sync'}
+                </p>
+              </Link>
+
+              <Link
+                href="/daily"
+                className="p-4 rounded-2xl glass-card hover:border-gold-500/45 transition-all block group"
+              >
+                <div className="flex items-center justify-between mb-1">
+                  <span className="text-[10px] tracking-[0.2em] uppercase text-gold-500/80">
+                    {zh ? '十二時辰 × 七日預報' : '12-SHICHEN & 7-DAY TIDE'}
+                  </span>
+                  <span className="text-xs font-mono text-gold-400">{liveSnapshot.daily.scores.overall}</span>
+                </div>
+                <div className="font-display font-semibold text-base text-paper-100 group-hover:text-gold-300 transition-colors">
+                  {zh ? '今日時辰高低點與未來七日吉凶' : 'Intraday Peaks & 7-Day Forecast'}
+                </div>
+                <p className="text-xs text-paper-300/60 mt-1">
+                  {zh ? '提前鎖定本週破局日與防沖避坑日' : 'Spot this week’s strike peak & guardrails'}
+                </p>
+              </Link>
+
+              <Link
+                href="/decisions"
+                className="p-4 rounded-2xl glass-card hover:border-gold-500/45 transition-all block group"
+              >
+                <div className="flex items-center justify-between mb-1">
+                  <span className="text-[10px] tracking-[0.2em] uppercase text-gold-500/80">
+                    {zh ? '現實重大抉擇台' : 'DECISION STUDIO'}
+                  </span>
+                  <span className="text-xs text-gold-400">◈</span>
+                </div>
+                <div className="font-display font-semibold text-base text-paper-100 group-hover:text-gold-300 transition-colors">
+                  {zh ? '跳槽擇時 · 九運羅盤 · 雙語賜名' : 'Career Pivot · Gyro Compass · Naming'}
+                </div>
+                <p className="text-xs text-paper-300/60 mt-1">
+                  {zh ? '高籌碼現實決策的結構化專案交付' : 'Structured dossiers for high-stakes calls'}
+                </p>
+              </Link>
+            </div>
+
+            <div className="pt-3 text-center">
+              <button
+                onClick={() => setShowOnboarding(true)}
+                className="text-xs text-paper-300/45 hover:text-gold-400 transition-colors"
+              >
+                {zh ? '切換命盤／重新開啟真太陽時入殿儀式' : 'Switch Chart or Recalibrate Birth Coordinates'}
+              </button>
+            </div>
           </div>
         </section>
-      )}
-
-      {/* New user: Birth Form */}
-      {!profile && (
-        <section id="reading" className="px-4 pb-20 sm:pb-28 scroll-mt-8">
-          <div className="max-w-lg mx-auto">
-            <div className="text-center mb-10">
-              <h2 className="font-display text-2xl sm:text-3xl font-bold text-gradient-gold mb-3">
-                {t('home.formTitle')}
-              </h2>
-              <p className="text-sm text-gray-500">
-                {t('home.formSubtitle')}
-              </p>
-            </div>
+      ) : (
+        /* First-Time Visitor Fallback (if Onboarding dismissed) */
+        <section className="relative z-10 px-4 pt-12 pb-16">
+          <ElementalParticleCanvas element="Metal" intensity={0.8} size={300} className="absolute top-0 left-1/2 -translate-x-1/2 opacity-25 -z-10" />
+          <div className="relative z-10 text-center max-w-2xl mx-auto mb-10 space-y-4">
+            <span className="text-[11px] tracking-[0.26em] uppercase text-gold-400 block">
+              EASTERN FOUR PILLARS × WESTERN ASTROLABE
+            </span>
+            <h1 className="font-display text-4xl sm:text-6xl font-bold tracking-tight text-gradient-gold leading-[1.15]">
+              {zh ? '西盤解構你是誰，東盤鎖定何時進退' : 'Western charts tell you WHO you are. Eastern Pillars tell you WHEN to move.'}
+            </h1>
+            <p className="text-sm sm:text-base text-paper-200/75 max-w-xl mx-auto leading-relaxed">
+              {t('hero.subtitle')}
+            </p>
+          </div>
+          <div className="relative z-10 max-w-lg mx-auto">
             <BirthForm onSubmit={handleSubmit} loading={loading} />
           </div>
         </section>
       )}
 
-      {/* Focused one-time service */}
-      <section className="px-4 pb-12 sm:pb-16">
-        <div className="max-w-lg mx-auto">
-          <div className="text-center mb-5">
-            <h2 className="font-display text-xl sm:text-2xl font-bold text-gradient-gold">命主專屬服務</h2>
-            <p className="text-xs text-gray-500 mt-1">以可核對的八字結果提供靈感，重要決定仍由您和專業人士判斷</p>
-          </div>
-          <div className="space-y-3">
-            <Link href="/naming" className="block w-full p-5 rounded-2xl bg-void-lighter border border-gold-500/25 press-effect hover:border-gold-500/45 transition-all group">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <span className="w-10 h-10 rounded-xl bg-gold-500/10 border border-gold-500/20 flex items-center justify-center text-xl chinese-char text-gold-500">{'名'}</span>
-                  <div>
-                    <div className="font-bold text-base text-gold-500">八字起名</div>
-                    <div className="text-xs text-gray-500 mt-0.5">依寶寶喜用神甄選好名，每個名字有來歷</div>
-                  </div>
-                </div>
-                <svg className="w-5 h-5 text-gold-500/60 group-hover:translate-x-1 transition-transform flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
-              </div>
-            </Link>
-          </div>
+      <footer className="mt-auto pt-8 px-4 border-t border-white/[0.06] text-center text-xs text-paper-300/45 space-y-2">
+        <div className="flex flex-wrap items-center justify-center gap-5">
+          <Link href="/oracle" className="hover:text-gold-400">{zh ? '此刻問事' : 'Momentary Oracle'}</Link>
+          <Link href="/bond" className="hover:text-gold-400">{zh ? '羈絆星圖' : 'Soul Roster'}</Link>
+          <Link href="/decisions" className="hover:text-gold-400">{zh ? '重大抉擇' : 'Decisions'}</Link>
+          <Link href="/pricing" className="hover:text-gold-400">{zh ? '聖殿方案' : 'Pricing'}</Link>
+          <Link href="/privacy" className="hover:text-gold-400">{zh ? '私隱' : 'Privacy'}</Link>
+          <Link href="/terms" className="hover:text-gold-400">{zh ? '條款' : 'Terms'}</Link>
         </div>
-      </section>
-
-      {/* Divider */}
-      <div className="divider-gold mx-auto w-full max-w-4xl" />
-
-      {/* Features */}
-      <section className="px-4 py-20 sm:py-28">
-        <div className="max-w-5xl mx-auto">
-          <div className="text-center mb-14">
-            <h2 className="font-display text-3xl sm:text-4xl font-bold text-gradient-gold mb-4">
-              {t('home.feature.title')}
-            </h2>
-            <p className="text-gray-500 max-w-xl mx-auto">
-              {t('home.feature.subtitle')}
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-6 sm:gap-8">
-            {/* Card 1 */}
-            <div className="glass-card rounded-2xl p-8 card-hover group">
-              <div className="w-12 h-12 rounded-xl bg-gold-500/10 border border-gold-500/20 flex items-center justify-center mb-6 group-hover:glow-gold-soft transition-all duration-300">
-                <span className="text-2xl chinese-char text-gold-500">{'\u67f1'}</span>
-              </div>
-              <h3 className="font-display text-xl font-semibold text-gray-100 mb-3">{t('home.feature1.title')}</h3>
-              <p className="text-sm text-gray-400 leading-relaxed mb-4">
-                {t('home.feature1.desc')}
-              </p>
-              <ul className="space-y-2 text-sm text-gray-500">
-                <li className="flex items-center gap-2">
-                  <span className="w-1 h-1 rounded-full bg-gold-500/60 flex-shrink-0" />
-                  <span>{'\u795e\u715e'} &mdash; 神煞星曜</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="w-1 h-1 rounded-full bg-gold-500/60 flex-shrink-0" />
-                  <span>{'\u683c\u5c40'} &mdash; 命盤格局</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="w-1 h-1 rounded-full bg-gold-500/60 flex-shrink-0" />
-                  <span>大運 &mdash; 十年大運</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="w-1 h-1 rounded-full bg-gold-500/60 flex-shrink-0" />
-                  <span>{'\u6d41\u5e74'} &mdash; 年度干支參照</span>
-                </li>
-              </ul>
-            </div>
-
-            {/* Card 2 */}
-            <div className="glass-card rounded-2xl p-8 card-hover group">
-              <div className="w-12 h-12 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center mb-6 group-hover:shadow-[0_0_15px_rgba(99,102,241,0.15)] transition-all duration-300">
-                <span className="text-xl">&#9798;&#65039;</span>
-              </div>
-              <h3 className="font-display text-xl font-semibold text-gray-100 mb-3">{t('home.feature2.title')}</h3>
-              <p className="text-sm text-gray-400 leading-relaxed mb-4">
-                {t('home.feature2.desc')}
-              </p>
-              <ul className="space-y-2 text-sm text-gray-500">
-                <li className="flex items-center gap-2">
-                  <span className="w-1 h-1 rounded-full bg-indigo-400/60 flex-shrink-0" />
-                  八字日主 + 太陽星座對照
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="w-1 h-1 rounded-full bg-indigo-400/60 flex-shrink-0" />
-                  五行 + 近似月亮星座參照
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="w-1 h-1 rounded-full bg-indigo-400/60 flex-shrink-0" />
-                  十神 + 太陽／月亮星座參照
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="w-1 h-1 rounded-full bg-indigo-400/60 flex-shrink-0" />
-                  差異點作為自省問題
-                </li>
-              </ul>
-            </div>
-
-            {/* Card 3 */}
-            <div className="glass-card rounded-2xl p-8 card-hover group">
-              <div className="w-12 h-12 rounded-xl bg-gold-500/10 border border-gold-500/20 flex items-center justify-center mb-6 group-hover:glow-gold-soft transition-all duration-300">
-                <span className="text-2xl chinese-char text-gold-500">{'\u5e2b'}</span>
-              </div>
-              <h3 className="font-display text-xl font-semibold text-gray-100 mb-3">{t('home.feature3.title')}</h3>
-              <p className="text-sm text-gray-400 leading-relaxed mb-4">
-                {t('home.feature3.desc')}
-              </p>
-              <ul className="space-y-2 text-sm text-gray-500">
-                <li className="flex items-center gap-2">
-                  <span className="w-1 h-1 rounded-full bg-gold-500/60 flex-shrink-0" />
-                  深度性格與人格分析
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="w-1 h-1 rounded-full bg-gold-500/60 flex-shrink-0" />
-                  事業、財運、感情洞察
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="w-1 h-1 rounded-full bg-gold-500/60 flex-shrink-0" />
-                  把模糊感受整理成可行動問題
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="w-1 h-1 rounded-full bg-gold-500/60 flex-shrink-0" />
-                  後續追問對話諮詢
-                </li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Product proof — only claims backed by the current implementation */}
-      <section className="px-4 pb-16 sm:pb-20">
-        <div className="max-w-3xl mx-auto glass-card rounded-2xl py-6 px-6 sm:px-10">
-          <div className="flex flex-wrap justify-center gap-8 sm:gap-16 text-center">
-            <div>
-              <div className="text-base font-bold text-gradient-gold font-display">計算可復核</div>
-              <div className="text-xs text-gray-500 mt-1">四柱、十神、神煞與大運</div>
-            </div>
-            <div className="hidden sm:block w-px bg-gray-700/50" />
-            <div>
-              <div className="text-base font-bold text-gradient-gold font-display">每日會更新</div>
-              <div className="text-xs text-gray-500 mt-1">本命盤與今日干支交叉分析</div>
-            </div>
-            <div className="hidden sm:block w-px bg-gray-700/50" />
-            <div>
-              <div className="text-base font-bold text-gradient-gold font-display">結果可驗證</div>
-              <div className="text-xs text-gray-500 mt-1">記錄實際感受，不製造「必然命運」</div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <div className="divider-gold mx-auto w-full" />
-      <footer className="py-10 px-4">
-        <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-gold-500/20 to-gold-700/10 border border-gold-500/20 flex items-center justify-center">
-              <span className="text-sm chinese-char text-gold-500">{'\u547d'}</span>
-            </div>
-            <span className="text-sm font-display text-gray-400">Daimon</span>
-          </div>
-          <div className="flex flex-col items-center sm:items-end gap-2">
-            <div className="flex items-center gap-4 text-sm text-gray-500">
-              <a href="/pricing" className="hover:text-gold-500 transition-colors">{t('home.footer.pricing')}</a>
-              <a href="/privacy" className="hover:text-gold-500 transition-colors">私隱</a>
-              <a href="/terms" className="hover:text-gold-500 transition-colors">條款</a>
-            </div>
-            <p className="text-xs text-gray-600 text-center sm:text-right max-w-sm">
-              {t('home.footer.disclaimer')}
-            </p>
-          </div>
-        </div>
-        <p className="text-xs text-gray-700 text-center mt-6">
-          &copy; {new Date().getFullYear()} Daimon &middot; 八字自省引擎
-        </p>
+        <p>Daimon v0.9.0 · daimon.quest · {t('home.footer.disclaimer')}</p>
       </footer>
     </main>
   );

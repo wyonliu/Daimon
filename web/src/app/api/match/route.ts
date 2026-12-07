@@ -1,14 +1,18 @@
 import { NextRequest } from 'next/server';
 import { calculateBazi, baziToText } from '@/lib/bazi/calculator';
-import { calculateCompatibility, compatibilityToText } from '@/lib/bazi/compatibility';
+import { calculateCompatibility, compatibilityToText, RelationshipMode } from '@/lib/bazi/compatibility';
 import { getCompatibilityPrompt, getCompatibilityReadingPrompt } from '@/lib/ai/system-prompt';
 import { guardRequest, isPlainText, isValidBirthDate } from '@/lib/api-guard';
 import { hashInviteCode, isInviteCode, parseInvitePerson } from '@/lib/match-invite';
 import { getDaimonDatabase } from '@/lib/server/database';
 import { buildSafeCompatibilityFallback, enforceCompatibilitySafety } from '@/lib/ai/compatibility-safety';
-import { CITIES } from '@/lib/bazi/cities';
-
+import { CITIES, findCity } from '@/lib/bazi/cities';
 import { callLlm, aiConfigured } from '@/lib/ai/provider';
+import {
+  buildCacheKey,
+  getEncryptedCachedReading,
+  setEncryptedCachedReading,
+} from '@/lib/server/ai-cache';
 
 interface PersonInput {
   year: number;
@@ -17,6 +21,7 @@ interface PersonInput {
   hour?: number | null;
   minute?: number;
   cityKey?: string;
+  timeBasis?: 'standard' | 'true-solar';
   gender: 'male' | 'female';
   name: string;
 }
@@ -26,7 +31,7 @@ interface MatchInviteRow {
 }
 
 export async function POST(req: NextRequest) {
-  const blocked = guardRequest(req, 'match', 6);
+  const blocked = guardRequest(req, 'match', 10);
   if (blocked) return blocked;
 
   try {
@@ -34,9 +39,18 @@ export async function POST(req: NextRequest) {
       personA?: PersonInput;
       personB?: PersonInput;
       inviteCode?: string;
+      mode?: RelationshipMode;
+      relationshipMode?: RelationshipMode;
       locale?: string;
+      previewOnly?: boolean;
+      skipAi?: boolean;
     };
-    const { personB, locale } = body;
+    const { personB, locale, previewOnly, skipAi } = body;
+    const rawMode = body.relationshipMode || body.mode;
+    const mode: RelationshipMode =
+      rawMode && ['romantic', 'cofounder', 'friend', 'family'].includes(rawMode)
+        ? rawMode
+        : 'romantic';
     let personA = body.personA;
     let inviteCodeHash: string | null = null;
 
@@ -92,7 +106,6 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Step 1: Calculate BaZi for both
     const hourA = personA.hour !== undefined && personA.hour !== null ? personA.hour : null;
     const hourB = personB.hour !== undefined && personB.hour !== null ? personB.hour : null;
     const minuteA = hourA === null ? 0 : Number(personA.minute ?? 0);
@@ -108,22 +121,26 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const cityA = CITIES.find((city) => city.key === personA.cityKey);
-    const cityB = CITIES.find((city) => city.key === personB.cityKey);
+    const cityA = findCity(personA.cityKey);
+    const cityB = findCity(personB.cityKey);
+    const tzA = cityA && CITIES.some((c) => c.timeZone === cityA.timeZone) ? cityA.timeZone : undefined;
+    const tzB = cityB && CITIES.some((c) => c.timeZone === cityB.timeZone) ? cityB.timeZone : undefined;
+
     const exactBaziA = calculateBazi(personA.year, personA.month, personA.day, hourA, personA.gender || 'male', {
       minute: minuteA,
       longitude: cityA?.lon,
       tzMeridian: cityA?.tz,
-      timeZone: cityA?.timeZone,
-      timeBasis: 'standard',
+      timeZone: tzA,
+      timeBasis: personA.timeBasis === 'true-solar' || Boolean(cityA) ? 'true-solar' : 'standard',
     });
     const exactBaziB = calculateBazi(personB.year, personB.month, personB.day, hourB, personB.gender || 'male', {
       minute: minuteB,
       longitude: cityB?.lon,
       tzMeridian: cityB?.tz,
-      timeZone: cityB?.timeZone,
-      timeBasis: 'standard',
+      timeZone: tzB,
+      timeBasis: personB.timeBasis === 'true-solar' || Boolean(cityB) ? 'true-solar' : 'standard',
     });
+
     const withoutBoundaryHour = (chart: typeof exactBaziA, genderValue: 'male' | 'female') => {
       if (!chart.calculation.boundaryWarning) return chart;
       const [datePart] = chart.calculation.calculatedTime.split(' ');
@@ -133,26 +150,59 @@ export async function POST(req: NextRequest) {
     const baziA = withoutBoundaryHour(exactBaziA, personA.gender || 'male');
     const baziB = withoutBoundaryHour(exactBaziB, personB.gender || 'male');
 
-    const chartAText = baziToText(baziA);
-    const chartBText = baziToText(baziB);
+    const compatibility = calculateCompatibility(baziA, baziB, mode);
+    const chartViewA = {
+      fiveElements: baziA.fiveElements,
+      soulPrism: baziA.soulPrism,
+      hourStatus: exactBaziA.calculation.boundaryWarning ? 'boundary-excluded' : baziA.hourKnown ? 'included' : 'unknown',
+    };
+    const chartViewB = {
+      fiveElements: baziB.fiveElements,
+      soulPrism: baziB.soulPrism,
+      hourStatus: exactBaziB.calculation.boundaryWarning ? 'boundary-excluded' : baziB.hourKnown ? 'included' : 'unknown',
+    };
 
-    // Step 2: Calculate compatibility
-    const compatibility = calculateCompatibility(baziA, baziB);
-    const compatText = compatibilityToText(compatibility, personA.name || 'Person A', personB.name || 'Person B');
-    const chartViewA = { fiveElements: baziA.fiveElements, hourStatus: exactBaziA.calculation.boundaryWarning ? 'boundary-excluded' : baziA.hourKnown ? 'included' : 'unknown' };
-    const chartViewB = { fiveElements: baziB.fiveElements, hourStatus: exactBaziB.calculation.boundaryWarning ? 'boundary-excluded' : baziB.hourKnown ? 'included' : 'unknown' };
-
-    // A valid invitation is single-use. Browser prefetches only call GET, so they cannot consume it.
-    if (inviteCodeHash) {
+    if (inviteCodeHash && !previewOnly) {
       await getDaimonDatabase()?.prepare('DELETE FROM match_invites WHERE code_hash = ?').bind(inviteCodeHash).run();
     }
 
-    if (!aiConfigured()) {
-      return new Response(JSON.stringify({ compatibility, baziA: chartViewA, baziB: chartViewB, aiConfigured: false }), {
+    // Fast 5-second `/bond` teaser mode or offline AI fallback -> ZERO LLM token cost!
+    if (previewOnly || skipAi || !aiConfigured()) {
+      return new Response(JSON.stringify({
+        compatibility,
+        baziA: chartViewA,
+        baziB: chartViewB,
+        aiConfigured: aiConfigured(),
+      }), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
       });
     }
+
+    const cacheKey = await buildCacheKey([
+      'compatibility',
+      mode,
+      `${baziA.year.stem}${baziA.year.branch}-${baziA.month.stem}${baziA.month.branch}-${baziA.day.stem}${baziA.day.branch}`,
+      `${baziB.year.stem}${baziB.year.branch}-${baziB.month.stem}${baziB.month.branch}-${baziB.day.stem}${baziB.day.branch}`,
+      new Date().toISOString().slice(0, 7),
+      locale || 'en',
+    ]);
+    const cachedReading = await getEncryptedCachedReading(cacheKey);
+    if (cachedReading) {
+      const sseBody = [
+        `data: ${JSON.stringify({ type: 'data', compatibility, baziA: chartViewA, baziB: chartViewB })}`,
+        `data: ${JSON.stringify({ type: 'text', text: cachedReading, cached: true })}`,
+        'data: [DONE]',
+        '',
+      ].join('\n\n');
+      return new Response(sseBody, {
+        headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store, max-age=0' },
+      });
+    }
+
+    const chartAText = baziToText(baziA);
+    const chartBText = baziToText(baziB);
+    const compatText = compatibilityToText(compatibility, personA.name || 'Person A', personB.name || 'Person B');
 
     const safetyContext = {
       compatibility,
@@ -165,24 +215,28 @@ export async function POST(req: NextRequest) {
       locale,
     };
 
-    // The optional generative layer is bounded and fully checked before any text reaches the client.
     const systemPrompt = getCompatibilityPrompt(
       compatText, chartAText, chartBText,
       personA.name || 'Person A', personB.name || 'Person B',
-      locale
+      locale,
     );
 
     let safeReading = buildSafeCompatibilityFallback(safetyContext);
     const llm = await callLlm({
       system: systemPrompt,
       user: getCompatibilityReadingPrompt(),
-      maxTokens: 900,
-      timeoutMs: 8_000,
+      maxTokens: 950,
+      timeoutMs: 9_000,
     });
     if (llm.ok) {
       safeReading = enforceCompatibilitySafety(llm.content, safetyContext);
-    } else {
-      console.error('Compatibility generation unavailable:', llm.blockedBy || llm.attempts);
+      await setEncryptedCachedReading({
+        cacheKey,
+        scope: 'compatibility',
+        plaintext: safeReading,
+        provider: llm.provider,
+        ttlSeconds: 7 * 86_400,
+      });
     }
 
     const sseBody = [

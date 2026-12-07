@@ -4,35 +4,40 @@ import { useState, useRef, useEffect } from 'react';
 import { canUseChatTurn, useChatTurn, getChatQuota } from '@/lib/subscription';
 import ChatPaywall from './ChatPaywall';
 import { getAnonymousId, track } from '@/lib/analytics';
+import { getRecentEntries } from '@/lib/ritual';
+import { generateQuoteCard, shareOrDownloadCanvas } from '@/lib/share-image';
 
 interface Message {
   role: 'user' | 'assistant';
   content: string;
 }
 
+import { StoredBlindVerdict } from './PastBlindTestDeck';
+
 interface ChatInterfaceProps {
   baziText: string;
   zodiacText: string;
+  evidencePromptBlock?: string;
+  blindTestVerdicts?: StoredBlindVerdict[];
+  voiceTone?: 'sanctuary' | 'uncut';
+  guardianName?: string;
+  userName?: string;
   initialReading: string;
   locale?: string;
   onReadingUpdate?: (text: string) => void;
   disableChat?: boolean;
 }
 
-// Markdown renderer with support for headers, lists, bold, italic, blockquotes, numbered lists
 function renderMarkdown(text: string): string {
-  // Escape HTML entities first
   let html = text
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
 
-  // Inline formatting
   html = html
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/\*(.+?)\*/g, '<em>$1</em>');
 
-  // Process line by line for block elements
   const lines = html.split('\n');
   const result: string[] = [];
   let inUl = false;
@@ -40,8 +45,6 @@ function renderMarkdown(text: string): string {
 
   for (const line of lines) {
     const trimmed = line.trim();
-
-    // Headers
     if (trimmed.startsWith('### ')) {
       if (inUl) { result.push('</ul>'); inUl = false; }
       if (inOl) { result.push('</ol>'); inOl = false; }
@@ -54,39 +57,27 @@ function renderMarkdown(text: string): string {
       if (inUl) { result.push('</ul>'); inUl = false; }
       if (inOl) { result.push('</ol>'); inOl = false; }
       result.push(`<h1>${trimmed.slice(2)}</h1>`);
-    }
-    // Unordered list
-    else if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
+    } else if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
       if (inOl) { result.push('</ol>'); inOl = false; }
       if (!inUl) { result.push('<ul>'); inUl = true; }
       result.push(`<li>${trimmed.slice(2)}</li>`);
-    }
-    // Ordered list
-    else if (/^\d+\.\s/.test(trimmed)) {
+    } else if (/^\d+\.\s/.test(trimmed)) {
       if (inUl) { result.push('</ul>'); inUl = false; }
       if (!inOl) { result.push('<ol>'); inOl = true; }
       result.push(`<li>${trimmed.replace(/^\d+\.\s/, '')}</li>`);
-    }
-    // Blockquote
-    else if (trimmed.startsWith('&gt; ')) {
+    } else if (trimmed.startsWith('&gt; ')) {
       if (inUl) { result.push('</ul>'); inUl = false; }
       if (inOl) { result.push('</ol>'); inOl = false; }
       result.push(`<blockquote>${trimmed.slice(5)}</blockquote>`);
-    }
-    // Horizontal rule
-    else if (trimmed === '---' || trimmed === '***') {
+    } else if (trimmed === '---' || trimmed === '***') {
       if (inUl) { result.push('</ul>'); inUl = false; }
       if (inOl) { result.push('</ol>'); inOl = false; }
-      result.push('<hr/>');
-    }
-    // Empty line = paragraph break
-    else if (trimmed === '') {
+      result.push('<div class="divider-gold my-4"></div>');
+    } else if (trimmed === '') {
       if (inUl) { result.push('</ul>'); inUl = false; }
       if (inOl) { result.push('</ol>'); inOl = false; }
       result.push('<br/>');
-    }
-    // Normal text
-    else {
+    } else {
       if (inUl) { result.push('</ul>'); inUl = false; }
       if (inOl) { result.push('</ol>'); inOl = false; }
       result.push(`<p>${trimmed}</p>`);
@@ -98,14 +89,34 @@ function renderMarkdown(text: string): string {
   return result.join('');
 }
 
-// djb2 hash → short alphanumeric — used to key chat history per chart
+function extractSharpQuote(text: string): string {
+  const sentences = text
+    .replace(/[#*>_`]/g, '')
+    .split(/(?<=[。！？.!?])\s+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length >= 26 && s.length <= 150);
+  return sentences[0] || text.replace(/[#*>_`]/g, '').slice(0, 120);
+}
+
 function chartHashKey(s: string): string {
   let h = 5381;
   for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
   return `daimon_chat_${Math.abs(h).toString(36)}`;
 }
 
-export default function ChatInterface({ baziText, zodiacText, initialReading, locale = 'zh-TW', onReadingUpdate, disableChat }: ChatInterfaceProps) {
+export default function ChatInterface({
+  baziText,
+  zodiacText,
+  evidencePromptBlock,
+  blindTestVerdicts,
+  voiceTone = 'sanctuary',
+  guardianName,
+  userName,
+  initialReading,
+  locale = 'zh-TW',
+  disableChat,
+}: ChatInterfaceProps) {
+  const zh = locale === 'zh-TW';
   const storageKey = chartHashKey(baziText);
   const [messages, setMessages] = useState<Message[]>([
     { role: 'assistant', content: initialReading },
@@ -115,12 +126,12 @@ export default function ChatInterface({ baziText, zodiacText, initialReading, lo
   const [chatBlocked, setChatBlocked] = useState(false);
   const [pendingQuestion, setPendingQuestion] = useState('');
   const [calibrated, setCalibrated] = useState(false);
+  const [exportingQuoteIdx, setExportingQuoteIdx] = useState<number | null>(null);
   const [quota, setQuota] = useState({ freeLeftToday: 3, packLeft: 0, total: 3, unlimited: false, maxFreePerDay: 3 });
   const [hydrated, setHydrated] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
-  // Restore prior chat + pending question for this chart (post-payment continuity)
   useEffect(() => {
     if (typeof window === 'undefined') return;
     try {
@@ -128,7 +139,6 @@ export default function ChatInterface({ baziText, zodiacText, initialReading, lo
       if (saved) {
         const parsed = JSON.parse(saved) as { messages?: Message[]; pendingQuestion?: string };
         if (parsed.messages && parsed.messages.length > 1) {
-          // Keep the latest (possibly streamed) initialReading, then restore user/assistant turns
           setMessages([{ role: 'assistant', content: initialReading }, ...parsed.messages.slice(1)]);
         }
         if (parsed.pendingQuestion) {
@@ -136,19 +146,15 @@ export default function ChatInterface({ baziText, zodiacText, initialReading, lo
         }
       }
     } catch {
-      // Corrupt storage — ignore
+      // ignore
     }
     setHydrated(true);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storageKey]);
 
-  // Sync messages[0] with the latest initialReading prop while no user message exists
   useEffect(() => {
-    setMessages(prev => {
-      if (prev.length <= 1) {
-        return [{ role: 'assistant', content: initialReading }];
-      }
-      // initialReading streamed in late but user already chatted — refresh anchor only
+    setMessages((prev) => {
+      if (prev.length <= 1) return [{ role: 'assistant', content: initialReading }];
       if (prev[0].role === 'assistant' && prev[0].content !== initialReading && prev[0].content.length < initialReading.length) {
         return [{ role: 'assistant', content: initialReading }, ...prev.slice(1)];
       }
@@ -156,13 +162,12 @@ export default function ChatInterface({ baziText, zodiacText, initialReading, lo
     });
   }, [initialReading]);
 
-  // Persist chat + pending question once hydrated
   useEffect(() => {
     if (typeof window === 'undefined' || !hydrated) return;
     try {
       localStorage.setItem(storageKey, JSON.stringify({ messages, pendingQuestion }));
     } catch {
-      // Storage full — drop silently
+      // ignore
     }
   }, [messages, pendingQuestion, storageKey, hydrated]);
 
@@ -170,40 +175,43 @@ export default function ChatInterface({ baziText, zodiacText, initialReading, lo
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  // Hydrate quota on mount and after each turn
   useEffect(() => {
     setQuota(getChatQuota());
   }, [messages.length]);
 
-  const quickQuestions = [
-    { label: '工作方式', text: '請只用工作中的可觀察行為校準這三條假設，分別說明支持證據、反例和你需要問我的一個問題。' },
-    { label: '關係分歧', text: '請把命盤信號轉成關係分歧時的三個具體行為假設，不預測關係結果，並逐條讓我校準。' },
-    { label: '矛盾信號', text: '這張盤裡哪兩組信號互相拉扯？分別在什麼條件下更可能出現？' },
-    { label: '核對口徑', text: '請核對本次出生時間、真太陽時、換日流派和邊界風險，告訴我哪些輸入可能改變四柱。' },
-    { label: '七天實驗', text: '請選證據最強的一條假設，設計一個每天不超過2分鐘的七天驗證記錄。' },
-    { label: '證據最弱', text: '請指出當前報告中證據最弱、最容易產生巴納姆效應的三句話，並改寫成可驗證問題。' },
-  ];
+  const quickQuestions = zh
+    ? [
+        { label: '未來18個月擇時', text: '結合我當前大運、今年與明年流年以及西盤行運，未來18個月哪個季度最該主動出擊，哪個階段必須守住現金流與邊界？' },
+        { label: '事業換道決斷', text: '從我的本命格局與當下氣機來看，我現在更適合在既有平台深耕拿結果，還是另起爐灶換賽道？請給出明確判準。' },
+        { label: '親密關係暗礁', text: '請直指我在親密關係中最容易反覆踩中的結構性盲區（日支夫妻宮與金月相位），以及冷戰時的具體破局動作。' },
+        { label: '東西盤內在張力', text: '我這張盤裡東方四柱與西方星盤最核心的矛盾拉扯在哪裡？我該如何在日常決策中平衡這兩股力量？' },
+      ]
+    : [
+        { label: 'Next 18-Month Timing', text: 'Cross-referencing my current 10-Year Decade, annual pillars, and live Western transits: when is my sharpest strike window over the next 18 months, and when should I conserve?' },
+        { label: 'Career Pivot vs. Depth', text: 'Given my structural pattern and current cycle posture, does my chart favor compounding inside an existing institution right now or breaking out into a new lane?' },
+        { label: 'Relational Blind Spot', text: 'Name my most recurring relational friction pattern (Day Branch spouse palace + Venus/Moon dynamics) and the exact move that breaks a stalemate.' },
+        { label: 'East × West Tension', text: 'Where do my Eastern Four Pillars and Western natal chart pull in opposite directions, and how do I turn that tension into leverage?' },
+      ];
 
   const calibrate = (result: 'match' | 'partial' | 'miss') => {
     if (calibrated || isStreaming) return;
     setCalibrated(true);
     trackCalibration(result);
-    const prompts = {
-      match: '整體很像。不要繼續誇我，請把證據最強的一條收窄到兩個具體場景，並主動指出一個可能誤判。',
-      partial: '只有一半像。請停止擴展結論，把三條假設逐條拆開；每次只問我一個最近發生的具體例子，再根據答案修正。',
-      miss: '整體不像。請廢棄當前人格判斷，先檢查出生時間口徑和流派性字段，再用最多三個關於真實行為的問題重新校準；不要為原結論辯護。',
-    };
+    const prompts = zh
+      ? {
+          match: '這份首輪推演非常切中我。請不要客套誇獎，直接針對證據最強的那條主線，給我未來30天內可執行的兩個決策錨點，並指出一個我最容易自欺的盲點。',
+          partial: '有一半切中，另一半和我的實際體感有出入。請拆解最關鍵的兩條推論，只問我一個具體現實問題來重新校準。',
+          miss: '這和我的真實處境偏差較大。請先檢查真太陽時、時辰邊界或從格/扶抑取用是否存在臨界反轉，並用兩個具體問題重新校準。',
+        }
+      : {
+          match: 'This lands sharply. Skip any flattery — narrow the strongest signal into two concrete moves for the next 30 days and name one blind spot where I am most likely to fool myself.',
+          partial: 'About half lands and half misses my lived reality. Isolate the two core hypotheses and ask me one concrete real-world question to recalibrate.',
+          miss: 'This misses my lived experience. Audit whether True Solar Time, shichen boundary, or strength/follow regime sits near a flip threshold, and ask two grounded questions to recalibrate.',
+        };
     void sendMessage(prompts[result]);
   };
 
   const trackCalibration = (result: 'match' | 'partial' | 'miss') => {
-    try {
-      const key = 'daimon_reading_calibration_v1';
-      const previous = JSON.parse(localStorage.getItem(key) || '[]') as unknown[];
-      localStorage.setItem(key, JSON.stringify([...previous.slice(-49), { result, at: new Date().toISOString(), chart: storageKey }]));
-    } catch {
-      // Local calibration history is optional.
-    }
     track('reading_calibrated', { result });
     void fetch('/api/feedback', {
       method: 'POST',
@@ -212,20 +220,36 @@ export default function ChatInterface({ baziText, zodiacText, initialReading, lo
         anonymousId: getAnonymousId(),
         category: 'reading',
         rating: result === 'match' ? 5 : result === 'partial' ? 3 : 1,
-        message: `首轮解读校准：${result}`,
+        message: `Calibration: ${result}`,
         path: window.location.pathname,
       }),
     }).catch(() => undefined);
   };
 
+  const handleExportQuote = async (content: string, idx: number) => {
+    setExportingQuoteIdx(idx);
+    try {
+      const canvas = await generateQuoteCard({
+        quote: extractSharpQuote(content),
+        guardianTitle: guardianName || 'Daimon Synthesis',
+        userName,
+        dateLabel: new Date().toISOString().slice(0, 10),
+        locale: zh ? 'zh-TW' : 'en',
+      });
+      await shareOrDownloadCanvas(canvas, `daimon-insight-${idx + 1}.png`);
+      track('share_created', { share_type: 'quote_card' });
+    } catch (err) {
+      console.error('Quote export failed:', err);
+    }
+    setExportingQuoteIdx(null);
+  };
+
   const sendMessage = async (text: string) => {
     if (!text.trim() || isStreaming) return;
 
-    // Sunk-cost paywall: free users get 3 chat turns per day, then must pay
     if (!canUseChatTurn()) {
       setPendingQuestion(text.trim());
       setChatBlocked(true);
-      // Keep input filled so they can resume after upgrade
       setInput(text);
       return;
     }
@@ -239,6 +263,15 @@ export default function ChatInterface({ baziText, zodiacText, initialReading, lo
     setQuota(getChatQuota());
 
     try {
+      const recentCheckIns = getRecentEntries(7).map((e) => ({
+        date: e.date,
+        ganZhi: e.ganZhi,
+        tenGod: e.tenGod,
+        accuracy: e.accuracy,
+        mood: e.mood,
+        note: e.note,
+      }));
+
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -246,10 +279,23 @@ export default function ChatInterface({ baziText, zodiacText, initialReading, lo
           messages: newMessages,
           baziText,
           zodiacText,
+          evidencePromptBlock,
+          blindTestVerdicts,
+          voiceTone,
+          anonymousId: getAnonymousId(),
+          recentCheckIns,
           isInitial: false,
           locale,
         }),
       });
+
+      if (response.status === 402) {
+        setPendingQuestion(text.trim());
+        setChatBlocked(true);
+        setMessages(messages);
+        setIsStreaming(false);
+        return;
+      }
 
       if (!response.ok) throw new Error('Chat request failed');
 
@@ -275,12 +321,14 @@ export default function ChatInterface({ baziText, zodiacText, initialReading, lo
 
             try {
               const parsed = JSON.parse(data);
-              if (parsed.text) {
+              if (parsed.paywall) {
+                setChatBlocked(true);
+              } else if (parsed.text) {
                 assistantText += parsed.text;
                 setMessages([...newMessages, { role: 'assistant', content: assistantText }]);
               }
             } catch {
-              // Skip malformed JSON
+              // ignore
             }
           }
         }
@@ -289,7 +337,10 @@ export default function ChatInterface({ baziText, zodiacText, initialReading, lo
       console.error('Chat error:', error);
       setMessages([
         ...newMessages,
-        { role: 'assistant', content: '抱歉，遇到了一些問題。請再試一次。' },
+        {
+          role: 'assistant',
+          content: zh ? '連線氣機暫時中斷，請稍後再試一次。' : 'Connection interrupted briefly. Please send that once more.',
+        },
       ]);
     } finally {
       setIsStreaming(false);
@@ -305,43 +356,58 @@ export default function ChatInterface({ baziText, zodiacText, initialReading, lo
 
   return (
     <div className="flex flex-col h-full">
-      {/* Messages */}
       <div className="flex-1 overflow-y-auto pb-4 scroll-smooth">
         {messages.map((msg, i) => (
           <div key={i}>
-          {i > 0 && <div className="msg-separator my-5" />}
-          <div className={`msg-slide-in ${msg.role === 'user' ? 'flex justify-end' : ''}`}>
-            {msg.role === 'assistant' ? (
-              <div className="space-y-1">
-                <div className="flex items-center gap-2 mb-2">
-                  <div className="w-6 h-6 rounded-full bg-gradient-to-br from-gold-500 via-gold-400 to-gold-700 flex items-center justify-center text-[10px] text-void font-bold flex-shrink-0 avatar-daimon shadow-[0_0_8px_rgba(200,169,110,0.25)]">
-                    D
+            {i > 0 && <div className="msg-separator my-5" />}
+            <div className={`msg-slide-in ${msg.role === 'user' ? 'flex justify-end' : ''}`}>
+              {msg.role === 'assistant' ? (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <div className="flex items-center gap-2">
+                      <div className="w-6 h-6 rounded-full bg-gradient-to-br from-gold-500 via-gold-400 to-gold-700 flex items-center justify-center text-[10px] text-void font-bold flex-shrink-0">
+                        ◈
+                      </div>
+                      <span className="text-xs text-gold-500/80 font-medium">
+                        {guardianName || 'Daimon'}
+                      </span>
+                    </div>
+                    {msg.content.length > 40 && !isStreaming && (
+                      <button
+                        type="button"
+                        onClick={() => handleExportQuote(msg.content, i)}
+                        disabled={exportingQuoteIdx === i}
+                        className="text-[11px] text-paper-300/50 hover:text-gold-400 transition-colors px-2 py-0.5 rounded border border-white/[0.06] hover:border-gold-500/30"
+                      >
+                        {exportingQuoteIdx === i
+                          ? (zh ? '製圖中…' : 'Rendering…')
+                          : (zh ? '淬鍊金句卡' : 'Save 3:4 Quote Card')}
+                      </button>
+                    )}
                   </div>
-                  <span className="text-xs text-gold-500/70">Daimon</span>
+                  <div
+                    className="chat-content text-sm text-paper-200/90 leading-relaxed pl-8"
+                    dangerouslySetInnerHTML={{ __html: renderMarkdown(msg.content) }}
+                  />
                 </div>
-                <div
-                  className="chat-content text-sm text-gray-300 leading-relaxed pl-8"
-                  dangerouslySetInnerHTML={{ __html: renderMarkdown(msg.content) }}
-                />
-              </div>
-            ) : (
-              <div className="max-w-[85%] sm:max-w-[80%] bg-gold-500/10 border border-gold-500/20 rounded-2xl rounded-br-md px-4 py-3">
-                <p className="text-sm text-gray-200">{msg.content}</p>
-              </div>
-            )}
-          </div>
+              ) : (
+                <div className="max-w-[85%] sm:max-w-[80%] bg-gold-500/12 border border-gold-500/25 rounded-2xl rounded-br-md px-4 py-3">
+                  <p className="text-sm text-paper-100">{msg.content}</p>
+                </div>
+              )}
+            </div>
           </div>
         ))}
 
         {isStreaming && messages[messages.length - 1]?.content === '' && (
-          <div className="flex items-center gap-2 text-gray-500 msg-slide-in">
-            <div className="w-6 h-6 rounded-full bg-gradient-to-br from-gold-500 to-gold-700 flex items-center justify-center text-xs text-void font-bold flex-shrink-0">
-              D
+          <div className="flex items-center gap-2 text-paper-300/50 msg-slide-in mt-3">
+            <div className="w-6 h-6 rounded-full bg-gradient-to-br from-gold-500 to-gold-700 flex items-center justify-center text-[10px] text-void font-bold flex-shrink-0">
+              ◈
             </div>
             <div className="flex items-center gap-1.5 bg-white/[0.03] rounded-full px-3 py-2">
-              <span className="typing-dot w-1.5 h-1.5 bg-gold-500 rounded-full inline-block"></span>
-              <span className="typing-dot w-1.5 h-1.5 bg-gold-500 rounded-full inline-block"></span>
-              <span className="typing-dot w-1.5 h-1.5 bg-gold-500 rounded-full inline-block"></span>
+              <span className="typing-dot w-1.5 h-1.5 bg-gold-500 rounded-full inline-block" />
+              <span className="typing-dot w-1.5 h-1.5 bg-gold-500 rounded-full inline-block" />
+              <span className="typing-dot w-1.5 h-1.5 bg-gold-500 rounded-full inline-block" />
             </div>
           </div>
         )}
@@ -349,30 +415,36 @@ export default function ChatInterface({ baziText, zodiacText, initialReading, lo
         <div ref={chatEndRef} />
       </div>
 
-      {/* Post-reading CTA */}
+      {/* Resonance Calibration Strip */}
       {messages.length === 1 && !disableChat && (
-        <div className="px-4 py-3 space-y-2 border-t border-gray-800/30">
-          <p className="text-xs text-gray-400 text-center mb-2">先別接受結論：這份首輪解讀有多像你？</p>
+        <div className="px-4 py-3 space-y-2 border-t border-white/[0.06]">
+          <p className="text-xs text-paper-300/70 text-center mb-2">
+            {zh ? '應驗校準：這份東西合參首輪推演切中你的真實體感嗎？' : 'Resonance Check: How sharply does this initial synthesis land?'}
+          </p>
           <div className="grid grid-cols-3 gap-2">
-            <button onClick={() => calibrate('miss')} className="rounded-lg border border-gray-700 py-2.5 text-xs text-gray-400 hover:border-red-400/30 hover:text-red-300">不像</button>
-            <button onClick={() => calibrate('partial')} className="rounded-lg border border-gray-700 py-2.5 text-xs text-gray-400 hover:border-gold-500/30 hover:text-gold-500">一半</button>
-            <button onClick={() => calibrate('match')} className="rounded-lg border border-gold-500/25 bg-gold-500/[0.06] py-2.5 text-xs text-gold-500">很像</button>
+            <button onClick={() => calibrate('miss')} className="rounded-lg border border-white/10 py-2 text-xs text-paper-300/70 hover:border-red-400/35 hover:text-red-300">
+              {zh ? '偏差較大' : 'Off-Target'}
+            </button>
+            <button onClick={() => calibrate('partial')} className="rounded-lg border border-white/10 py-2 text-xs text-paper-300/70 hover:border-gold-500/35 hover:text-gold-400">
+              {zh ? '一半切中' : 'Half True'}
+            </button>
+            <button onClick={() => calibrate('match')} className="rounded-lg border border-gold-500/35 bg-gold-500/[0.08] py-2 text-xs text-gold-400 font-medium">
+              {zh ? '極準・深入推進' : 'Spot On · Go Deeper'}
+            </button>
           </div>
-          <p className="text-center text-[10px] leading-relaxed text-gray-600">你的回答會立即改變下一輪提問；「不像」不會被當成你的問題。</p>
         </div>
       )}
 
-      {/* Quick Questions */}
+      {/* Quick Prompts */}
       {messages.length <= 1 && !disableChat && (
-        <div className="mb-4">
-          <p className="text-xs text-gray-500 mb-2.5">用證據繼續核對：</p>
+        <div className="mb-3 pt-1">
           <div className="flex flex-wrap gap-2">
             {quickQuestions.map((q) => (
               <button
                 key={q.label}
                 onClick={() => sendMessage(q.text)}
                 disabled={isStreaming}
-                className="text-xs px-3.5 py-2 rounded-full border border-gray-700 text-gray-400 hover:border-gold-500/50 hover:text-gold-500 hover:bg-gold-500/5 transition-all duration-200 disabled:opacity-40 press-effect"
+                className="text-xs px-3.5 py-2 rounded-full border border-white/10 text-paper-200/75 hover:border-gold-500/45 hover:text-gold-400 hover:bg-gold-500/5 transition-all duration-200 disabled:opacity-40 press-effect"
               >
                 {q.label}
               </button>
@@ -381,51 +453,50 @@ export default function ChatInterface({ baziText, zodiacText, initialReading, lo
         </div>
       )}
 
-      {/* Sunk-cost ChatPaywall — blocks further sends once free quota burned */}
       {chatBlocked && !disableChat && (
-        <ChatPaywall pendingQuestion={pendingQuestion} turnsSpent={quota.maxFreePerDay} />
+        <ChatPaywall pendingQuestion={pendingQuestion} turnsSpent={quota.maxFreePerDay} locale={locale} />
       )}
 
-      {/* Quota meter — only shown for free users mid-conversation */}
       {!disableChat && !chatBlocked && !quota.unlimited && messages.length > 1 && quota.total <= 2 && (
         <div className="text-center mb-2">
-          <p className="text-[11px] text-gold-500/70">
-            {quota.packLeft > 0
-              ? `對話包剩 ${quota.packLeft} 次 · 今日免費 ${quota.freeLeftToday} 次`
-              : `今日免費對話剩 ${quota.freeLeftToday}/${quota.maxFreePerDay} 次`}
+          <p className="text-[11px] text-gold-500/75">
+            {zh
+              ? `今日免費深度推演剩餘 ${quota.freeLeftToday}/${quota.maxFreePerDay} 輪`
+              : `${quota.freeLeftToday}/${quota.maxFreePerDay} complimentary synthesis turns left today`}
           </p>
         </div>
       )}
 
-      {/* Input */}
-      {!disableChat && !chatBlocked && <div className="border-t border-gray-800 pt-4 safe-bottom">
-        <div className="flex gap-2 sm:gap-3 items-end">
-          <textarea
-            ref={inputRef}
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="詢問關於你的命盤..."
-            rows={1}
-            className="flex-1 bg-void-lighter border border-gray-700 rounded-xl px-4 py-3 text-sm text-gray-200 placeholder-gray-600 focus:border-gold-500 focus:outline-none focus:ring-1 focus:ring-gold-500/30 resize-none transition-all duration-200 input-glow"
-            style={{ minHeight: '44px', maxHeight: '120px' }}
-            onInput={(e) => {
-              const target = e.target as HTMLTextAreaElement;
-              target.style.height = 'auto';
-              target.style.height = Math.min(target.scrollHeight, 120) + 'px';
-            }}
-          />
-          <button
-            onClick={() => sendMessage(input)}
-            disabled={!input.trim() || isStreaming}
-            className="flex-shrink-0 w-11 h-11 flex items-center justify-center rounded-xl bg-gold-500 text-void font-semibold hover:bg-gold-400 disabled:opacity-30 disabled:cursor-not-allowed transition-all duration-200 press-effect"
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
-            </svg>
-          </button>
+      {!disableChat && !chatBlocked && (
+        <div className="border-t border-white/[0.08] pt-3 safe-bottom">
+          <div className="flex gap-2 sm:gap-3 items-end">
+            <textarea
+              ref={inputRef}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder={zh ? '追問你的大運時機、關係決斷或流年轉折…' : 'Ask about timing windows, career pivots, or relational dynamics…'}
+              rows={1}
+              className="flex-1 bg-void-lighter border border-white/10 rounded-xl px-4 py-3 text-sm text-paper-100 placeholder-paper-300/40 focus:border-gold-500 focus:outline-none focus:ring-1 focus:ring-gold-500/30 resize-none transition-all duration-200"
+              style={{ minHeight: '44px', maxHeight: '120px' }}
+              onInput={(e) => {
+                const target = e.target as HTMLTextAreaElement;
+                target.style.height = 'auto';
+                target.style.height = Math.min(target.scrollHeight, 120) + 'px';
+              }}
+            />
+            <button
+              onClick={() => sendMessage(input)}
+              disabled={!input.trim() || isStreaming}
+              className="flex-shrink-0 w-11 h-11 flex items-center justify-center rounded-xl bg-gold-500 text-void font-semibold hover:bg-gold-400 disabled:opacity-30 disabled:cursor-not-allowed transition-all duration-200 press-effect"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+              </svg>
+            </button>
+          </div>
         </div>
-      </div>}
+      )}
     </div>
   );
 }

@@ -9,51 +9,46 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        // Quiet-Luxury Champagne Gold
         gold: {
-          50: '#fefce8',
-          100: '#fef9c3',
-          200: '#fef08a',
-          300: '#fde047',
-          400: '#facc15',
-          500: '#c8a96e',
-          600: '#b8963e',
-          700: '#92710a',
-          800: '#6b5300',
-          900: '#452e00',
+          50: '#FBF8F1',
+          100: '#F5EFE0',
+          200: '#EADBC0',
+          300: '#DFC69B',
+          400: '#D4B684',
+          500: '#C9A96E',
+          600: '#AC8B50',
+          700: '#866A38',
+          800: '#5E4924',
+          900: '#3B2D15',
         },
-        mystic: {
-          50: '#f0f1ff',
-          100: '#d4d5ff',
-          200: '#a8a9ff',
-          300: '#7c7dff',
-          400: '#5051ff',
-          500: '#2425ff',
-          600: '#1a1bcc',
-          700: '#121399',
-          800: '#0c0d66',
-          900: '#060733',
-          950: '#030319',
+        // Warm Xuan Paper (宣纸微光)
+        xuan: {
+          DEFAULT: '#F4EFE6',
+          muted: '#C8C1B4',
+          dim: '#8E887D',
         },
+        // Museum-Grade Obsidian (玄夜黑曜 — zero cheap blue/purple sci-fi tint)
         void: {
-          DEFAULT: '#0a0a16',
-          light: '#12121f',
-          lighter: '#1a1a2e',
+          DEFAULT: '#09090B',
+          light: '#111114',
+          lighter: '#17171C',
         },
       },
       fontFamily: {
-        display: ['Playfair Display', 'Georgia', 'Noto Serif SC', 'serif'],
-        serif: ['Georgia', 'Noto Serif SC', 'serif'],
-        sans: ['Inter', 'Noto Sans SC', 'system-ui', 'sans-serif'],
+        display: ['"Cormorant Garamond"', '"Playfair Display"', 'Georgia', '"Songti SC"', '"Noto Serif TC"', '"Noto Serif SC"', 'serif'],
+        serif: ['Georgia', '"Songti SC"', '"Noto Serif TC"', '"Noto Serif SC"', 'serif'],
+        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', '"PingFang TC"', '"PingFang SC"', '"Noto Sans TC"', 'sans-serif'],
       },
       animation: {
-        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-        'spin-slow': 'spin 20s linear infinite',
-        'float': 'float 6s ease-in-out infinite',
+        'pulse-slow': 'pulse 4.5s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+        'spin-slow': 'spin 28s linear infinite',
+        'float': 'float 7s ease-in-out infinite',
       },
       keyframes: {
         float: {
           '0%, 100%': { transform: 'translateY(0px)' },
-          '50%': { transform: 'translateY(-10px)' },
+          '50%': { transform: 'translateY(-6px)' },
         },
       },
     },

@@ -9,25 +9,25 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#0a0a16',
+  themeColor: '#09090B',
 }
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://daimon-aqa.pages.dev'),
-  title: 'Daimon — 八字自省與每日指引',
-  description: '以可核對的八字排盤、每日記錄與AI對話，幫助您整理感受、關係與下一步行動。',
-  keywords: '八字, 四柱命理, 占星, 命運, 命理分析, bazi, astrology, 星座, 運勢, 合盤',
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://daimon.quest'),
+  title: 'Daimon — Eastern Four Pillars Timing × Western Natal Astrolabe',
+  description: 'Western astrology tells you WHO you are; Eastern Four Pillars tell you WHEN to move. Zero-hallucination True Solar Time BaZi, Meeus ephemeris, 80-year luck scrubbers, and dual-chart timing sync.',
+  keywords: 'BaZi, Four Pillars of Destiny, True Solar Time, Natal Chart, Astrology, Timing, Synastry, 八字, 四柱大運, 真太陽時, 東西合參',
   openGraph: {
-    title: 'Daimon — 知命・改運',
-    description: '可核對的八字排盤、每日記錄與AI自省對話。',
+    title: 'Daimon — Know Who You Are. Know When to Move.',
+    description: 'Museum-grade Eastern Four Pillars timing × Western psychological astrology.',
     type: 'website',
     siteName: 'Daimon',
-    locale: 'zh_TW',
+    locale: 'en_US',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Daimon — 知命・改運',
-    description: '可核對的八字排盤、每日記錄與AI自省對話',
+    title: 'Daimon — Eastern Four Pillars × Western Astrolabe',
+    description: 'Western astrology tells you WHO you are; Eastern Four Pillars tell you WHEN to move.',
   },
   appleWebApp: {
     capable: true,

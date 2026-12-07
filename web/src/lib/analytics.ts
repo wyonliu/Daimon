@@ -15,7 +15,11 @@ export type AnalyticsEvent =
   | 'reading_calibrated'
   | 'data_exported'
   | 'data_deleted'
-  | 'analytics_consent';
+  | 'analytics_consent'
+  | 'bond_roster_saved'
+  | 'bond_5s_complete'
+  | 'momentary_oracle_cast'
+  | 'blind_test_rated';
 
 const ANON_KEY = 'daimon_anon_id';
 const CONSENT_KEY = 'daimon_analytics_consent';

@@ -1,0 +1,175 @@
+{
+  "identifier" : "Daimon_StoreKit_v090",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {
+      "displayPrice" : "3.99",
+      "familyShareable" : false,
+      "internalID" : "DAIMON_BOND_DEEP_399",
+      "localizations" : [
+        {
+          "description" : "Unlock hidden friction minefields, stalemate repair protocol, and 10-year timing sync.",
+          "displayName" : "Dual Bond Deep Dossier",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "單次解鎖雙人暗面雷區、冷戰破局錦囊與十年大運同頻解析。",
+          "displayName" : "雙人羈絆深度破局報告",
+          "locale" : "zh_Hant"
+        }
+      ],
+      "productID" : "quest.daimon.unlock.bond.deep",
+      "referenceName" : "Dual Bond Deep Dossier ($3.99)",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : false,
+      "internalID" : "DAIMON_REL_CROSSROADS_499",
+      "localizations" : [
+        {
+          "description" : "Spouse-palace annual trigger audit and 3 14-day litmus tests.",
+          "displayName" : "Stay-or-Go Crossroads Dossier",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "夫妻宮流年引動診斷與 14 天三道進退試金石。",
+          "displayName" : "關係進退決斷專案",
+          "locale" : "zh_Hant"
+        }
+      ],
+      "productID" : "quest.daimon.unlock.relationship.crossroads",
+      "referenceName" : "Relationship Crossroads ($4.99)",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "5.99",
+      "familyShareable" : false,
+      "internalID" : "DAIMON_ANNUAL_PIVOT_599",
+      "localizations" : [
+        {
+          "description" : "12-month strike/conserve calendar and luck-pillar transition briefing.",
+          "displayName" : "Annual Turning-Point Dossier",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "本年度十二流月攻守節奏表與大運交脫避坑指南。",
+          "displayName" : "流年大運關鍵轉折專刊",
+          "locale" : "zh_Hant"
+        }
+      ],
+      "productID" : "quest.daimon.unlock.annual.pivot",
+      "referenceName" : "Annual Turning Point ($5.99)",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "6.99",
+      "familyShareable" : false,
+      "internalID" : "DAIMON_CAREER_PIVOT_699",
+      "localizations" : [
+        {
+          "description" : "6-month rolling career/venture timing windows and negotiation leverage.",
+          "displayName" : "Career & Venture Timing",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "未來 6 個月跳槽／創業推進窗口與談判籌碼分析。",
+          "displayName" : "Offer／跳槽／創業擇時專案",
+          "locale" : "zh_Hant"
+        }
+      ],
+      "productID" : "quest.daimon.unlock.career.pivot",
+      "referenceName" : "Career & Venture Timing ($6.99)",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "8.99",
+      "familyShareable" : false,
+      "internalID" : "DAIMON_NAMING_ATELIER_899",
+      "localizations" : [
+        {
+          "description" : "Favorable-element Classical Chinese, Executive English & Period-9 Brand naming.",
+          "displayName" : "Bilingual Naming Atelier",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "依喜用神定製古雅中文名、高管英文名與九運品牌名。",
+          "displayName" : "喜用神雙語賜名館全案",
+          "locale" : "zh_Hant"
+        }
+      ],
+      "productID" : "quest.daimon.unlock.naming.atelier",
+      "referenceName" : "Bilingual Naming Atelier ($8.99)",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_applicationInternalID" : "DAIMON_IOS_090",
+    "_developerTeamID" : "DAIMONTEAM"
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "DAIMON_SANCTUARY_GROUP",
+      "localizations" : [],
+      "name" : "Daimon Sanctuary",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "7.99",
+          "familyShareable" : true,
+          "groupNumber" : 1,
+          "internalID" : "DAIMON_SUB_MONTHLY_799",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Unlimited Guardian synthesis, 80-year scrubber, daily bond weather & widgets.",
+              "displayName" : "Daimon Sanctuary Monthly",
+              "locale" : "en_US"
+            },
+            {
+              "description" : "無限守護靈推演、80 年大運流年時間軸与鎖屏靈籤小組件。",
+              "displayName" : "Daimon 聖殿月卡",
+              "locale" : "zh_Hant"
+            }
+          ],
+          "productID" : "quest.daimon.sub.sanctuary.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Sanctuary Monthly ($7.99)",
+          "subscriptionGroupID" : "DAIMON_SANCTUARY_GROUP",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "59.99",
+          "familyShareable" : true,
+          "groupNumber" : 1,
+          "internalID" : "DAIMON_SUB_YEARLY_5999",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Year-round timing companionship, all Bond dossiers, Period-9 compass & widgets.",
+              "displayName" : "Daimon Sanctuary Annual",
+              "locale" : "en_US"
+            },
+            {
+              "description" : "全年四季流月擇時陪伴、解鎖全部合盤暗礁報告與九運實景羅盤。",
+              "displayName" : "Daimon 聖殿年卡",
+              "locale" : "zh_Hant"
+            }
+          ],
+          "productID" : "quest.daimon.sub.sanctuary.yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Sanctuary Annual ($59.99)",
+          "subscriptionGroupID" : "DAIMON_SANCTUARY_GROUP",
+          "type" : "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}

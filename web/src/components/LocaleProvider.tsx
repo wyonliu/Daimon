@@ -15,7 +15,7 @@ const LocaleContext = createContext<LocaleContextType>({
 });
 
 export function LocaleProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>('zh-TW');
+  const [locale, setLocaleState] = useState<Locale>('en');
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -33,7 +33,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   if (!mounted) {
     // SSR: render with zh-TW to match default locale (avoids English flash)
     return (
-      <LocaleContext.Provider value={{ locale: 'zh-TW', setLocale, t: (key) => translate(key, 'zh-TW') }}>
+      <LocaleContext.Provider value={{ locale: 'en', setLocale, t: (key) => translate(key, 'en') }}>
         {children}
       </LocaleContext.Provider>
     );

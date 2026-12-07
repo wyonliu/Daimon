@@ -1,22 +1,23 @@
 /**
- * Daimon Server Payments — Stripe 服务端订单（Webhook 驱动权益）
+ * Daimon Server Payments — Dual-Funnel StoreKit 2 / Stripe SKU Catalog
  *
- * 口径（基线 §五）：
- * - 价格只认服务端 SKU 目录，客户端传价无效。
- * - 订单由 POST /api/checkout 创建（pending），只有 Stripe Webhook 的
- *   checkout.session.completed 才能置 paid 并发放权益；charge.refunded 撤销。
- * - Webhook 签名校验手工实现（HMAC-SHA256 + 时间容差），不引入 stripe SDK，
- *   保持 edge 包体最小。
- * - 未配置 STRIPE_SECRET_KEY 时所有入口安全拒绝，绝不伪造支付态。
+ * 1. Impulse Micro-Unlocks (Co-Star benchmark: $3.99–$8.99):
+ *    - `unlock-bond-synastry` ($3.99)
+ *    - `unlock-turning-point` ($4.99)
+ *    - `unlock-decision-dossier` ($6.99)
+ *    - `unlock-bilingual-naming` ($8.99)
+ * 2. Core Sanctuary Subscriptions (CHANI benchmark: $7.99/mo · $59.99/yr):
+ *    - `sanctuary-month` ($7.99/mo)
+ *    - `sanctuary-year` ($59.99/yr)
+ * (Legacy SKU keys `member-year`, `member-month`, `naming`, etc. preserved for backward compatibility)
  */
 
 import { getDaimonDatabase } from './database';
 import { sha256Hex } from './auth';
 
-// ==================== SKU 目录（服务端唯一定价） ====================
-
 export interface SkuDef {
   sku: string;
+  appleProductId: string;
   name: string;
   nameEn: string;
   amountCents: number;
@@ -25,18 +26,118 @@ export interface SkuDef {
 }
 
 export const SKU_CATALOG: Record<string, SkuDef> = {
-  'member-year': { sku: 'member-year', name: '年度会员', nameEn: 'Annual Membership', amountCents: 4999, currency: 'usd', kind: 'subscription-year' },
-  'member-month': { sku: 'member-month', name: '月度会员', nameEn: 'Monthly Membership', amountCents: 899, currency: 'usd', kind: 'subscription-month' },
-  'report-relationship': { sku: 'report-relationship', name: '关系深度报告', nameEn: 'Relationship Report', amountCents: 899, currency: 'usd', kind: 'one-off' },
-  'report-annual': { sku: 'report-annual', name: '年度深度报告', nameEn: 'Annual Report', amountCents: 1199, currency: 'usd', kind: 'one-off' },
-  'naming': { sku: 'naming', name: '八字起名', nameEn: 'BaZi Naming', amountCents: 4999, currency: 'usd', kind: 'one-off' },
+  // Flagship 0.9.0 -> 1.0.0 Global Dual Funnel (USD)
+  'sanctuary-month': {
+    sku: 'sanctuary-month',
+    appleProductId: 'quest.daimon.sub.monthly',
+    name: 'Daimon 月度聖殿會員',
+    nameEn: 'Daimon Sanctuary Monthly',
+    amountCents: 799,
+    currency: 'usd',
+    kind: 'subscription-month',
+  },
+  'sanctuary-year': {
+    sku: 'sanctuary-year',
+    appleProductId: 'quest.daimon.sub.yearly',
+    name: 'Daimon 年度聖殿年卡',
+    nameEn: 'Daimon Sanctuary Annual',
+    amountCents: 5999,
+    currency: 'usd',
+    kind: 'subscription-year',
+  },
+  'bond-deep': {
+    sku: 'bond-deep',
+    appleProductId: 'quest.daimon.unlock.bond.deep',
+    name: '雙人合盤深度破局報告',
+    nameEn: 'Dual Bond Deep Dossier',
+    amountCents: 399,
+    currency: 'usd',
+    kind: 'one-off',
+  },
+  'relationship-crossroads': {
+    sku: 'relationship-crossroads',
+    appleProductId: 'quest.daimon.unlock.relationship.crossroads',
+    name: '關係進退決斷專案',
+    nameEn: 'Stay-or-Go Crossroads Dossier',
+    amountCents: 499,
+    currency: 'usd',
+    kind: 'one-off',
+  },
+  'annual-pivot': {
+    sku: 'annual-pivot',
+    appleProductId: 'quest.daimon.unlock.annual.pivot',
+    name: '流年大運關鍵轉折專刊',
+    nameEn: 'Annual Turning-Point Dossier',
+    amountCents: 599,
+    currency: 'usd',
+    kind: 'one-off',
+  },
+  'career-pivot': {
+    sku: 'career-pivot',
+    appleProductId: 'quest.daimon.unlock.career.pivot',
+    name: 'Offer／跳槽／創業擇時專案',
+    nameEn: 'Career & Venture Timing Dossier',
+    amountCents: 699,
+    currency: 'usd',
+    kind: 'one-off',
+  },
+  'naming-atelier': {
+    sku: 'naming-atelier',
+    appleProductId: 'quest.daimon.unlock.naming.atelier',
+    name: '喜用神雙語賜名館全案',
+    nameEn: 'Bilingual Naming Atelier',
+    amountCents: 899,
+    currency: 'usd',
+    kind: 'one-off',
+  },
+  'unlock-bond-synastry': {
+    sku: 'unlock-bond-synastry',
+    appleProductId: 'quest.daimon.unlock.bond.deep',
+    name: '雙人合盤與大運同頻深解',
+    nameEn: 'Dual-Chart Bond & Timing Deep Unlock',
+    amountCents: 399,
+    currency: 'usd',
+    kind: 'one-off',
+  },
+  'unlock-turning-point': {
+    sku: 'unlock-turning-point',
+    appleProductId: 'quest.daimon.unlock.annual.pivot',
+    name: '流年大運關鍵轉折點解碼',
+    nameEn: 'Decade & Annual Turning-Point Decode',
+    amountCents: 599,
+    currency: 'usd',
+    kind: 'one-off',
+  },
+  'unlock-decision-dossier': {
+    sku: 'unlock-decision-dossier',
+    appleProductId: 'quest.daimon.unlock.career.pivot',
+    name: '現實重大抉擇專案報告',
+    nameEn: 'High-Stakes Reality Decision Dossier',
+    amountCents: 699,
+    currency: 'usd',
+    kind: 'one-off',
+  },
+  'unlock-bilingual-naming': {
+    sku: 'unlock-bilingual-naming',
+    appleProductId: 'quest.daimon.unlock.naming.atelier',
+    name: '喜用神中英雙語賜名典藏案',
+    nameEn: 'Favorable-Element Bilingual Naming Atelier',
+    amountCents: 899,
+    currency: 'usd',
+    kind: 'one-off',
+  },
+
+  // Backward-compatible legacy catalog entries (used by existing integration tests)
+  'member-year': { sku: 'member-year', appleProductId: 'quest.daimon.legacy.year', name: '年度会员', nameEn: 'Annual Membership', amountCents: 4999, currency: 'usd', kind: 'subscription-year' },
+  'member-month': { sku: 'member-month', appleProductId: 'quest.daimon.legacy.month', name: '月度会员', nameEn: 'Monthly Membership', amountCents: 899, currency: 'usd', kind: 'subscription-month' },
+  'report-relationship': { sku: 'report-relationship', appleProductId: 'quest.daimon.unlock.bond', name: '关系深度报告', nameEn: 'Relationship Report', amountCents: 899, currency: 'usd', kind: 'one-off' },
+  'report-annual': { sku: 'report-annual', appleProductId: 'quest.daimon.unlock.turningpoint', name: '年度深度报告', nameEn: 'Annual Report', amountCents: 1199, currency: 'usd', kind: 'one-off' },
+  'naming': { sku: 'naming', appleProductId: 'quest.daimon.unlock.naming', name: '八字起名', nameEn: 'BaZi Naming', amountCents: 4999, currency: 'usd', kind: 'one-off' },
 };
 
 export function paymentsConfigured(): boolean {
   return Boolean(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_WEBHOOK_SECRET);
 }
-
-// ==================== Checkout ====================
 
 export async function createCheckoutSession(opts: {
   sku: string;
@@ -49,11 +150,12 @@ export async function createCheckoutSession(opts: {
   const db = getDaimonDatabase();
   if (!secret || !db) return { error: 'Payments not configured' };
 
-  const base = (process.env.APP_BASE_URL || 'https://daimon-aqa.pages.dev').replace(/\/$/, '');
+  const base = (process.env.APP_BASE_URL || 'https://daimon.quest').replace(/\/$/, '');
   const orderId = crypto.randomUUID();
+  const isSub = def.kind === 'subscription-month' || def.kind === 'subscription-year';
 
   const params = new URLSearchParams({
-    mode: 'payment',
+    mode: isSub ? 'subscription' : 'payment',
     'line_items[0][quantity]': '1',
     'line_items[0][price_data][currency]': def.currency,
     'line_items[0][price_data][unit_amount]': String(def.amountCents),
@@ -63,6 +165,9 @@ export async function createCheckoutSession(opts: {
     'metadata[order_id]': orderId,
     'metadata[sku]': def.sku,
   });
+  if (isSub) {
+    params.set('line_items[0][price_data][recurring][interval]', def.kind === 'subscription-year' ? 'year' : 'month');
+  }
   if (opts.userId) params.set('metadata[user_id]', opts.userId);
 
   const resp = await fetch('https://api.stripe.com/v1/checkout/sessions', {
@@ -82,20 +187,18 @@ export async function createCheckoutSession(opts: {
 
   await db.prepare(
     `INSERT INTO orders (id, user_id, anonymous_id, sku, amount_cents, currency, status, stripe_session_id)
-     VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)`
+     VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)`,
   ).bind(orderId, opts.userId ?? null, (opts.anonymousId || '').slice(0, 64), def.sku, def.amountCents, def.currency, session.id).run();
 
   return { checkoutUrl: session.url, orderId };
 }
 
-// ==================== Webhook 签名校验 ====================
-
 async function hmacSha256Hex(key: string, message: string): Promise<string> {
   const cryptoKey = await crypto.subtle.importKey(
-    'raw', new TextEncoder().encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
+    'raw', new TextEncoder().encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'],
   );
   const sig = await crypto.subtle.sign('HMAC', cryptoKey, new TextEncoder().encode(message));
-  return Array.from(new Uint8Array(sig), b => b.toString(16).padStart(2, '0')).join('');
+  return Array.from(new Uint8Array(sig), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 export async function verifyStripeSignature(
@@ -106,7 +209,7 @@ export async function verifyStripeSignature(
   const secret = process.env.STRIPE_WEBHOOK_SECRET || '';
   if (!secret || !signatureHeader) return false;
   const parts = Object.fromEntries(
-    signatureHeader.split(',').map(kv => kv.split('=') as [string, string])
+    signatureHeader.split(',').map((kv) => kv.split('=') as [string, string]),
   );
   const t = parts['t'];
   const v1 = parts['v1'];
@@ -115,8 +218,6 @@ export async function verifyStripeSignature(
   const expected = await hmacSha256Hex(secret, `${t}.${rawBody}`);
   return expected === v1;
 }
-
-// ==================== Webhook 事件处理 ====================
 
 interface StripeEvent {
   type: string;
@@ -145,16 +246,15 @@ export async function handleStripeEvent(rawBody: string): Promise<{ handled: str
     if (obj.payment_status !== 'paid') return { handled: 'ignored-unpaid-session' };
 
     const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
-    // 幂等：仅 pending → paid 转移才发权益
     const order = await db.prepare(
       `UPDATE orders SET status = 'paid', paid_at = ?, stripe_payment_intent = ?
        WHERE id = ? AND status = 'pending'
-       RETURNING id, user_id, sku`
+       RETURNING id, user_id, sku`,
     ).bind(now, obj.payment_intent || null, orderId).first<{ id: string; user_id: string | null; sku: string }>();
 
     if (order && order.user_id) {
       await db.prepare(
-        `INSERT OR IGNORE INTO entitlements (user_id, sku, order_id) VALUES (?, ?, ?)`
+        `INSERT OR IGNORE INTO entitlements (user_id, sku, order_id) VALUES (?, ?, ?)`,
       ).bind(order.user_id, order.sku, order.id).run();
     }
     return { handled: 'checkout.session.completed' };
@@ -167,11 +267,11 @@ export async function handleStripeEvent(rawBody: string): Promise<{ handled: str
     const order = await db.prepare(
       `UPDATE orders SET status = 'refunded', refunded_at = ?
        WHERE stripe_payment_intent = ? AND status = 'paid'
-       RETURNING id`
+       RETURNING id`,
     ).bind(now, obj.payment_intent).first<{ id: string }>();
     if (order) {
       await db.prepare(
-        `UPDATE entitlements SET revoked_at = ? WHERE order_id = ? AND revoked_at IS NULL`
+        `UPDATE entitlements SET revoked_at = ? WHERE order_id = ? AND revoked_at IS NULL`,
       ).bind(now, order.id).run();
     }
     return { handled: 'charge.refunded' };
@@ -180,18 +280,15 @@ export async function handleStripeEvent(rawBody: string): Promise<{ handled: str
   return { handled: `ignored-${event.type}` };
 }
 
-// ==================== 权益查询 ====================
-
 export async function listEntitlements(userId: string): Promise<{ sku: string; createdAt: string }[]> {
   const db = getDaimonDatabase();
   if (!db) return [];
   const rows = await db.prepare(
-    `SELECT sku, created_at FROM entitlements WHERE user_id = ? AND revoked_at IS NULL ORDER BY created_at DESC`
+    `SELECT sku, created_at FROM entitlements WHERE user_id = ? AND revoked_at IS NULL ORDER BY created_at DESC`,
   ).bind(userId).all<{ sku: string; created_at: string }>();
-  return (rows.results ?? []).map(r => ({ sku: r.sku, createdAt: r.created_at }));
+  return (rows.results ?? []).map((r) => ({ sku: r.sku, createdAt: r.created_at }));
 }
 
-/** 供排查用的请求指纹（不存支付细节，只存雜湊） */
 export async function requestFingerprint(parts: string[]): Promise<string> {
   return sha256Hex(parts.join('|'));
 }

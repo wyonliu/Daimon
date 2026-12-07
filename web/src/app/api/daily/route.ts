@@ -4,17 +4,26 @@ import { calculateDailyDestiny, dailyDestinyToText } from '@/lib/bazi/daily';
 import { getDailyReadingPrompt } from '@/lib/ai/daily-prompt';
 import { enforceDailyReadingSafety } from '@/lib/ai/daily-safety';
 import { guardRequest, isValidBirthDate } from '@/lib/api-guard';
-import { CITIES } from '@/lib/bazi/cities';
+import { CITIES, findCity } from '@/lib/bazi/cities';
 import { callLlm, aiConfigured } from '@/lib/ai/provider';
 import { getDailyGuidance } from '@/lib/content/daily-fragments';
+import {
+  buildCacheKey,
+  getEncryptedCachedReading,
+  setEncryptedCachedReading,
+} from '@/lib/server/ai-cache';
 
 export async function POST(req: NextRequest) {
-  const blocked = guardRequest(req, 'daily', 8);
+  const blocked = guardRequest(req, 'daily', 15);
   if (blocked) return blocked;
 
   try {
     const body = await req.json();
-    const { year, month, day, hour, minute, gender, longitude, tzMeridian, timeZone, timeBasis, targetDate, locale } = body;
+    const {
+      year, month, day, hour, minute, gender,
+      cityKey, longitude, tzMeridian, timeZone, timeBasis,
+      targetDate, locale, recentResonances,
+    } = body;
 
     if (!year || !month || !day) {
       return new Response(JSON.stringify({ error: 'Birth date is required' }), {
@@ -50,36 +59,33 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Calculate natal chart
+    const city = findCity(cityKey);
+    const resolvedLon = typeof longitude === 'number' ? longitude : city?.lon;
+    const resolvedTzm = typeof tzMeridian === 'number' ? tzMeridian : city?.tz;
+    const rawTz = timeZone || city?.timeZone;
+    const validatedTz = typeof rawTz === 'string' && CITIES.some((c) => c.timeZone === rawTz) ? rawTz : undefined;
+
     const natalChart = calculateBazi(
       yearNum, monthNum, dayNum, hourNum,
       gender === 'female' ? 'female' : 'male',
       {
         minute: minuteNum,
-        longitude: typeof longitude === 'number' ? longitude : undefined,
-        tzMeridian: typeof tzMeridian === 'number' ? tzMeridian : undefined,
-        timeZone: typeof timeZone === 'string' && CITIES.some((city) => city.timeZone === timeZone) ? timeZone : undefined,
+        longitude: resolvedLon,
+        tzMeridian: resolvedTzm,
+        timeZone: validatedTz,
         timeBasis: timeBasis === 'true-solar' ? 'true-solar' : 'standard',
       },
     );
 
-    // Calculate daily destiny
     const date = targetDate ? new Date(targetDate) : new Date();
     const dailyDestiny = calculateDailyDestiny(natalChart, date);
 
-    // 内容层：人工精写片段（品牌声音锚点，确定性输出的一部分）
     const guidance = getDailyGuidance(
       dailyDestiny.dayMasterRelation.tenGod,
       dailyDestiny.dayMasterRelation.favorability,
       locale,
     );
 
-    // Generate text for AI context
-    const baziText = baziToText(natalChart);
-    const dailyText = dailyDestinyToText(dailyDestiny, natalChart);
-
-    // The deterministic daily result remains available even when the optional
-    // generative layer is not configured or temporarily unavailable.
     if (!aiConfigured()) {
       return new Response(JSON.stringify({ daily: dailyDestiny, guidance, aiConfigured: false }), {
         status: 200,
@@ -87,10 +93,32 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Build AI prompt（含人工片段锚点）
-    const systemPrompt = getDailyReadingPrompt(dailyDestiny, baziText, locale, guidance);
+    // AES-256-GCM Encrypted Server Cache by (chartPillars + date + locale) -> ZERO repeat LLM burn!
+    const chartSig = `${natalChart.year.stem}${natalChart.year.branch}-${natalChart.month.stem}${natalChart.month.branch}-${natalChart.day.stem}${natalChart.day.branch}-${natalChart.hourKnown ? natalChart.hour.stem + natalChart.hour.branch : 'XX'}`;
+    const cacheKey = await buildCacheKey(['daily', chartSig, dailyDestiny.date, locale || 'en']);
+    const cachedText = await getEncryptedCachedReading(cacheKey);
+    if (cachedText) {
+      const sseBody = [
+        `data: ${JSON.stringify({ daily: dailyDestiny, guidance })}`,
+        `data: ${JSON.stringify({ text: cachedText, provider: 'encrypted-cache', cached: true })}`,
+        'data: [DONE]',
+        '',
+      ].join('\n\n');
+      return new Response(sseBody, {
+        headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' },
+      });
+    }
 
-    // 统一 AI 层：供应商降级链 + 8s 超时 + 成本熔断
+    const baziText = baziToText(natalChart);
+    const dailyText = dailyDestinyToText(dailyDestiny, natalChart);
+    const memoryLine = Array.isArray(recentResonances) && recentResonances.length > 0
+      ? `\n\nRecent user check-in notes (weave subtly without quoting verbatim): ${recentResonances
+          .slice(0, 3)
+          .map((r: any) => `${String(r.date || '')}: ${String(r.note || '').slice(0, 100)}`)
+          .join(' | ')}`
+      : '';
+
+    const systemPrompt = getDailyReadingPrompt(dailyDestiny, baziText, locale, guidance) + memoryLine;
     const llm = await callLlm({
       system: systemPrompt,
       user: `Give me my personalized daily reading for ${dailyDestiny.date}. Here is today's calculated data:\n\n${dailyText}`,
@@ -110,6 +138,14 @@ export async function POST(req: NextRequest) {
     }
 
     const safeReading = enforceDailyReadingSafety(llm.content, dailyDestiny, locale);
+    await setEncryptedCachedReading({
+      cacheKey,
+      scope: 'daily',
+      plaintext: safeReading,
+      provider: llm.provider,
+      ttlSeconds: 36 * 3600, // 36h encrypted cache covers full timezone span of that calendar date
+    });
+
     const sseBody = [
       `data: ${JSON.stringify({ daily: dailyDestiny, guidance })}`,
       `data: ${JSON.stringify({ text: safeReading, provider: llm.provider })}`,
@@ -118,10 +154,7 @@ export async function POST(req: NextRequest) {
     ].join('\n\n');
 
     return new Response(sseBody, {
-      headers: {
-        'Content-Type': 'text/event-stream',
-        'Cache-Control': 'no-cache',
-      },
+      headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' },
     });
   } catch (error) {
     console.error('Daily destiny error:', error);
