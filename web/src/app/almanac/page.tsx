@@ -69,6 +69,12 @@ export default function AlmanacHubPage() {
           >
             12 Solar Months · 2026–2027 節氣流月曆 →
           </Link>
+          <Link
+            href="/almanac/decisions"
+            className="px-5 py-3 rounded-xl border border-gold-500/35 bg-gold-500/[0.08] text-gold-300 text-xs font-medium hover:bg-gold-500/15"
+          >
+            8 Life Crossroads Playbooks · 人生重大抉擇全案 →
+          </Link>
         </div>
       </section>
 
