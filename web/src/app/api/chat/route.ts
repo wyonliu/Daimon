@@ -11,6 +11,7 @@ import {
 } from '@/lib/server/ai-cache';
 import { getSessionUser } from '@/lib/server/auth';
 import { listActivePaidSkus } from '@/lib/server/payments';
+import { CHAT_TURN_CREDIT_COST, consumeCreditsForChatTurn } from '@/lib/server/credits';
 
 export async function POST(req: NextRequest) {
   const blocked = guardAiRequest(req, anyAiApiKey(), 'chat', 16);
@@ -68,6 +69,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    let creditTurnEvent: { creditSpent: number; creditBalance: number } | null = null;
     if (!isInitial) {
       const quota = await checkAndConsumeServerQuota({
         subjectKey,
@@ -76,14 +78,25 @@ export async function POST(req: NextRequest) {
         isSubscriber,
       });
       if (!quota.allowed) {
-        const events = [
-          `data: ${JSON.stringify({ paywall: true, reason: 'daily_free_turns_exhausted' })}`,
-          'data: [DONE]',
-          '',
-        ];
-        return new Response(events.join('\n\n'), {
-          headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' },
-        });
+        if (user?.id) {
+          const creditTurn = await consumeCreditsForChatTurn(user.id, crypto.randomUUID());
+          if (creditTurn.allowed) {
+            creditTurnEvent = {
+              creditSpent: CHAT_TURN_CREDIT_COST,
+              creditBalance: creditTurn.balanceAfter,
+            };
+          }
+        }
+        if (!creditTurnEvent) {
+          const events = [
+            `data: ${JSON.stringify({ paywall: true, reason: 'daily_free_turns_exhausted' })}`,
+            'data: [DONE]',
+            '',
+          ];
+          return new Response(events.join('\n\n'), {
+            headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' },
+          });
+        }
       }
     }
 
@@ -147,6 +160,9 @@ export async function POST(req: NextRequest) {
         };
 
         try {
+          if (creditTurnEvent) {
+            sendEvent(creditTurnEvent);
+          }
           const llm = await callLlmStream(
             {
               system: systemPrompt,

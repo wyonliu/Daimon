@@ -1,193 +1,113 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useLocale } from '@/components/LocaleProvider';
 import { getAnonymousId } from '@/lib/analytics';
-import { syncServerEntitlements } from '@/lib/entitlements-client';
-import { getProfile, saveProfile, UserProfile } from '@/lib/user-profile';
-import { getSoulMemories, SoulMemoryItem } from '@/lib/soul-memory';
-import { loadBondRoster, BondRosterPerson } from '@/lib/bond-roster';
-
-interface CloudBundle {
-  profile?: UserProfile | null;
-  soulMemories?: SoulMemoryItem[];
-  bondRoster?: BondRosterPerson[];
-  syncedAt?: string;
-}
-
-function mergeSoulMemories(local: SoulMemoryItem[], remote: SoulMemoryItem[]): SoulMemoryItem[] {
-  const seen = new Set<string>();
-  const merged: SoulMemoryItem[] = [];
-  for (const item of [...local, ...remote]) {
-    if (!item || typeof item.summary !== 'string') continue;
-    const key = `${item.kind}:${item.summary}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    merged.push(item);
-  }
-  return merged
-    .sort((a, b) => (b.dateISO || '').localeCompare(a.dateISO || ''))
-    .slice(0, 24);
-}
-
-function mergeBondRoster(local: BondRosterPerson[], remote: BondRosterPerson[]): BondRosterPerson[] {
-  const realLocal = local.filter((p) => !p.isSampleArchetype);
-  const realRemote = remote.filter((p) => !p.isSampleArchetype);
-  const seen = new Set<string>();
-  const merged: BondRosterPerson[] = [];
-  for (const p of [...realLocal, ...realRemote]) {
-    if (!p || !p.name) continue;
-    const key = `${p.name}:${p.year}-${p.month}-${p.day}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    merged.push(p);
-  }
-  return merged.slice(0, 16);
-}
+import { getStoredAttribution } from '@/lib/attribution';
+import { recordVerifiedPurchase, syncServerEntitlements } from '@/lib/entitlements-client';
+import {
+  ClientWalletSummary,
+  fetchCreditsState,
+  notifyWalletUpdated,
+  WALLET_UPDATED_EVENT,
+} from '@/lib/credits-client';
 
 export default function AccountSyncCard({ compact = false }: { compact?: boolean }) {
   const { locale } = useLocale();
   const zh = locale === 'zh-TW';
 
-  const [email, setEmail] = useState('');
   const [signedInEmail, setSignedInEmail] = useState<string | null>(null);
-  const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState(false);
-  const [syncingCloud, setSyncingCloud] = useState(false);
-  const [syncedCount, setSyncedCount] = useState<{ memories: number; bonds: number } | null>(null);
+  const [wallet, setWallet] = useState<ClientWalletSummary | null>(null);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [recoveryKey, setRecoveryKey] = useState<string | null>(null);
   const [error, setError] = useState('');
 
-  const syncCloudVault = async (remoteBundle?: CloudBundle | null) => {
-    setSyncingCloud(true);
-    try {
-      const localProfile = getProfile();
-      const localMemories = getSoulMemories();
-      const localRoster = loadBondRoster();
-
-      const mergedProfile = localProfile || remoteBundle?.profile || null;
-      if (!localProfile && remoteBundle?.profile) {
-        saveProfile(remoteBundle.profile);
-      }
-
-      const mergedMemories = mergeSoulMemories(localMemories, remoteBundle?.soulMemories || []);
-      const mergedRoster = mergeBondRoster(localRoster, remoteBundle?.bondRoster || []);
-
-      if (typeof window !== 'undefined') {
-        if (mergedMemories.length > 0) {
-          localStorage.setItem('daimon_soul_memory_v1', JSON.stringify(mergedMemories));
-        }
-        if (mergedRoster.length > 0) {
-          localStorage.setItem('daimon_bond_roster_v1', JSON.stringify(mergedRoster));
-        }
-      }
-
-      const nextBundle: CloudBundle = {
-        profile: mergedProfile,
-        soulMemories: mergedMemories,
-        bondRoster: mergedRoster,
-        syncedAt: new Date().toISOString(),
-      };
-
-      await fetch('/api/account/profile', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(nextBundle),
-      }).catch(() => {});
-
-      setSyncedCount({ memories: mergedMemories.length, bonds: mergedRoster.length });
-    } finally {
-      setSyncingCloud(false);
+  const load = async () => {
+    const state = await fetchCreditsState();
+    if (state?.signedIn && state.user) {
+      setSignedInEmail(state.user.email);
+      setWallet(state.wallet ?? null);
+    } else {
+      setSignedInEmail(null);
+      setWallet(null);
     }
   };
 
   useEffect(() => {
-    void fetch('/api/account/profile', { cache: 'no-store' })
-      .then(async (res) => {
-        if (!res.ok) return;
-        const data = (await res.json()) as {
-          user?: { email?: string };
-          profile?: CloudBundle | null;
-        };
-        if (data.user?.email) {
-          setSignedInEmail(data.user.email);
-          void syncServerEntitlements();
-          void syncCloudVault(data.profile || null);
-        }
-      })
-      .catch(() => {});
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    void load();
+    const h = () => void load();
+    window.addEventListener(WALLET_UPDATED_EVENT, h);
+    return () => window.removeEventListener(WALLET_UPDATED_EVENT, h);
   }, []);
 
-  const handleSendLink = async (e: React.FormEvent) => {
+  const handleQuickAuth = async (e: React.FormEvent) => {
     e.preventDefault();
-    const clean = email.trim().toLowerCase();
-    if (!clean.includes('@')) {
-      setError(zh ? '請輸入有效電子郵箱' : 'Please enter a valid email address');
-      return;
-    }
-    setSending(true);
     setError('');
+    setSubmitting(true);
     try {
-      navigator.vibrate?.(8);
-      const res = await fetch('/api/auth/request', {
+      const res = await fetch('/api/auth/password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          email: clean,
+          mode: 'auto',
+          email: email.trim().toLowerCase(),
+          password,
           anonymousId: getAnonymousId(),
+          referralCode: getStoredAttribution()?.ref || undefined,
+          locale,
         }),
       });
-      if (!res.ok) {
-        setError(zh ? '發送失敗，請稍後再試' : 'Unable to send magic link right now');
-      } else {
-        setSent(true);
+      const data = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        user?: { email: string };
+        recoveryKey?: string | null;
+        wallet?: ClientWalletSummary;
+        entitlements?: Array<{ sku: string; orderId?: string }>;
+      };
+      if (!res.ok || !data.ok) {
+        setError(data.error || (zh ? '登入或註冊失敗' : 'Sign-in failed'));
+        return;
       }
+      for (const ent of data.entitlements || []) {
+        if (ent?.sku) recordVerifiedPurchase(ent.sku, ent.orderId);
+      }
+      if (data.recoveryKey) setRecoveryKey(data.recoveryKey);
+      setSignedInEmail(data.user?.email ?? email);
+      setWallet(data.wallet ?? null);
+      notifyWalletUpdated();
+      void syncServerEntitlements();
     } catch {
-      setError(zh ? '網絡異常，請重試' : 'Network error, please try again');
+      setError(zh ? '網絡異常，請重試' : 'Network error');
     } finally {
-      setSending(false);
+      setSubmitting(false);
     }
-  };
-
-  const handleLogout = async () => {
-    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
-    setSignedInEmail(null);
-    setSyncedCount(null);
   };
 
   if (signedInEmail) {
     return (
-      <div className="rounded-2xl border border-gold-500/30 bg-gold-500/[0.06] p-4 flex items-center justify-between gap-3 text-left">
-        <div className="min-w-0">
-          <span className="text-[10px] tracking-[0.2em] uppercase text-gold-300 block">
-            {zh ? '✦ 聖殿跨設備保險箱已雲端同步' : '✦ SANCTUARY CLOUD VAULT SYNCED'}
-          </span>
-          <p className="text-xs font-mono text-paper-100 truncate mt-0.5">{signedInEmail}</p>
-          {syncedCount && (
-            <p className="text-[10px] text-paper-300/65 mt-1">
-              {zh
-                ? `已同步 ${syncedCount.memories} 條靈魂記憶 · ${syncedCount.bonds} 位羈絆檔案與全部付費權益`
-                : `${syncedCount.memories} soul memories · ${syncedCount.bonds} saved bonds & all unlocks synced`}
-            </p>
-          )}
+      <div className="rounded-2xl border border-gold-500/35 bg-gold-500/[0.07] p-4 space-y-2 text-left">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <span className="text-[10px] tracking-[0.2em] uppercase text-gold-300 block">
+              {zh ? '✦ 主權金庫已同步' : '✦ SOVEREIGN VAULT ACTIVE'}
+            </span>
+            <p className="text-xs font-mono text-paper-100 truncate mt-0.5">{signedInEmail}</p>
+          </div>
+          <Link
+            href="/account"
+            className="px-3 py-1.5 rounded-xl bg-gold-500/20 border border-gold-500/45 text-xs font-mono text-gold-200 whitespace-nowrap"
+          >
+            ✦ {wallet?.balance ?? 0} {zh ? '積分金庫 →' : 'Credits →'}
+          </Link>
         </div>
-        {!compact && (
-          <div className="flex items-center gap-1.5 flex-shrink-0">
-            <button
-              type="button"
-              disabled={syncingCloud}
-              onClick={() => void syncCloudVault(null)}
-              className="px-2.5 py-1.5 rounded-lg border border-gold-500/35 text-[11px] text-gold-300 hover:bg-gold-500/10"
-            >
-              {syncingCloud ? '…' : (zh ? '同步' : 'Sync')}
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleLogout()}
-              className="px-2.5 py-1.5 rounded-lg border border-white/15 text-[11px] text-paper-300/70 hover:text-paper-100"
-            >
-              {zh ? '登出' : 'Sign out'}
-            </button>
+        {recoveryKey && (
+          <div className="rounded-xl bg-amber-500/15 border border-amber-400/40 px-3 py-2 text-[11px] text-amber-200">
+            {zh ? '請保存救援金鑰：' : 'Save Recovery Key: '}
+            <code className="font-mono font-bold">{recoveryKey}</code>
           </div>
         )}
       </div>
@@ -195,43 +115,50 @@ export default function AccountSyncCard({ compact = false }: { compact?: boolean
   }
 
   return (
-    <div className="rounded-2xl border border-gold-500/25 bg-white/[0.025] p-4 text-left space-y-2.5">
-      <div>
-        <span className="text-[10px] tracking-[0.2em] uppercase text-gold-300 block">
-          {zh ? '跨設備權益與靈魂記憶保險箱 · MAGIC LINK' : 'CROSS-DEVICE PASS & MEMORY VAULT'}
+    <div className="rounded-2xl border border-gold-500/30 bg-white/[0.03] p-4 text-left space-y-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[10px] tracking-[0.2em] uppercase text-gold-300 font-semibold">
+          {zh ? '✦ 綁定主權帳號 · 立領 +30 ✦ 積分' : '✦ BIND ACCOUNT · CLAIM +30 ✦'}
         </span>
-        <p className="text-xs text-paper-200/80 mt-1 leading-relaxed">
-          {zh
-            ? '輸入郵箱接收一鍵登入連結，將本機命盤、靈魂記憶、羈絆星圖與已購買專卷永久同步至雲端，換手機也能秒速恢復。'
-            : 'Bind your email via a passwordless magic link so your natal chart, soul memories, saved bonds, and unlocked passes sync across every device.'}
-        </p>
+        {!compact && (
+          <Link href="/account" className="text-[11px] text-gold-300 hover:underline">
+            {zh ? '完整金庫 →' : 'Full Vault →'}
+          </Link>
+        )}
       </div>
-
-      {sent ? (
-        <div className="rounded-xl border border-gold-500/35 bg-gold-500/10 p-3 text-xs text-gold-200 leading-relaxed">
-          {zh
-            ? `已發送一次性登入連結至 ${email}（15 分鐘內有效），點擊郵件連結即可完成跨設備綁定與雲端同步。`
-            : `One-tap sign-in link sent to ${email} (valid for 15 minutes). Tap it in your inbox to bind and sync your vault.`}
-        </div>
-      ) : (
-        <form onSubmit={handleSendLink} className="flex gap-2">
+      <p className="text-xs text-paper-200/80 leading-relaxed">
+        {zh
+          ? '輸入郵箱與密碼一鍵創建或登入（免等驗證郵件），永久同步已購權益並獲贈 +30 ✦ 靈犀積分。'
+          : 'Enter email & password for instant sign-up/sign-in (no email wait), cross-device unlock sync, and +30 ✦ free Credits.'}
+      </p>
+      <form onSubmit={handleQuickAuth} className="space-y-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <input
             type="email"
+            required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder={zh ? 'your@email.com' : 'you@domain.com'}
-            className="flex-1 min-w-0 bg-void/80 border border-white/12 rounded-xl px-3 py-2 text-xs text-paper-100 placeholder-paper-300/40 focus:border-gold-500 focus:outline-none"
+            placeholder="you@domain.com"
+            className="bg-void/80 border border-white/15 rounded-xl px-3 py-2 text-xs text-paper-100"
           />
-          <button
-            type="submit"
-            disabled={sending}
-            className="px-3.5 min-h-[40px] rounded-xl bg-gold-500/20 border border-gold-500/45 text-gold-200 text-xs font-semibold whitespace-nowrap press-effect disabled:opacity-50"
-          >
-            {sending ? '…' : (zh ? '綁定郵箱' : 'Send Link')}
-          </button>
-        </form>
-      )}
-
+          <input
+            type="password"
+            required
+            minLength={6}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder={zh ? '設置或輸入密碼 (≥6位)' : 'Password (min 6 chars)'}
+            className="bg-void/80 border border-white/15 rounded-xl px-3 py-2 text-xs text-paper-100"
+          />
+        </div>
+        <button
+          type="submit"
+          disabled={submitting}
+          className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#C9A96E] to-[#B89456] text-[#09090B] text-xs font-semibold press-effect"
+        >
+          {submitting ? '…' : (zh ? '一鍵同步並領取 +30 ✦ 積分 →' : 'Sync Vault & Claim +30 ✦ →')}
+        </button>
+      </form>
       {error && <p className="text-[11px] text-red-300">{error}</p>}
     </div>
   );

@@ -21,6 +21,9 @@ const ALLOWED_EVENTS = new Set([
   'data_exported',
   'data_deleted',
   'analytics_consent',
+  'account_registered',
+  'account_signed_in',
+  'credits_redeemed_sku',
 ]);
 
 const ALLOWED_PROPERTIES = new Set([
@@ -45,6 +48,9 @@ const ALLOWED_PROPERTIES = new Set([
   'utm_campaign',
   'promo',
   'ref',
+  'referral_applied',
+  'cost',
+  'credits_offset',
 ]);
 
 export async function POST(req: NextRequest) {

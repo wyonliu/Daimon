@@ -1,9 +1,15 @@
 /**
- * Daimon Server Payments — Dual-Funnel StoreKit 2 / Stripe SKU Catalog, Promo Engine & Reconciliation
+ * Daimon Server Payments — StoreKit 2 / Stripe SKU Catalog, Promo Engine, Credit Offsets & Reconciliation
  */
 
 import { getDaimonDatabase } from './database';
 import { sha256Hex } from './auth';
+import {
+  computeMaxCreditOffset,
+  getWalletSummary,
+  recordOrderCreditIntent,
+  settleOrderCreditsIfPaid,
+} from './credits';
 
 export interface SkuDef {
   sku: string;
@@ -40,12 +46,32 @@ export const SKU_CATALOG: Record<string, SkuDef> = {
   'chat-pack': {
     sku: 'chat-pack',
     appleProductId: 'quest.daimon.unlock.chat.pack',
-    name: '守護靈深度對話暢聊包（30輪）',
-    nameEn: 'Daimon Deep Session Pack (30 Turns)',
+    name: '守護靈深度對話暢聊包（30輪 / +150✦）',
+    nameEn: 'Daimon Deep Session Pack (30 Turns / +150 Credits)',
     amountCents: 499,
     currency: 'usd',
     kind: 'one-off',
     defaultDestination: '/reading',
+  },
+  'credits-300': {
+    sku: 'credits-300',
+    appleProductId: 'quest.daimon.credits.300',
+    name: '300 ✦ 靈犀積分儲值包',
+    nameEn: '300 Daimon Credits Pack',
+    amountCents: 799,
+    currency: 'usd',
+    kind: 'one-off',
+    defaultDestination: '/account',
+  },
+  'credits-800': {
+    sku: 'credits-800',
+    appleProductId: 'quest.daimon.credits.800',
+    name: '800 ✦ 宗師靈犀積分金庫',
+    nameEn: '800 Daimon Credits Vault Pack',
+    amountCents: 1699,
+    currency: 'usd',
+    kind: 'one-off',
+    defaultDestination: '/account',
   },
   'bond-deep': {
     sku: 'bond-deep',
@@ -137,8 +163,6 @@ export const SKU_CATALOG: Record<string, SkuDef> = {
     kind: 'one-off',
     defaultDestination: '/decisions?tab=naming',
   },
-
-  // Backward-compatible legacy catalog entries
   'member-year': { sku: 'member-year', appleProductId: 'quest.daimon.legacy.year', name: '年度会员', nameEn: 'Annual Membership', amountCents: 4999, currency: 'usd', kind: 'subscription-year', defaultDestination: '/reading' },
   'member-month': { sku: 'member-month', appleProductId: 'quest.daimon.legacy.month', name: '月度会员', nameEn: 'Monthly Membership', amountCents: 899, currency: 'usd', kind: 'subscription-month', defaultDestination: '/reading' },
   'report-relationship': { sku: 'report-relationship', appleProductId: 'quest.daimon.unlock.bond', name: '关系深度报告', nameEn: 'Relationship Report', amountCents: 899, currency: 'usd', kind: 'one-off', defaultDestination: '/bond' },
@@ -190,57 +214,8 @@ async function resolveOrProvisionStripePromoId(secret: string, rawCode?: string)
         return existingId;
       }
     }
-
-    // Auto-provision official DAIMON20 20% Off Launch Coupon & Promo Code on first live use
-    if (code === 'DAIMON20') {
-      const couponId = 'daimon_launch_20pct';
-      const cCheck = await fetch(`https://api.stripe.com/v1/coupons/${couponId}`, {
-        headers: { Authorization: `Bearer ${secret}` },
-      });
-      let couponReady = cCheck.ok;
-      if (!couponReady) {
-        const cBody = new URLSearchParams({
-          id: couponId,
-          percent_off: '20',
-          duration: 'once',
-          name: 'Daimon Launch Privilege (20% Off)',
-        });
-        const cCreate = await fetch('https://api.stripe.com/v1/coupons', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${secret}`,
-            'Content-Type': 'application/x-www-form-urlencoded',
-          },
-          body: cBody.toString(),
-        });
-        couponReady = cCreate.ok;
-      }
-
-      if (couponReady) {
-        const pBody = new URLSearchParams({
-          coupon: couponId,
-          code: 'DAIMON20',
-          max_redemptions: '500',
-        });
-        const pCreate = await fetch('https://api.stripe.com/v1/promotion_codes', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${secret}`,
-            'Content-Type': 'application/x-www-form-urlencoded',
-          },
-          body: pBody.toString(),
-        });
-        if (pCreate.ok) {
-          const created = (await pCreate.json()) as { id?: string };
-          if (created.id) {
-            cachedLaunchPromoId = created.id;
-            return created.id;
-          }
-        }
-      }
-    }
   } catch {
-    // non-fatal: fall back to allow_promotion_codes=true on checkout sheet
+    // fall through to deterministic server discount
   }
   return null;
 }
@@ -260,8 +235,19 @@ export async function createCheckoutSession(opts: {
   returnUrl?: string;
   locale?: string;
   promoCode?: string;
+  useCreditsOffset?: boolean;
   attribution?: CheckoutAttribution;
-}): Promise<{ checkoutUrl: string; orderId: string; promoApplied?: boolean } | { error: string }> {
+}): Promise<
+  | {
+      checkoutUrl: string;
+      orderId: string;
+      promoApplied?: boolean;
+      creditsOffsetUsed?: number;
+      creditDiscountCents?: number;
+      effectiveCents?: number;
+    }
+  | { error: string }
+> {
   const def = resolveSku(opts.sku);
   if (!def) return { error: 'Unknown SKU' };
 
@@ -284,13 +270,32 @@ export async function createCheckoutSession(opts: {
   const normalizedPromo = (opts.promoCode || '').trim().toUpperCase();
   const promoId = await resolveOrProvisionStripePromoId(secret, normalizedPromo);
   const serverDirectLaunchDiscount = !promoId && normalizedPromo === 'DAIMON20';
-  const effectiveCents = serverDirectLaunchDiscount
+  const afterPromoCents = serverDirectLaunchDiscount
     ? Math.round(def.amountCents * 0.8)
     : def.amountCents;
+
+  let creditsOffsetUsed = 0;
+  let creditDiscountCents = 0;
+  let effectiveCents = afterPromoCents;
+  const isPureCreditPack = def.sku === 'credits-300' || def.sku === 'credits-800';
+
+  if (opts.useCreditsOffset && opts.userId && !isSub && !isPureCreditPack && !promoId) {
+    const wallet = await getWalletSummary(opts.userId).catch(() => null);
+    if (wallet && wallet.balance > 0) {
+      const offset = computeMaxCreditOffset(afterPromoCents, wallet.balance);
+      if (offset.creditsUsed > 0) {
+        creditsOffsetUsed = offset.creditsUsed;
+        creditDiscountCents = offset.discountCents;
+        effectiveCents = offset.finalCents;
+      }
+    }
+  }
+
   const baseProductTitle = isZh ? `${def.name} · ${def.nameEn}` : def.nameEn;
-  const productTitle = serverDirectLaunchDiscount
-    ? `${baseProductTitle} (DAIMON20 · -20%)`
-    : baseProductTitle;
+  const tags: string[] = [];
+  if (serverDirectLaunchDiscount) tags.push('DAIMON20 -20%');
+  if (creditsOffsetUsed > 0) tags.push(`${creditsOffsetUsed}✦ -\$${(creditDiscountCents / 100).toFixed(2)}`.replace('\$', '$'));
+  const productTitle = tags.length > 0 ? `${baseProductTitle} (${tags.join(' · ')})` : baseProductTitle;
 
   const params = new URLSearchParams({
     mode: isSub ? 'subscription' : 'payment',
@@ -314,6 +319,9 @@ export async function createCheckoutSession(opts: {
     }
   }
 
+  if (creditsOffsetUsed > 0) {
+    params.set('metadata[credits_offset]', String(creditsOffsetUsed));
+  }
   if (safeAnon) params.set('metadata[anonymous_id]', safeAnon);
   if (opts.userEmail) params.set('customer_email', opts.userEmail);
   if (opts.attribution?.utmSource) params.set('metadata[utm_source]', opts.attribution.utmSource.slice(0, 48));
@@ -335,7 +343,7 @@ export async function createCheckoutSession(opts: {
   const resp = await fetch('https://api.stripe.com/v1/checkout/sessions', {
     method: 'POST',
     headers: {
-      'Authorization': `Bearer ${secret}`,
+      Authorization: `Bearer ${secret}`,
       'Content-Type': 'application/x-www-form-urlencoded',
       'Idempotency-Key': orderId,
     },
@@ -345,19 +353,41 @@ export async function createCheckoutSession(opts: {
     console.error('Stripe checkout error:', resp.status, await resp.text());
     return { error: 'Checkout creation failed' };
   }
-  const session = await resp.json() as { id: string; url: string };
+  const session = (await resp.json()) as { id: string; url: string };
 
-  await db.prepare(
-    `INSERT INTO orders (id, user_id, anonymous_id, sku, amount_cents, currency, status, stripe_session_id)
-     VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)`,
-  ).bind(orderId, opts.userId ?? null, safeAnon, def.sku, effectiveCents, def.currency, session.id).run();
+  await db
+    .prepare(
+      `INSERT INTO orders (id, user_id, anonymous_id, sku, amount_cents, currency, status, stripe_session_id)
+       VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)`,
+    )
+    .bind(orderId, opts.userId ?? null, safeAnon, def.sku, effectiveCents, def.currency, session.id)
+    .run();
 
-  return { checkoutUrl: session.url, orderId, promoApplied: Boolean(promoId || serverDirectLaunchDiscount) };
+  await recordOrderCreditIntent({
+    orderId,
+    userId: opts.userId ?? null,
+    creditsOffset: creditsOffsetUsed,
+    discountCents: creditDiscountCents,
+    sku: def.sku,
+  }).catch(() => {});
+
+  return {
+    checkoutUrl: session.url,
+    orderId,
+    promoApplied: Boolean(promoId || serverDirectLaunchDiscount),
+    creditsOffsetUsed,
+    creditDiscountCents,
+    effectiveCents,
+  };
 }
 
 async function hmacSha256Hex(key: string, message: string): Promise<string> {
   const cryptoKey = await crypto.subtle.importKey(
-    'raw', new TextEncoder().encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'],
+    'raw',
+    new TextEncoder().encode(key),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
   );
   const sig = await crypto.subtle.sign('HMAC', cryptoKey, new TextEncoder().encode(message));
   return Array.from(new Uint8Array(sig), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -430,23 +460,29 @@ export async function handleStripeEvent(rawBody: string): Promise<{ handled: str
     }
 
     const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
-    await db.prepare(
-      `UPDATE orders
-         SET status = 'paid',
-             paid_at = COALESCE(paid_at, ?),
-             stripe_payment_intent = COALESCE(stripe_payment_intent, ?),
-             user_id = COALESCE(user_id, ?)
-       WHERE id = ? AND status IN ('pending', 'paid')`,
-    ).bind(now, obj.payment_intent || null, obj.metadata?.user_id || null, orderId).run();
+    await db
+      .prepare(
+        `UPDATE orders
+           SET status = 'paid',
+               paid_at = COALESCE(paid_at, ?),
+               stripe_payment_intent = COALESCE(stripe_payment_intent, ?),
+               user_id = COALESCE(user_id, ?)
+         WHERE id = ? AND status IN ('pending', 'paid')`,
+      )
+      .bind(now, obj.payment_intent || null, obj.metadata?.user_id || null, orderId)
+      .run();
 
-    const order = await db.prepare(
-      `SELECT id, user_id, sku FROM orders WHERE id = ? AND status = 'paid'`,
-    ).bind(orderId).first<{ id: string; user_id: string | null; sku: string }>();
+    const order = await db
+      .prepare(`SELECT id, user_id, sku FROM orders WHERE id = ? AND status = 'paid'`)
+      .bind(orderId)
+      .first<{ id: string; user_id: string | null; sku: string }>();
 
     if (order && order.user_id) {
-      await db.prepare(
-        `INSERT OR IGNORE INTO entitlements (user_id, sku, order_id) VALUES (?, ?, ?)`,
-      ).bind(order.user_id, order.sku, order.id).run();
+      await db
+        .prepare(`INSERT OR IGNORE INTO entitlements (user_id, sku, order_id) VALUES (?, ?, ?)`)
+        .bind(order.user_id, order.sku, order.id)
+        .run();
+      await settleOrderCreditsIfPaid(order.id, order.user_id).catch(() => {});
     }
     return { handled: event.type };
   }
@@ -456,9 +492,10 @@ export async function handleStripeEvent(rawBody: string): Promise<{ handled: str
     const orderId = obj.metadata?.order_id;
     if (!orderId) return { handled: 'ignored-sub-delete-without-order' };
     const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
-    await db.prepare(
-      `UPDATE entitlements SET revoked_at = ? WHERE order_id = ? AND revoked_at IS NULL`,
-    ).bind(now, orderId).run();
+    await db
+      .prepare(`UPDATE entitlements SET revoked_at = ? WHERE order_id = ? AND revoked_at IS NULL`)
+      .bind(now, orderId)
+      .run();
     return { handled: 'customer.subscription.deleted' };
   }
 
@@ -466,15 +503,19 @@ export async function handleStripeEvent(rawBody: string): Promise<{ handled: str
     const obj = event.data.object as { payment_intent?: string };
     if (!obj.payment_intent) return { handled: 'ignored-refund-without-pi' };
     const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
-    const order = await db.prepare(
-      `UPDATE orders SET status = 'refunded', refunded_at = ?
-       WHERE stripe_payment_intent = ? AND status = 'paid'
-       RETURNING id`,
-    ).bind(now, obj.payment_intent).first<{ id: string }>();
+    const order = await db
+      .prepare(
+        `UPDATE orders SET status = 'refunded', refunded_at = ?
+         WHERE stripe_payment_intent = ? AND status = 'paid'
+         RETURNING id`,
+      )
+      .bind(now, obj.payment_intent)
+      .first<{ id: string }>();
     if (order) {
-      await db.prepare(
-        `UPDATE entitlements SET revoked_at = ? WHERE order_id = ? AND revoked_at IS NULL`,
-      ).bind(now, order.id).run();
+      await db
+        .prepare(`UPDATE entitlements SET revoked_at = ? WHERE order_id = ? AND revoked_at IS NULL`)
+        .bind(now, order.id)
+        .run();
     }
     return { handled: 'charge.refunded' };
   }
@@ -485,9 +526,12 @@ export async function handleStripeEvent(rawBody: string): Promise<{ handled: str
 export async function listEntitlements(userId: string): Promise<{ sku: string; orderId?: string; createdAt: string }[]> {
   const db = getDaimonDatabase();
   if (!db) return [];
-  const rows = await db.prepare(
-    `SELECT sku, order_id, created_at FROM entitlements WHERE user_id = ? AND revoked_at IS NULL ORDER BY created_at DESC`,
-  ).bind(userId).all<{ sku: string; order_id: string; created_at: string }>();
+  const rows = await db
+    .prepare(
+      `SELECT sku, order_id, created_at FROM entitlements WHERE user_id = ? AND revoked_at IS NULL ORDER BY created_at DESC`,
+    )
+    .bind(userId)
+    .all<{ sku: string; order_id: string; created_at: string }>();
   return (rows.results ?? []).map((r) => ({ sku: r.sku, orderId: r.order_id, createdAt: r.created_at }));
 }
 
@@ -514,12 +558,15 @@ export async function listActivePaidSkus(opts: {
 
   const cleanAnon = typeof opts.anonymousId === 'string' ? opts.anonymousId.trim() : '';
   if (/^[A-Za-z0-9_-]{8,64}$/.test(cleanAnon)) {
-    const anonRows = await db.prepare(
-      `SELECT id, sku, COALESCE(paid_at, created_at) AS paid_ts
-       FROM orders
-       WHERE anonymous_id = ? AND status = 'paid'
-       ORDER BY paid_at DESC LIMIT 25`,
-    ).bind(cleanAnon).all<{ id: string; sku: string; paid_ts: string }>();
+    const anonRows = await db
+      .prepare(
+        `SELECT id, sku, COALESCE(paid_at, created_at) AS paid_ts
+         FROM orders
+         WHERE anonymous_id = ? AND status = 'paid'
+         ORDER BY paid_at DESC LIMIT 25`,
+      )
+      .bind(cleanAnon)
+      .all<{ id: string; sku: string; paid_ts: string }>();
 
     const nowMs = Date.now();
     for (const row of anonRows.results ?? []) {

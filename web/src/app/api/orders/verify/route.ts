@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getDaimonDatabase } from '@/lib/server/database';
 import { SKU_CATALOG } from '@/lib/server/payments';
 import { getSessionUser } from '@/lib/server/auth';
+import { settleOrderCreditsIfPaid } from '@/lib/server/credits';
 import { guardRequest } from '@/lib/api-guard';
 
 interface OrderRow {
@@ -42,6 +43,7 @@ export async function POST(req: NextRequest) {
 
     const user = await getSessionUser(req.cookies.get('daimon_session')?.value).catch(() => null);
     let isPaid = order.status === 'paid';
+    const ownerId = order.user_id || user?.id || null;
 
     if (!isPaid && order.stripe_session_id && process.env.STRIPE_SECRET_KEY) {
       const resp = await fetch(
@@ -59,7 +61,6 @@ export async function POST(req: NextRequest) {
         if (session.payment_status === 'paid' || session.status === 'complete') {
           isPaid = true;
           const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
-          const ownerId = order.user_id || user?.id || null;
           await db
             .prepare(
               `UPDATE orders SET status = 'paid', paid_at = COALESCE(paid_at, ?), user_id = COALESCE(user_id, ?), stripe_payment_intent = COALESCE(stripe_payment_intent, ?) WHERE id = ?`,
@@ -83,6 +84,10 @@ export async function POST(req: NextRequest) {
         .prepare('INSERT OR IGNORE INTO entitlements (user_id, sku, order_id) VALUES (?, ?, ?)')
         .bind(user.id, order.sku, order.id)
         .run();
+    }
+
+    if (isPaid && ownerId) {
+      await settleOrderCreditsIfPaid(order.id, ownerId).catch(() => {});
     }
 
     const def = SKU_CATALOG[order.sku];

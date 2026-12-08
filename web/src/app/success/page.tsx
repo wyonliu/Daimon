@@ -4,6 +4,7 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import { useEffect, useState, Suspense } from 'react';
 import { useLocale } from '@/components/LocaleProvider';
 import { recordVerifiedPurchase } from '@/lib/entitlements-client';
+import { notifyWalletUpdated } from '@/lib/credits-client';
 import { track } from '@/lib/analytics';
 import AccountSyncCard from '@/components/AccountSyncCard';
 
@@ -39,6 +40,7 @@ function SuccessContent() {
         if (!active) return;
         if (res.ok && data.paid && data.sku) {
           recordVerifiedPurchase(data.sku, orderId);
+          notifyWalletUpdated();
           setVerifiedSku(data.sku);
           setPaidConfirmed(true);
           navigator.vibrate?.([15, 30, 20]);

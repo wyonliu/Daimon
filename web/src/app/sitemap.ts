@@ -29,6 +29,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/naming`, lastModified: now, changeFrequency: 'weekly', priority: 0.85 },
     { url: `${base}/timing`, lastModified: now, changeFrequency: 'weekly', priority: 0.85 },
     { url: `${base}/pricing`, lastModified: now, changeFrequency: 'weekly', priority: 0.75 },
+    { url: `${base}/account`, lastModified: now, changeFrequency: 'weekly', priority: 0.8 },
     { url: `${base}/privacy`, lastModified: now, changeFrequency: 'monthly', priority: 0.3 },
     { url: `${base}/terms`, lastModified: now, changeFrequency: 'monthly', priority: 0.3 },
     { url: `${base}/refund`, lastModified: now, changeFrequency: 'monthly', priority: 0.3 },

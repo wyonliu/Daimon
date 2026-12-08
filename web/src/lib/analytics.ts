@@ -24,7 +24,10 @@ export type AnalyticsEvent =
   | 'blind_test_rated'
   | 'checkout_sheet_viewed'
   | 'checkout_initiated'
-  | 'purchase_verified';
+  | 'purchase_verified'
+  | 'account_registered'
+  | 'account_signed_in'
+  | 'credits_redeemed_sku';
 
 const ANON_KEY = 'daimon_anon_id';
 const CONSENT_KEY = 'daimon_analytics_consent';

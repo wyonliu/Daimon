@@ -13,6 +13,46 @@ export interface OfferMeta {
 }
 
 export const OFFERS: Record<string, OfferMeta> = {
+  'credits-300': {
+    sku: 'credits-300',
+    badgeEn: 'CREDITS TOP-UP',
+    badgeZh: '靈犀積分儲值包',
+    titleEn: '300 Daimon Credits Pack',
+    titleZh: '300 ✦ 靈犀積分儲值包',
+    price: '$7.99',
+    periodEn: 'One-time top-up · Never expires',
+    periodZh: '一次性儲值 · 永久有效不過期',
+    bulletsEn: [
+      'Instantly credits +300 ✦ to your cross-device Sanctuary wallet',
+      'Redeem directly for 2–3 full Decision/Bond Dossiers or 60 deep Daimon chat turns',
+      'Stackable with referral & daily check-in credits anytime',
+    ],
+    bulletsZh: [
+      '即刻向你的聖殿跨設備金庫充入 +300 ✦ 靈犀積分（永久不過期）',
+      '可 0 元直兌 2–3 份合盤／重大抉擇專卷，或支持 60 輪守護靈深度追問',
+      '可與每日簽到、邀請好友獲得的免費積分自由疊加使用',
+    ],
+  },
+  'credits-800': {
+    sku: 'credits-800',
+    badgeEn: 'BEST VALUE VAULT · +25% BONUS',
+    badgeZh: '超值金庫 · 加贈 25% 額度',
+    titleEn: '800 Daimon Credits Vault',
+    titleZh: '800 ✦ 宗師靈犀積分金庫',
+    price: '$16.99',
+    periodEn: 'One-time top-up · Never expires',
+    periodZh: '一次性儲值 · 永久有效不過期',
+    bulletsEn: [
+      'Instantly credits +800 ✦ to your cross-device Sanctuary wallet',
+      'Enough to unlock all 5 core Dossiers or fuel 160 deep Daimon chat turns',
+      'Never expires — ideal for non-subscription sovereign access',
+    ],
+    bulletsZh: [
+      '即刻充入 +800 ✦ 靈犀積分，單價比單次微購立省逾 35%',
+      '足以全額兌換全站 5 大核心專卷，或支持 160 輪守護靈深度推演',
+      '無自動續費壓力，積分永久保存在你的跨端主權帳戶中',
+    ],
+  },
   'chat-pack': {
     sku: 'chat-pack',
     badgeEn: 'ONE-TIME SESSION PASS',

@@ -5,6 +5,7 @@ import InstallPrompt from '@/components/InstallPrompt'
 import { LocaleProvider } from '@/components/LocaleProvider'
 import PrivacyNotice from '@/components/PrivacyNotice'
 import AttributionTracker from '@/components/AttributionTracker'
+import SanctuaryTopBar from '@/components/SanctuaryTopBar'
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://daimon.quest'
 
@@ -158,6 +159,7 @@ export default function RootLayout({
       <body className="bg-pattern min-h-screen safe-bottom noise-overlay relative">
         <LocaleProvider>
           <AttributionTracker />
+          <SanctuaryTopBar />
           {children}
           <BottomNav />
           <InstallPrompt />
