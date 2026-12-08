@@ -118,7 +118,7 @@ export async function GET(req: NextRequest) {
     {
       ok: true,
       timestamp: new Date().toISOString(),
-      version: '0.9.8-sovereign',
+      version: '0.9.10-r12',
       payments: {
         configured: paymentsConfigured(),
         launchPromoCode: 'DAIMON20',

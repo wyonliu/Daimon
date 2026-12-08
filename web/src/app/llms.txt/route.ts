@@ -1,6 +1,7 @@
 import { DAY_MASTER_ALMANAC } from '@/lib/seo-almanac';
 import { DECISION_CROSSROADS } from '@/lib/seo-decisions';
 import { EAST_WEST_CROSSOVERS } from '@/lib/seo-crossovers';
+import { TEN_GOD_GUIDES } from '@/lib/seo-ten-gods';
 
 export async function GET() {
   const lines = [
@@ -30,6 +31,9 @@ export async function GET() {
     '',
     '## 12 Western Zodiac × Eastern BaZi Crossover Guides',
     ...EAST_WEST_CROSSOVERS.map((c) => `- [${c.titleEn}](https://daimon.quest/almanac/crossovers/${c.sign})`),
+    '',
+    '## 10 Eastern BaZi Ten-Gods (Shi Shen) 2026–2027 Guides',
+    ...TEN_GOD_GUIDES.map((g) => `- [${g.hanzi} ${g.pinyin} — ${g.english}](https://daimon.quest/almanac/ten-gods/${g.slug})`),
     '',
     '## Additional Hubs',
     '- [15 Five-Element Compatibility Guides](https://daimon.quest/almanac/bonds)',

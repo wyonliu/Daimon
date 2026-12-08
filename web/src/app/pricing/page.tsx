@@ -4,12 +4,15 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from '@/components/LocaleProvider';
 import { hasSkuAccess, isSanctuaryMember, syncServerEntitlements } from '@/lib/entitlements-client';
+import { fetchCreditsState } from '@/lib/credits-client';
 
 export default function PricingPage() {
   const { locale } = useLocale();
   const zh = locale === 'zh-TW';
   const [memberActive, setMemberActive] = useState(false);
   const [ownedMap, setOwnedMap] = useState<Record<string, boolean>>({});
+  const [signedIn, setSignedIn] = useState(false);
+  const [creditBalance, setCreditBalance] = useState(0);
 
   useEffect(() => {
     const refresh = () => {
@@ -24,7 +27,13 @@ export default function PricingPage() {
       });
     };
     refresh();
-    void syncServerEntitlements().then(refresh);
+    void Promise.all([syncServerEntitlements(), fetchCreditsState()]).then(([, cred]) => {
+      if (cred) {
+        setSignedIn(cred.signedIn);
+        setCreditBalance(cred.wallet?.balance ?? 0);
+      }
+      refresh();
+    });
   }, []);
 
   const subscriptionTiers = [
@@ -33,89 +42,94 @@ export default function PricingPage() {
       badge: zh ? '永久免費底座' : 'COMPLIMENTARY',
       name: zh ? '本命入殿版' : 'Threshold Explorer',
       price: '$0',
+      origPrice: '',
       cadence: '',
       desc: zh
-        ? '100% 確定性天文曆算排盤與每日基礎氣機校準'
-        : '100% deterministic East × West chart precision & daily pulse',
+        ? '100% 確定性天文曆算排盤 + 註冊即贈 +30 ✦ 靈犀積分'
+        : '100% deterministic East × West precision + +30 ✦ Welcome Credits',
       features: zh
         ? [
             '經緯度真太陽時四柱排盤 & 誠實三柱模式',
-            '西洋十星黃道度數與上升宮位本命盤',
+            '西洋十一星體黃道度數與上升宮位本命盤',
             '每日十二時辰能量潮汐與一句話行動錨點',
-            '雙人 5 秒免登入合盤懸念與大運同頻率',
-            '每日限額免費守護靈深度推演',
+            '註冊免費領 +30 ✦（多聊 6 輪）· 每日簽到 +5 ✦',
+            '邀 3 位好友雙方各得 +25 ✦，可 0 元直兌合盤報告',
           ]
         : [
             'True Solar Time Four Pillars & Honest 3-Pillar Mode',
-            '10-Planet Western Ephemeris & House Blueprint',
+            '11-Body Meeus Western Ephemeris & House Blueprint',
             'Daily 12-Shichen Tide & 1-Line Action Anchor',
-            '5-Second Bond Chemistry & Decade Sync Preview',
-            'Complimentary daily AI Guardian turns',
+            'Free Sign-Up: +30 ✦ Welcome Credits & +5 ✦ Daily Check-In',
+            'Invite 3 friends (+25 ✦ each) to unlock Bond Dossier for $0',
           ],
-      href: '/#reading',
-      cta: zh ? '立即開啟命盤' : 'Open Your Chart',
+      href: signedIn ? '/account' : '/account?next=%2Fpricing',
+      cta: signedIn
+        ? (zh ? `✦ 我的積分金庫 (${creditBalance} ✦) →` : `✦ Open Credit Vault (${creditBalance} ✦) →`)
+        : (zh ? '免費註冊立領 +30 ✦ 積分 →' : 'Sign Up Free · Claim +30 ✦ →'),
       featured: false,
       unlocked: false,
     },
     {
       id: 'sanctuary-month',
-      badge: zh ? '靈活月卡' : 'FLEXIBLE MONTHLY',
+      badge: zh ? '首發八折 · 贈 +100✦' : '20% OFF · +100✦ BONUS',
       name: zh ? 'Daimon 聖殿月卡' : 'Sanctuary Monthly',
-      price: '$7.99',
-      cadence: zh ? '／月' : '/ month',
+      price: '$6.39',
+      origPrice: '$7.99',
+      cadence: zh ? '／月（碼 DAIMON20）' : '/ mo (DAIMON20)',
       desc: zh
-        ? '隨時可一鍵取消，適合密集決策期深度陪伴'
-        : 'Cancel anytime in one tap — ideal for active transition seasons',
+        ? '隨時可一鍵取消，適合密集決策期深度陪伴並加贈 100 ✦ 積分'
+        : 'Cancel anytime in one tap — ideal for active transition seasons (+100 ✦ included)',
       features: zh
         ? [
-            '無限輪次守護靈東西合參深度對話',
+            '無限輪次守護靈東西合參深度對話（含真話手術刀模式）',
             '解鎖完整 80 年「十年大運 × 流年流月」交互時間軸',
-            '每日人際氣場提示與晚間應驗記憶閉環',
-            '雙人日常關係氣象與九運實景空間羅盤',
+            '開通即自動向帳戶金庫加贈 +100 ✦ 靈犀積分',
+            '雙人日常關係氣象與九運實景陀螺儀方位羅盤',
             '跨設備雲端同步命盤、靈魂記憶與全部專卷',
           ]
         : [
-            'Unlimited Guardian East × West synthesis turns',
+            'Unlimited Guardian East × West synthesis (Sanctuary & Uncut)',
             'Full 80-Year Decade × Annual & Monthly Scrubber',
-            'Closed-loop Evening Resonance Memory personalization',
+            'Includes +100 ✦ Daimon Credits credited immediately',
             'Daily Bond Weather & Live Period-9 Spatial Compass',
             'Cross-device cloud vault for chart, memories & passes',
           ],
-      href: memberActive ? '/reading' : '/pay?sku=sanctuary-month&returnUrl=/reading',
+      href: memberActive ? '/reading' : '/pay?sku=sanctuary-month&promo=DAIMON20&returnUrl=/reading',
       cta: memberActive
         ? (zh ? '✦ 已開通聖殿會員 · 進入推演' : '✦ Sanctuary Active · Open Reading')
-        : (zh ? '訂閱月度聖殿 ($7.99/月)' : 'Start Monthly ($7.99/mo)'),
+        : (zh ? '首發八折開通月卡 ($6.39/月)' : 'Start Monthly ($6.39/mo · 20% Off)'),
       featured: false,
       unlocked: memberActive,
     },
     {
       id: 'sanctuary-year',
-      badge: zh ? '最受歡迎 · 立省 37%' : 'MOST CHOSEN · SAVE 37%',
+      badge: zh ? '最受歡迎 · 首發八折 +300✦' : 'MOST CHOSEN · 20% OFF +300✦',
       name: zh ? 'Daimon 聖殿年卡' : 'Sanctuary Annual',
-      price: '$59.99',
-      cadence: zh ? '／年（折合 $4.99/月）' : '/ year ($4.99/mo)',
+      price: '$47.99',
+      origPrice: '$59.99',
+      cadence: zh ? '／年（折合 $3.99/月）' : '/ yr ($3.99/mo)',
       desc: zh
-        ? '跨越完整四季流月節氣週期的長期人生擇時顧問'
-        : 'Full four-season timing companionship across an entire solar year',
+        ? '跨越完整四季流月節氣週期的長期人生擇時顧問，含全站專卷與 300 ✦'
+        : 'Full four-season timing companionship across a full solar year (+300 ✦ included)',
       features: zh
         ? [
             '包含月度聖殿全部無限推演與時間軸權益',
             '免費解鎖全站所有單次專卷（合盤／跳槽／賜名館）',
-            '包含全年重大節氣與流月換運關鍵轉折提醒',
-            '九運空間勘察羅盤與跨設備靈魂記憶保險箱',
-            '支援 Apple Pay／信用卡／優惠碼，隨時一鍵取消',
+            '開通即自動加贈 +300 ✦ 靈犀積分並享跨端主權金庫',
+            '九運空間勘察羅盤與全年重大節氣換運關鍵轉折提醒',
+            '支援 Apple Pay／信用卡／首發八折碼，隨時一鍵取消',
           ]
         : [
             'Everything in Sanctuary Monthly with unlimited synthesis',
             'Unlocks every single dossier (Bond, Career, Naming) free',
-            'Solar-Term & Monthly Pillar Shift inflection briefings',
-            'Period-9 Live Compass & persistent Soul Memory Vault',
-            'Apple Pay, cards & promo codes supported · Cancel anytime',
+            'Includes +300 ✦ Daimon Credits & Sovereign Cloud Vault',
+            'Period-9 Live Compass & Solar-Term inflection briefings',
+            'Apple Pay & cards via Stripe · Cancel anytime in 1 tap',
           ],
-      href: memberActive ? '/reading' : '/pay?sku=sanctuary-year&returnUrl=/reading',
+      href: memberActive ? '/reading' : '/pay?sku=sanctuary-year&promo=DAIMON20&returnUrl=/reading',
       cta: memberActive
         ? (zh ? '✦ 聖殿全權限已激活 · 立即使用' : '✦ Full Sanctuary Active · Open Now')
-        : (zh ? '開啟年度聖殿 ($59.99/年)' : 'Join Sanctuary Annual ($59.99/yr)'),
+        : (zh ? '首發八折開啟年卡 ($47.99/年)' : 'Join Sanctuary Annual ($47.99/yr)'),
       featured: true,
       unlocked: memberActive,
     },
@@ -124,7 +138,9 @@ export default function PricingPage() {
   const microUnlocks = [
     {
       sku: 'bond-deep',
-      price: '$3.99',
+      price: '$3.19',
+      origPrice: '$3.99',
+      creditCost: 100,
       dest: '/bond',
       title: zh ? '雙人合盤深度破局報告' : 'Dual Bond Deep Dossier',
       desc: zh
@@ -133,16 +149,20 @@ export default function PricingPage() {
     },
     {
       sku: 'chat-pack',
-      price: '$4.99',
+      price: '$3.99',
+      origPrice: '$4.99',
+      creditCost: 150,
       dest: '/reading',
-      title: zh ? '守護靈 30 輪深度追問暢聊包' : 'Daimon 30-Turn Deep Session Pack',
+      title: zh ? '守護靈 30 輪暢聊包 (+150✦)' : '30-Turn Deep Pack (+150✦)',
       desc: zh
-        ? '單次買斷：即刻疊加 30 輪深度推演額度，自由切換溫潤與凌晨兩點真話模式'
-        : 'One-time unlock: +30 deep East × West synthesis turns across Sanctuary & Uncut modes',
+        ? '單次買斷：即刻疊加 30 輪深度推演額度與 150 ✦ 積分，自由切換雙語氣模式'
+        : 'One-time unlock: +30 deep East × West synthesis turns + 150 ✦ Credits',
     },
     {
       sku: 'relationship-crossroads',
-      price: '$4.99',
+      price: '$3.99',
+      origPrice: '$4.99',
+      creditCost: 120,
       dest: '/decisions?tab=relationship',
       title: zh ? '關係進退決斷專案' : 'Stay-or-Go Crossroads Dossier',
       desc: zh
@@ -151,7 +171,9 @@ export default function PricingPage() {
     },
     {
       sku: 'annual-pivot',
-      price: '$5.99',
+      price: '$4.79',
+      origPrice: '$5.99',
+      creditCost: 150,
       dest: '/reading',
       title: zh ? '流年大運關鍵轉折專刊' : 'Annual Turning-Point Dossier',
       desc: zh
@@ -160,7 +182,9 @@ export default function PricingPage() {
     },
     {
       sku: 'career-pivot',
-      price: '$6.99',
+      price: '$5.59',
+      origPrice: '$6.99',
+      creditCost: 180,
       dest: '/decisions?tab=career',
       title: zh ? 'Offer／跳槽／創業擇時專案' : 'Career & Venture Timing Dossier',
       desc: zh
@@ -169,7 +193,9 @@ export default function PricingPage() {
     },
     {
       sku: 'naming-atelier',
-      price: '$8.99',
+      price: '$7.19',
+      origPrice: '$8.99',
+      creditCost: 220,
       dest: '/decisions?tab=naming',
       title: zh ? '喜用神雙語賜名館全案' : 'Bilingual Naming Atelier',
       desc: zh
@@ -179,24 +205,48 @@ export default function PricingPage() {
   ];
 
   return (
-    <main className="min-h-screen px-4 py-12 sm:py-18 pb-24">
-      <div className="max-w-5xl mx-auto space-y-12">
+    <main className="min-h-screen px-4 py-10 sm:py-16 pb-24">
+      <div className="max-w-5xl mx-auto space-y-10">
         <div className="text-center max-w-2xl mx-auto space-y-3">
           <Link href="/" className="text-xs text-gold-400/80 hover:underline">
             ← {zh ? '返回首頁' : 'Back to Daimon'}
           </Link>
           <span className="block text-[10px] tracking-[0.26em] uppercase text-gold-500/80 pt-2">
-            TRANSPARENT SANCTUARY & MICRO-UNLOCKS
+            TRANSPARENT SANCTUARY · CREDITS · MICRO-UNLOCKS
           </span>
           <h1 className="font-display text-3xl sm:text-5xl font-bold text-gradient-gold">
-            {zh ? '克制透明，只為精準決策付費' : 'Quiet Clarity. Zero Fear-Mongering.'}
+            {zh ? '克制透明，可 0 元賺積分亦可八折直購' : 'Quiet Clarity. Earn Free Credits or Save 20%.'}
           </h1>
           <p className="text-xs sm:text-sm text-paper-200/75 leading-relaxed">
             {zh
-              ? '可按需單次解鎖一份現實決策專案（$3.99–$8.99），或開啟全年無限制守護靈陪伴。所有訂閱均明示價格與續期規則，隨時一鍵取消。'
-              : 'Unlock a single high-stakes dossier ($3.99–$8.99) when a crossroads appears, or join Sanctuary for year-round timing companionship. Cancel anytime in one tap.'}
+              ? '全站結帳已自動套用首發八折碼 DAIMON20，且支援靈犀積分全額免費兌換或疊加抵扣現金（50✦=$1.00）。'
+              : 'Launch code DAIMON20 (-20%) applies automatically at checkout. Stack your Daimon Credits (50✦=$1.00) or redeem dossiers for $0.'}
           </p>
         </div>
+
+        {/* Sovereign Zero-Cost Credits Banner */}
+        <section className="rounded-2xl border border-emerald-400/35 bg-gradient-to-r from-emerald-500/12 via-gold-500/10 to-void p-5 flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1">
+            <span className="text-[10px] font-mono tracking-[0.2em] uppercase text-emerald-300 font-semibold block">
+              ✦ ZERO-COST CREDITS FLYWHEEL · 靈犀積分免費賺
+            </span>
+            <p className="text-xs sm:text-sm text-paper-100">
+              {signedIn
+                ? (zh
+                    ? `你的帳戶當前擁有 ${creditBalance} ✦ 靈犀積分（結帳可直抵 $${((creditBalance * 2) / 100).toFixed(2)}，或邀好友各賺 +25 ✦ 湊滿 100 ✦ 零元換合盤）。`
+                    : `You currently hold ${creditBalance} ✦ Credits (worth $${((creditBalance * 2) / 100).toFixed(2)} at checkout or redeemable for $0 unlocks).`)
+                : (zh
+                    ? '免郵件 10 秒註冊即贈 +30 ✦ 迎新積分（免費續聊 6 輪或立減 $0.60），每日簽到再領 +5 ✦，邀好友雙方各得 +25 ✦。'
+                    : 'Free 10-second sign-up grants +30 ✦ Credits (6 deep turns or -$0.60 off), +5 ✦ daily check-in, and +25 ✦ per referred friend.')}
+            </p>
+          </div>
+          <Link
+            href="/account?next=%2Fpricing"
+            className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#C9A96E] to-[#B89456] text-[#09090B] text-xs font-semibold whitespace-nowrap press-effect"
+          >
+            {signedIn ? (zh ? '進入積分金庫 →' : 'Open Vault →') : (zh ? '免費領 +30 ✦ 積分 →' : 'Claim +30 ✦ Free →')}
+          </Link>
+        </section>
 
         {/* Core Subscription Tiers */}
         <section className="grid md:grid-cols-3 gap-5">
@@ -214,8 +264,11 @@ export default function PricingPage() {
                   {tier.badge}
                 </span>
                 <h2 className="font-display text-xl font-bold text-paper-100">{tier.name}</h2>
-                <div className="mt-3 flex items-baseline gap-1">
+                <div className="mt-3 flex items-baseline gap-2 flex-wrap">
                   <span className="text-3xl font-display font-bold text-gradient-gold">{tier.price}</span>
+                  {tier.origPrice && (
+                    <span className="text-sm font-mono text-paper-300/45 line-through">{tier.origPrice}</span>
+                  )}
                   {tier.cadence && <span className="text-xs text-paper-300/60">{tier.cadence}</span>}
                 </div>
                 <p className="text-xs text-paper-300/65 mt-2 leading-relaxed">{tier.desc}</p>
@@ -244,17 +297,15 @@ export default function PricingPage() {
           ))}
         </section>
 
-        {/* Impulse Single Micro-Unlocks ($3.99 - $8.99) */}
+        {/* Impulse Single Micro-Unlocks */}
         <section className="glass-card rounded-2xl p-6 sm:p-8 space-y-5">
-          <div className="flex flex-wrap items-end justify-between gap-2">
-            <div>
-              <span className="text-[10px] tracking-[0.22em] uppercase text-gold-500/80 block mb-1">
-                ONE-TIME IMPULSE MICRO-UNLOCKS · ZERO SUBSCRIPTION REQUIRED
-              </span>
-              <h2 className="font-display text-xl sm:text-2xl font-bold text-paper-100">
-                {zh ? '單次微購專案（一次買斷・即刻解鎖）' : 'Single-Unlock Dossiers (Pay Once, Unlock Instantly)'}
-              </h2>
-            </div>
+          <div>
+            <span className="text-[10px] tracking-[0.22em] uppercase text-gold-500/80 block mb-1">
+              ONE-TIME MICRO-UNLOCKS · PAY WITH DAIMON20 OR REDEEM WITH CREDITS
+            </span>
+            <h2 className="font-display text-xl sm:text-2xl font-bold text-paper-100">
+              {zh ? '單次微購專案（八折直購・或用靈犀積分 0 元兌換）' : 'Single-Unlock Dossiers (20% Off or $0 Credit Redeem)'}
+            </h2>
           </div>
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
@@ -262,7 +313,7 @@ export default function PricingPage() {
               const isOwned = Boolean(ownedMap[item.sku]) && item.sku !== 'chat-pack';
               const targetHref = isOwned
                 ? item.dest
-                : `/pay?sku=${item.sku}&returnUrl=${encodeURIComponent(item.dest)}`;
+                : `/pay?sku=${item.sku}&promo=DAIMON20&returnUrl=${encodeURIComponent(item.dest)}`;
               return (
                 <Link
                   key={item.sku}
@@ -274,24 +325,80 @@ export default function PricingPage() {
                   }`}
                 >
                   <div>
-                    <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <div className="flex items-center justify-between gap-2 mb-1">
                       <span className="text-sm font-semibold text-paper-100 group-hover:text-gold-300 transition-colors">
                         {item.title}
                       </span>
-                      <span className="text-sm font-mono font-bold text-gold-400">
-                        {isOwned ? '✦' : item.price}
-                      </span>
+                      <div className="text-right whitespace-nowrap">
+                        <span className="text-sm font-mono font-bold text-gold-400">
+                          {isOwned ? '✦' : item.price}
+                        </span>
+                        {!isOwned && (
+                          <span className="text-[10px] font-mono text-paper-300/40 line-through ml-1">
+                            {item.origPrice}
+                          </span>
+                        )}
+                      </div>
                     </div>
+                    {!isOwned && (
+                      <div className="text-[10px] font-mono text-emerald-300/90 mb-1.5">
+                        {zh ? `或 ${item.creditCost} ✦ 積分全額免付` : `or ${item.creditCost} ✦ free redeem`}
+                      </div>
+                    )}
                     <p className="text-xs text-paper-300/65 leading-relaxed">{item.desc}</p>
                   </div>
                   <span className="text-[11px] text-gold-400 mt-3 inline-block font-medium">
                     {isOwned
                       ? (zh ? '已解鎖 · 立即開啟 →' : 'Unlocked · Open Now →')
-                      : (zh ? '單次解鎖 →' : 'Unlock Once →')}
+                      : (zh ? '八折或用積分抵扣解鎖 →' : 'Unlock with 20% Off / Credits →')}
                   </span>
                 </Link>
               );
             })}
+          </div>
+        </section>
+
+        {/* Non-Subscription Sovereign Credits Top-Up Packs */}
+        <section className="glass-card rounded-2xl p-6 sm:p-8 space-y-4">
+          <div>
+            <span className="text-[10px] tracking-[0.22em] uppercase text-gold-500/80 block mb-1">
+              NEVER-EXPIRING CREDITS VAULT · ZERO AUTO-RENEWAL
+            </span>
+            <h2 className="font-display text-xl font-bold text-paper-100">
+              {zh ? '不愛訂閱？一次性靈犀積分儲值包（永久有效）' : 'Prefer No Subscription? Never-Expiring Credits Packs'}
+            </h2>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <Link
+              href="/pay?sku=credits-300&promo=DAIMON20&returnUrl=%2Faccount"
+              className="rounded-xl border border-white/10 bg-white/[0.03] hover:border-gold-500/45 p-5 flex items-center justify-between gap-4"
+            >
+              <div>
+                <div className="text-sm font-semibold text-paper-100">✦ 300 靈犀積分儲值包</div>
+                <p className="text-xs text-paper-300/65 mt-1">
+                  {zh ? '支持 60 輪深度對話，或直兌 2–3 份核心專卷，永久不過期' : '60 deep turns or 2–3 full dossiers · Never expires'}
+                </p>
+              </div>
+              <div className="text-right whitespace-nowrap">
+                <div className="text-xl font-serif text-gold-300 font-bold">$6.39</div>
+                <div className="text-[11px] font-mono text-paper-300/45 line-through">$7.99</div>
+              </div>
+            </Link>
+            <Link
+              href="/pay?sku=credits-800&promo=DAIMON20&returnUrl=%2Faccount"
+              className="rounded-xl border border-gold-500/45 bg-gold-500/[0.07] hover:border-gold-400 p-5 flex items-center justify-between gap-4"
+            >
+              <div>
+                <div className="text-sm font-semibold text-gold-200">✦ 800 宗師靈犀積分金庫（加贈 25%）</div>
+                <p className="text-xs text-paper-200/75 mt-1">
+                  {zh ? '足以全額免付全站 5 大核心專卷，或支持 160 輪深度對話' : 'Unlock all 5 core dossiers or 160 deep turns · Never expires'}
+                </p>
+              </div>
+              <div className="text-right whitespace-nowrap">
+                <div className="text-xl font-serif text-gold-300 font-bold">$13.59</div>
+                <div className="text-[11px] font-mono text-paper-300/45 line-through">$16.99</div>
+              </div>
+            </Link>
           </div>
         </section>
 
@@ -302,13 +409,13 @@ export default function PricingPage() {
           </div>
           <p>
             {zh
-              ? '1. 自動續期與一鍵取消：月卡（$7.99/月）與年卡（$59.99/年）按週期自動續訂，隨時可在「設定」一鍵取消，絕無隱藏挽留陷阱。購買後綁定郵箱即可在所有設備永久同步已解鎖專卷與靈魂記憶。'
-              : '1. Auto-Renewal & 1-Tap Cancellation: Sanctuary Monthly ($7.99/mo) and Annual ($59.99/yr) renew automatically and can be cancelled anytime in one tap. Bind your email after purchase to sync passes and Soul Memory across every device.'}
+              ? '1. 自動續期與一鍵取消：月卡與年卡按週期自動續訂，隨時可在「設定」一鍵取消，絕無隱藏挽留陷阱；單次專卷與靈犀積分儲值包均為一次性買斷、永久有效。'
+              : '1. Auto-Renewal & 1-Tap Cancellation: Monthly & Annual passes can be cancelled anytime in one tap; single dossiers and Credits packs are one-time purchases that never expire.'}
           </p>
           <p>
             {zh
               ? '2. 理性參照邊界：天文星曆與四柱節氣計算為 100% 可驗證數學模型；傳統命理格局與守護靈推演僅供文化哲學自省與人生節律參照，不構成醫療、心理治療、法律或投資建議。'
-              : '2. Philosophical Scope: Astronomical and calendar calculations are deterministic; interpretive synthesis is designed for personal reflection and strategic timing awareness, never replacing licensed medical, psychological, legal, or financial counsel.'}
+              : '2. Philosophical Scope: Astronomical and calendar calculations are deterministic; interpretive synthesis is designed for personal reflection and strategic timing awareness.'}
           </p>
           <div className="flex gap-4 pt-1 text-gold-400/85">
             <Link href="/privacy" className="hover:underline">{zh ? '私隱政策' : 'Privacy Policy'}</Link>
