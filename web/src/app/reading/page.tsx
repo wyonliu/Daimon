@@ -19,6 +19,7 @@ import { getAnonymousId } from '@/lib/analytics';
 import { getRecentEntries } from '@/lib/ritual';
 import { buildClientSoulMemoryContext } from '@/lib/soul-memory';
 import { hasSkuAccess, isSanctuaryMember, syncServerEntitlements } from '@/lib/entitlements-client';
+import { fetchCreditsState } from '@/lib/credits-client';
 
 function ReadingContent() {
   const searchParams = useSearchParams();
@@ -108,8 +109,10 @@ function ReadingContent() {
       setSubscriptionChecked(true);
     };
     check(isPro() || isSanctuaryMember() || hasSkuAccess('annual-pivot'));
-    void syncServerEntitlements().then(() => {
-      if (isSanctuaryMember() || hasSkuAccess('annual-pivot')) check(true);
+    void Promise.all([syncServerEntitlements(), fetchCreditsState()]).then(([, cred]) => {
+      if (isSanctuaryMember() || hasSkuAccess('annual-pivot') || (cred?.wallet?.balance ?? 0) >= 5) {
+        check(true);
+      }
     });
   }, []);
 

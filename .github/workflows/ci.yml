@@ -77,24 +77,42 @@ jobs:
       run:
         working-directory: web
     steps:
+      - name: 检查 Cloudflare 部署密钥
+        id: cf_check
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$CF_TOKEN" ] && [ -n "$CF_ACCOUNT" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Cloudflare secrets not configured in GitHub Actions; skipping CI deploy (managed via authenticated Wrangler)."
+          fi
+
       - uses: actions/checkout@v4
+        if: steps.cf_check.outputs.enabled == 'true'
 
       - uses: actions/setup-node@v4
+        if: steps.cf_check.outputs.enabled == 'true'
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: web/package-lock.json
 
       - name: 安装依赖
+        if: steps.cf_check.outputs.enabled == 'true'
         run: npm ci
 
       - name: 部署 OpenNext Worker
+        if: steps.cf_check.outputs.enabled == 'true'
         run: npx opennextjs-cloudflare deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
       - name: 部署 Pages 可达入口代理
+        if: steps.cf_check.outputs.enabled == 'true'
         run: npm run deploy:pages-proxy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

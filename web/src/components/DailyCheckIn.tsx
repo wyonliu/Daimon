@@ -12,6 +12,7 @@ import {
 } from '@/lib/ritual';
 import { buildClientSoulMemoryContext, recordSoulMemory } from '@/lib/soul-memory';
 import { track } from '@/lib/analytics';
+import { notifyWalletUpdated } from '@/lib/credits-client';
 
 interface Snapshot {
   ganZhi?: string;
@@ -41,6 +42,8 @@ export default function DailyCheckIn({
   const [saved, setSaved] = useState<RitualEntry | null>(null);
   const [whisper, setWhisper] = useState('');
   const [loadingWhisper, setLoadingWhisper] = useState(false);
+  const [creditRewardBanner, setCreditRewardBanner] = useState<'claimed' | 'already' | 'guest' | null>(null);
+  const [walletBal, setWalletBal] = useState<number | null>(null);
 
   const quickMoments = zh
     ? ['守住了原則與底線', '心很定，推進了關鍵事', '被突發情緒拉扯了一下', '看清了一個人的真實態度']
@@ -91,6 +94,21 @@ export default function DailyCheckIn({
     setEditing(false);
     track('daily_checkin', { accuracy, mood, streak: s });
     onCheckedIn?.(s);
+
+    fetch('/api/credits/checkin', { method: 'POST' })
+      .then(async (r) => {
+        if (r.status === 401) {
+          setCreditRewardBanner('guest');
+          return;
+        }
+        if (r.ok) {
+          const d = (await r.json()) as { claimed?: boolean; wallet?: { balance?: number } };
+          setWalletBal(d.wallet?.balance ?? null);
+          setCreditRewardBanner(d.claimed ? 'claimed' : 'already');
+          notifyWalletUpdated();
+        }
+      })
+      .catch(() => {});
 
     setLoadingWhisper(true);
     try {
@@ -162,6 +180,25 @@ export default function DailyCheckIn({
                   : 'Recorded. Every honest check-in sharpens how your Daimon reads your next turning window.'))}
           </p>
         </div>
+
+        {creditRewardBanner === 'claimed' && (
+          <div className="rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-3.5 py-2.5 flex items-center justify-between text-xs text-emerald-200">
+            <span>{zh ? `✦ 今日簽到 +5 ✦ 靈犀積分已入帳${walletBal !== null ? `（餘額 ${walletBal} ✦）` : ''}` : `✦ +5 ✦ Daily Credits added${walletBal !== null ? ` (${walletBal} ✦)` : ''}`}</span>
+            <Link href="/account" className="text-gold-300 font-semibold whitespace-nowrap ml-2">
+              {zh ? '邀好友再賺 +25✦ →' : 'Invite +25✦ →'}
+            </Link>
+          </div>
+        )}
+        {creditRewardBanner === 'guest' && (
+          <Link
+            href="/account?next=%2Fdaily"
+            className="block rounded-xl border border-gold-400/45 bg-gold-500/12 px-3.5 py-2.5 text-xs text-gold-200 font-medium text-center hover:bg-gold-500/20"
+          >
+            {zh
+              ? '✦ 免費綁定主權帳號，即刻領取今日簽到 +5 ✦ 與迎新 +30 ✦（共 35 ✦）→'
+              : '✦ Create Free Account to Claim +35 ✦ Credits Now →'}
+          </Link>
+        )}
 
         <div className="flex items-center justify-between pt-1 text-xs">
           <span className="text-paper-300/55">

@@ -1,6 +1,8 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { fetchCreditsState } from '@/lib/credits-client';
 
 interface InlinePaywallProps {
   chartPattern?: string;
@@ -20,8 +22,14 @@ export default function InlinePaywall({
   locale = 'zh-TW',
 }: InlinePaywallProps) {
   const zh = locale === 'zh-TW';
-  const currentPath = typeof window !== 'undefined' ? window.location.pathname : '/reading';
+  const currentPath =
+    typeof window !== 'undefined' ? window.location.pathname + window.location.search : '/reading';
   const returnUrl = encodeURIComponent(currentPath);
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    void fetchCreditsState().then((s) => setSignedIn(Boolean(s?.signedIn)));
+  }, []);
 
   const evidence = [
     chartPattern ? (zh ? `已鎖定本命格局：${chartPattern}` : `Natal Pattern Locked: ${chartPattern}`) : null,
@@ -31,12 +39,12 @@ export default function InlinePaywall({
       : null,
   ].filter(Boolean) as string[];
 
-  const microPrice = sku === 'bond-deep' ? '$3.99' : sku === 'career-pivot' ? '$6.99' : '$5.99';
+  const promoPrice = sku === 'bond-deep' ? '$3.19' : sku === 'career-pivot' ? '$5.59' : '$4.79';
 
   return (
     <div className="relative mt-2">
       <div className="reading-fade h-24 -mt-24 relative z-10 pointer-events-none" />
-      <section className="relative z-20 rounded-2xl border border-gold-500/30 bg-gradient-to-b from-void-lighter/95 to-void p-6 sm:p-7 space-y-4">
+      <section className="relative z-20 rounded-2xl border border-gold-500/35 bg-gradient-to-b from-void-lighter/95 to-void p-6 sm:p-7 space-y-4">
         <div className="text-center space-y-1.5">
           <span className="text-[10px] tracking-[0.22em] uppercase text-gold-500/80 block">
             {zh ? '解鎖完整東西合參推演' : 'UNLOCK FULL SYNTHESIS'}
@@ -57,26 +65,31 @@ export default function InlinePaywall({
           </ul>
         )}
 
+        {signedIn === false && (
+          <Link
+            href={`/account?next=${returnUrl}`}
+            className="block w-full py-3 rounded-xl bg-gradient-to-r from-emerald-400 via-gold-300 to-gold-400 text-[#09090B] font-bold text-xs text-center press-effect"
+          >
+            {zh
+              ? '✦ 免費註冊立領 +30 ✦ 積分（即刻解鎖完整首讀 + 6 輪追問）→'
+              : '✦ Free Sign-Up: Claim +30 ✦ Credits & Unlock Full Reading →'}
+          </Link>
+        )}
+
         <div className="grid sm:grid-cols-2 gap-2.5 pt-1">
           <Link
-            href={`/pay?sku=${sku}&returnUrl=${returnUrl}`}
+            href={`/pay?sku=${sku}&promo=DAIMON20&returnUrl=${returnUrl}`}
             className="w-full py-3 rounded-xl border border-gold-500/35 text-gold-300 font-semibold text-xs text-center hover:bg-gold-500/10 transition-colors press-effect"
           >
-            {zh ? `單次買斷本報告 (${microPrice})` : `Single Dossier Unlock (${microPrice})`}
+            {zh ? `單次買斷本卷 (${promoPrice} · 八折或積分兌)` : `Single Dossier (${promoPrice} · 20% Off)`}
           </Link>
           <Link
-            href={`/pay?sku=sanctuary-year&returnUrl=${returnUrl}`}
+            href={`/pay?sku=sanctuary-year&promo=DAIMON20&returnUrl=${returnUrl}`}
             className="w-full py-3 rounded-xl bg-gradient-to-r from-gold-700 via-gold-500 to-gold-700 text-void font-semibold text-xs text-center press-effect"
           >
-            {zh ? '開啟聖殿年卡 ($59.99/年 · 隨時取消)' : 'Sanctuary Annual ($59.99/yr)'}
+            {zh ? '聖殿年卡 ($47.99/年 · 首發8折)' : 'Sanctuary Annual ($47.99/yr)'}
           </Link>
         </div>
-
-        <p className="text-[10px] text-paper-300/50 text-center leading-relaxed">
-          {zh
-            ? '支持 Apple App Store 恢復購買 · 年卡折合 $4.99/月，隨時可一鍵取消續訂。'
-            : 'Instant restore via App Store · Cancel auto-renewal anytime in one tap.'}
-        </p>
       </section>
     </div>
   );

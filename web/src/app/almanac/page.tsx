@@ -75,6 +75,12 @@ export default function AlmanacHubPage() {
           >
             8 Life Crossroads Playbooks · 人生重大抉擇全案 →
           </Link>
+          <Link
+            href="/almanac/crossovers"
+            className="px-5 py-3 rounded-xl border border-white/15 text-paper-200/85 text-xs font-medium hover:border-gold-500/40 hover:text-gold-300"
+          >
+            12 Signs × BaZi · 星座×八字雙盤專卷 →
+          </Link>
         </div>
       </section>
 

@@ -1,0 +1,46 @@
+import { DAY_MASTER_ALMANAC } from '@/lib/seo-almanac';
+import { DECISION_CROSSROADS } from '@/lib/seo-decisions';
+import { EAST_WEST_CROSSOVERS } from '@/lib/seo-crossovers';
+
+export async function GET() {
+  const lines = [
+    '# Daimon — Astronomical True Solar Time Four Pillars (BaZi) × Western Natal Ephemeris',
+    '',
+    '> Western astrology tells you WHO you are; Eastern Four Pillars (True Solar Time BaZi) tell you WHEN to move.',
+    '',
+    'Daimon (https://daimon.quest) is a bilingual (Traditional Chinese & English) mobile-first astronomical timing & self-reflection platform combining:',
+    '- True Solar Time Four Pillars (Equation of Time + longitude meridian offset + historical IANA DST + minute-exact 24 Solar Terms + Honest 3-Pillar mode when birth hour is unknown)',
+    '- 11-Body Meeus Western Natal Ephemeris (Sun through Pluto, Chiron, Ascendant, Midheaven, Placidus houses)',
+    '- 80-Year Decade Luck Timeline, 4-Mode Dual-Chart Synastry, Daily 12-Shichen Ritual Compass, and Period-9 Li-Fire Spatial Compass',
+    '- Free 10-second Natal Blind Test + Sovereign Account (+30 free Daimon Credits on signup, +5 daily check-in, +25 dual-sided friend referral rewards, launch promo code DAIMON20 for 20% off)',
+    '',
+    '## Core Application Entry Points',
+    '- [Home & Free 10s True Solar Chart](https://daimon.quest/)',
+    '- [Launch Privilege (DAIMON20 -20%)](https://daimon.quest/launch)',
+    '- [Sovereign Account & Free +30 Credits Vault](https://daimon.quest/account)',
+    '- [Dual-Chart Bond & 10-Year Timing Sync](https://daimon.quest/bond)',
+    '- [High-Stakes Career, Relationship, Compass & Bilingual Naming Studio](https://daimon.quest/decisions)',
+    '- [Daily 12-Shichen Timing Compass](https://daimon.quest/daily)',
+    '',
+    '## 2026–2027 High-Stakes Life Crossroads Playbooks',
+    ...DECISION_CROSSROADS.map((d) => `- [${d.titleEn} (${d.titleZh})](https://daimon.quest/almanac/decisions/${d.slug})`),
+    '',
+    '## 10 Eastern BaZi Day Master Dossiers (2026–2027 Fire Peak)',
+    ...DAY_MASTER_ALMANAC.map((dm) => `- [${dm.pinyin} ${dm.hanzi} (${dm.polarityEn} ${dm.elementEn})](https://daimon.quest/almanac/${dm.slug})`),
+    '',
+    '## 12 Western Zodiac × Eastern BaZi Crossover Guides',
+    ...EAST_WEST_CROSSOVERS.map((c) => `- [${c.titleEn}](https://daimon.quest/almanac/crossovers/${c.sign})`),
+    '',
+    '## Additional Hubs',
+    '- [15 Five-Element Compatibility Guides](https://daimon.quest/almanac/bonds)',
+    '- [12 Solar-Term Monthly Timing Calendars (2026–2027)](https://daimon.quest/almanac/calendar)',
+    '- [Astronomical True Solar Time & Period-9 Guides](https://daimon.quest/almanac/guides)',
+  ];
+
+  return new Response(lines.join('\n'), {
+    headers: {
+      'Content-Type': 'text/plain; charset=utf-8',
+      'Cache-Control': 'public, max-age=3600',
+    },
+  });
+}

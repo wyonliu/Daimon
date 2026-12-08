@@ -1,7 +1,9 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from '@/components/LocaleProvider';
+import { fetchCreditsState } from '@/lib/credits-client';
 
 interface PaywallModalProps {
   onDismiss: () => void;
@@ -19,7 +21,14 @@ export default function PaywallModal({
 }: PaywallModalProps) {
   const { locale } = useLocale();
   const zh = locale === 'zh-TW';
-  const returnUrl = encodeURIComponent(typeof window !== 'undefined' ? window.location.pathname : '/reading');
+  const rawPath =
+    typeof window !== 'undefined' ? window.location.pathname + window.location.search : '/reading';
+  const returnUrl = encodeURIComponent(rawPath);
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    void fetchCreditsState().then((s) => setSignedIn(Boolean(s?.signedIn)));
+  }, []);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center px-4 fade-in">
@@ -31,15 +40,15 @@ export default function PaywallModal({
             <span className="text-xl chinese-char text-gold-400">聖</span>
           </div>
           <p className="text-[11px] font-mono text-gold-400/80">
-            {zh ? `今日免費深度額度已用 ${readingsUsed}/${maxReadings}` : `${readingsUsed}/${maxReadings} Complimentary Readings Used`}
+            {zh ? `本機免費額度已用 ${readingsUsed}/${maxReadings}` : `${readingsUsed}/${maxReadings} Complimentary Readings Used`}
           </p>
           <h2 className="font-display text-xl font-bold text-paper-100">
-            {zh ? '開啟無限守護靈推演與全週期大運' : 'Enter Daimon Sanctuary'}
+            {zh ? '領取免費靈犀積分或升級聖殿會員' : 'Claim Free Credits or Enter Sanctuary'}
           </h2>
           <p className="text-xs text-paper-300/65 leading-relaxed">
             {zh
-              ? '排盤真值永久免費開放；升級聖殿會員即可解鎖無限輪次守護靈問答、80 年大運流年時間軸與全部合盤暗礁報告。'
-              : 'Deterministic charts remain free forever. Join Sanctuary for unlimited Guardian synthesis, full 80-year timing scrubbers, and all Bond dossiers.'}
+              ? '排盤真值永久免費；註冊主權帳號即送 +30 ✦ 靈犀積分（免郵件秒通），或用首發 8 折碼 DAIMON20 解鎖全年無限推演。'
+              : 'Charts remain free forever. Create a free Sovereign Account for +30 ✦ Credits, or use DAIMON20 for 20% off Sanctuary.'}
           </p>
         </div>
 
@@ -50,20 +59,35 @@ export default function PaywallModal({
         )}
 
         <div className="space-y-2.5">
+          {signedIn === false ? (
+            <Link
+              href={`/account?next=${returnUrl}`}
+              className="block w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-400 via-gold-300 to-gold-400 text-[#09090B] font-bold text-xs text-center press-effect"
+            >
+              {zh ? '✦ 免費註冊帳號 · 立領 +30 ✦ 積分繼續解讀 →' : '✦ Free Sign-Up · Claim +30 ✦ & Continue →'}
+            </Link>
+          ) : (
+            <Link
+              href="/account"
+              className="block w-full py-3 rounded-xl border border-emerald-400/40 bg-emerald-500/10 text-emerald-200 font-semibold text-xs text-center"
+            >
+              {zh ? '✦ 邀好友排盤雙方各得 +25 ✦ 免費積分 →' : '✦ Invite Friends for +25 ✦ Free Credits →'}
+            </Link>
+          )}
           <Link
-            href={`/pay?sku=sanctuary-year&returnUrl=${returnUrl}`}
+            href={`/pay?sku=sanctuary-year&promo=DAIMON20&returnUrl=${returnUrl}`}
             className="block w-full py-3.5 rounded-xl bg-gradient-to-r from-gold-700 via-gold-500 to-gold-700 text-void font-bold text-xs text-center press-effect"
           >
-            {zh ? '聖殿年卡 $59.99／年（折合 $4.99/月）' : 'Sanctuary Annual · $59.99/yr ($4.99/mo)'}
+            {zh ? '聖殿年卡 $47.99／年（首發8折 · 加贈 +300✦）' : 'Sanctuary Annual · $47.99/yr (20% Off +300✦)'}
           </Link>
           <Link
-            href={`/pay?sku=sanctuary-month&returnUrl=${returnUrl}`}
+            href={`/pay?sku=sanctuary-month&promo=DAIMON20&returnUrl=${returnUrl}`}
             className="block w-full py-3 rounded-xl border border-gold-500/35 text-gold-300 font-medium text-xs text-center hover:bg-gold-500/10"
           >
-            {zh ? '靈活月卡 $7.99／月（隨時一鍵取消）' : 'Flexible Monthly · $7.99/mo (Cancel Anytime)'}
+            {zh ? '靈活月卡 $6.39／月（首發8折 · 隨時取消）' : 'Flexible Monthly · $6.39/mo (20% Off)'}
           </Link>
           <button onClick={onDismiss} className="w-full py-2 text-xs text-paper-300/50 hover:text-paper-200">
-            {zh ? '明日再使用免費額度' : 'Continue Tomorrow on Free Tier'}
+            {zh ? '返回首頁' : 'Return Home'}
           </button>
         </div>
       </section>

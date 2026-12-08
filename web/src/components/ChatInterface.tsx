@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { canUseChatTurn, useChatTurn, getChatQuota } from '@/lib/subscription';
 import { syncServerEntitlements } from '@/lib/entitlements-client';
+import { fetchCreditsState, notifyWalletUpdated, WALLET_UPDATED_EVENT } from '@/lib/credits-client';
 import ChatPaywall from './ChatPaywall';
 import { getAnonymousId, track } from '@/lib/analytics';
 import { getRecentEntries } from '@/lib/ritual';
@@ -135,6 +136,7 @@ export default function ChatInterface({
   const [exportingQuoteIdx, setExportingQuoteIdx] = useState<number | null>(null);
   const [quota, setQuota] = useState({ freeLeftToday: 3, packLeft: 0, total: 3, unlimited: false, maxFreePerDay: 3 });
   const [hydrated, setHydrated] = useState(false);
+  const [serverCredits, setServerCredits] = useState(0);
   const chatEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -187,10 +189,17 @@ export default function ChatInterface({
   }, [messages.length]);
 
   useEffect(() => {
-    void syncServerEntitlements().then(() => {
+    const syncAll = async () => {
+      const [, cred] = await Promise.all([syncServerEntitlements(), fetchCreditsState()]);
+      const bal = cred?.wallet?.balance ?? 0;
+      setServerCredits(bal);
       setQuota(getChatQuota());
-      if (canUseChatTurn()) setChatBlocked(false);
-    });
+      if (canUseChatTurn() || bal >= 5) setChatBlocked(false);
+    };
+    void syncAll();
+    const h = () => void syncAll();
+    window.addEventListener(WALLET_UPDATED_EVENT, h);
+    return () => window.removeEventListener(WALLET_UPDATED_EVENT, h);
   }, []);
 
   const quickQuestions = zh
@@ -269,7 +278,7 @@ export default function ChatInterface({
   const sendMessage = async (text: string) => {
     if (!text.trim() || isStreaming) return;
 
-    if (!canUseChatTurn()) {
+    if (!canUseChatTurn() && serverCredits < 5) {
       setPendingQuestion(text.trim());
       setChatBlocked(true);
       setInput(text);
@@ -347,6 +356,10 @@ export default function ChatInterface({
 
             try {
               const parsed = JSON.parse(data);
+              if (typeof parsed.creditBalance === 'number') {
+                setServerCredits(parsed.creditBalance);
+                notifyWalletUpdated();
+              }
               if (parsed.paywall) {
                 setChatBlocked(true);
               } else if (parsed.text) {
