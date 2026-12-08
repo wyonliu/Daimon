@@ -1,40 +1,46 @@
-# Daimon｜知命・知己・知行
+# Daimon — Western Natal Ephemeris × Eastern Four Pillars (BaZi) Timing Engine
 
-**看懂你的命盤，帶著真實近況，把眼前的問題說清楚。**
+**Western astrology tells you WHO you are. Eastern Four Pillars tell you WHEN to move.**
+**西盤看清你是誰，東盤鎖定何時出擊。**
 
-[免費開始](https://daimon.quest/beta?utm_campaign=first100&utm_source=github&utm_content=chart) · [會員方案](https://daimon.quest/pricing) · [使用回饋](https://github.com/wyonliu/Daimon/issues/1)
+- **Live Web App (Free 10s True Solar Time Blind Test)**: [https://daimon.quest](https://daimon.quest/?utm_source=github&utm_medium=readme&utm_campaign=open_web)
+- **Claim +30 ✦ Free Sovereign Credits & Launch 20% Off (`DAIMON20`)**: [https://daimon.quest/account](https://daimon.quest/account?utm_source=github&utm_medium=readme) · [https://daimon.quest/launch](https://daimon.quest/launch?utm_source=github&utm_medium=readme&promo=DAIMON20)
+- **2026–2027 East × West Timing Almanac (51 Bilingual Dossiers)**: [https://daimon.quest/almanac](https://daimon.quest/almanac)
 
-Daimon以八字四柱為起點，呈現排盤依據，連接日常記錄、關係合盤、通勝擇日、家宅方位與起名。你可以帶著具體的工作或生活問題，選擇是否使用AI解讀，再整理需要核實的條件與下一步。繁體中文與英文均可使用。
+## Why Daimon?
 
-## 第一次來
+1. **Astronomical True Solar Time Precision (天文級真太陽時校準)**
+   Calibrates longitude meridian offset, Equation of Time, historical IANA DST tables, minute-exact 24 Solar Terms, and Early/Late Zi hour boundaries. When birth hour is unknown, Daimon runs an **Honest 3-Pillar (6-Character) Mode** rather than fabricating a fake 12:00 Noon pillar.
+2. **11-Body Meeus Western Natal Ephemeris × Stage-1 EvidenceGraph**
+   Deterministic astronomical engine computing Sun, Moon, Mercury, Venus, Mars, Jupiter, Saturn, Uranus, Neptune, Pluto, Chiron, Ascendant, Midheaven, and Placidus houses—synthesized alongside Four Pillars & 80-Year Decade Luck cycles with zero hallucination.
+3. **Sovereign Zero-Wait Account, Credits (`靈犀積分 ✦`) & Free Viral Flywheel**
+   - **Instant WebCrypto PBKDF2-SHA256 Account + Sovereign Recovery Key (`DM-XXXX-XXXX-XXXX`)**: Sign up in 1 tap across iOS Safari, Chrome, WeChat, or Xiaohongshu WebViews without waiting for third-party magic-link emails.
+   - **Earn & Redeem Free Credits**: Claim **+30 ✦** upon signup, **+5 ✦** daily ritual check-in, and **+25 ✦** dual-sided referral rewards for every invited friend—redeemable for **$0 full dossier unlocks** (`100 ✦`–`220 ✦`), **Turn 4+ deep Daimon conversations** (`5 ✦/turn`), or **instant Stripe cash discounts** (`50 ✦ = $1.00`, stackable with `DAIMON20` 20% off).
 
-1. [看看入門說明](https://daimon.quest/beta?utm_campaign=first100&utm_source=github&utm_content=chart)。免費體驗不需要帳戶或信用卡。
-2. 填寫自己的出生資料；不知道時辰就保留未知。先查看計算出的命盤，再決定是否允許AI解讀。
-3. 帶入一件具體的事，例如「兩份工作邀請，薪資和加班條件不同，我該先問清什麼？」記下有用的觀察，再回來核對。
+## Explore Live 2026–2027 Timing Hubs & Playbooks
 
-想先讀一個不用填資料的問題，可以打開[先聽，還是先幫？](https://daimon.quest/together/listen-first?utm_campaign=first100&utm_source=github&utm_content=relationship)。這是公開的對話題，不會替收卡者排盤或判定關係。
+- **8 High-Stakes Life Crossroads Playbooks**: [https://daimon.quest/almanac/decisions](https://daimon.quest/almanac/decisions)
+  - [Should You Leave Your Job in 2026–2027? · 跳槽與 Offer 擇時](https://daimon.quest/almanac/decisions/stay-or-leave-job-2027)
+  - [Stay or Let Go? Relationship Crossroads · 關係去留與冷戰破局](https://daimon.quest/almanac/decisions/relationship-stay-or-breakup)
+  - [Startup & Side Venture Timing in Period 9 · 九紫離火創業擇時](https://daimon.quest/almanac/decisions/startup-launch-timing-2027)
+  - [Co-Founder Compatibility & Decade Sync · 合夥人雙盤同頻](https://daimon.quest/almanac/decisions/cofounder-compatibility-bazi)
+  - [2026–2027 Marriage & Red Phoenix Cycles · 紅鸞正緣婚期](https://daimon.quest/almanac/decisions/marriage-timing-2026-2027)
+  - [Relocation & Period-9 Li-Fire Compass · 跨城遷徙與九紫方位](https://daimon.quest/almanac/decisions/relocation-fengshui-period-9)
+  - [Favorable-Element Bilingual Naming Atelier · 喜用神中英雙語賜名](https://daimon.quest/almanac/decisions/bilingual-baby-brand-naming)
+  - [High-Achiever Burnout & Double-Fire Recovery · 雙火流年能量修復](https://daimon.quest/almanac/decisions/burnout-recovery-timing-2027)
+- **All 10 BaZi Day Masters (Jia Wood to Gui Water)**: [https://daimon.quest/almanac](https://daimon.quest/almanac)
+- **15 Five-Element Synastry Pairings**: [https://daimon.quest/almanac/bonds](https://daimon.quest/almanac/bonds)
+- **12 Solar-Term Monthly Timing Calendars (2026–2027)**: [https://daimon.quest/almanac/calendar](https://daimon.quest/almanac/calendar)
+- **Deep Technical & Period-9 Guides**: [https://daimon.quest/almanac/guides](https://daimon.quest/almanac/guides)
 
-## 免費與會員
+## Interactive Core Modules
 
-| | 免費體驗 | 付費陪伴卡 |
-| --- | --- | --- |
-| 深入AI回應 | 每天最多3次 | 每天最多10次 |
-| 基礎體驗 | 命盤、每天最多2次新解讀、每日記錄等 | 包含免費體驗 |
-| 延伸功能 | 依功能頁說明 | 日記與練習回顧、深入名字分析等 |
-| 費用 | 免費 | HK$58／30天或HK$388／365天 |
+- **Natal Blind Test & 80-Year Timeline**: [https://daimon.quest/reading](https://daimon.quest/reading)
+- **Daily 12-Shichen Ritual Compass (`0ms` Pre-Render)**: [https://daimon.quest/daily](https://daimon.quest/daily)
+- **Dual-Chart Bond & 10-Year Sync (4 Relationship Modes)**: [https://daimon.quest/bond](https://daimon.quest/bond)
+- **High-Stakes Decision Studio & Period-9 Gyro Compass**: [https://daimon.quest/decisions](https://daimon.quest/decisions)
+- **Sovereign Account, Credits & Referral Vault**: [https://daimon.quest/account](https://daimon.quest/account)
 
-不同AI功能共用每日回應額度。付費卡一次付款，到期不自動扣款；使用Stripe銀行卡結帳。詳細範圍以[價格頁](https://daimon.quest/pricing)為準，首次購買7天內申請退款的適用條件見[退款說明](https://daimon.quest/refund)。
+## Privacy & Cultural Reflection Notice
 
-## 先說清楚
-
-八字是文化探索與自省的工具，不承諾預測人生事件；AI也可能出錯。七章長篇解讀仍為實驗功能，未完成不扣解讀額度。西方星座參照不包含完整行星、上升與宮位分析。
-
-本機記錄、可選雲端備份、AI處理與匿名統計各有不同資料範圍，詳見[私隱說明](https://daimon.quest/privacy)。請勿在公開Issue貼出生資料、私人對話、付款資訊或登入連結。帳戶與退款問題請使用官網列出的支援郵箱。
-
-## English
-
-**Understand your chart. Bring your actual question.** Daimon offers BaZi charts, reflection prompts and optional AI conversations in Traditional Chinese and English. Start free without an account or card. Companion passes cost HK$58 for 30 days or HK$388 for 365 days, with no automatic renewal. Daily usage limits and refund terms apply; see the [plans](https://daimon.quest/pricing).
-
-BaZi is a cultural reflection framework, not a guarantee about future events. AI output can be wrong. [Start here](https://daimon.quest/beta?utm_campaign=first100&utm_source=github&utm_content=chart).
-
-Updated 8 October 2026. The current service is at **daimon.quest**. Historical repository code and notes may describe earlier deployments; this README does not claim the repository snapshot matches the running service.
+Daimon is a self-reflection and temporal decision-framing instrument, not deterministic fortune-telling. Birth data can be exported or permanently deleted anytime via [https://daimon.quest/settings](https://daimon.quest/settings). See [https://daimon.quest/privacy](https://daimon.quest/privacy), [https://daimon.quest/terms](https://daimon.quest/terms), and [https://daimon.quest/refund](https://daimon.quest/refund).
