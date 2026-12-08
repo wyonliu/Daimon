@@ -79,6 +79,7 @@ jobs:
     steps:
       - name: 检查 Cloudflare 部署密钥
         id: cf_check
+        working-directory: .
         env:
           CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
