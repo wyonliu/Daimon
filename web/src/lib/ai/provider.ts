@@ -26,6 +26,7 @@ export interface LlmCallOptions {
   maxTokens: number;
   temperature?: number;
   timeoutMs?: number;
+  tier?: 'deep' | 'fast';
   referer?: string;
   title?: string;
 }
@@ -39,7 +40,7 @@ interface ProviderConfig {
   extraBody?: Record<string, unknown>;
 }
 
-function buildChain(): ProviderConfig[] {
+function buildChain(tier: 'deep' | 'fast' = 'deep'): ProviderConfig[] {
   const chain: ProviderConfig[] = [];
   const orKey = process.env.OPENROUTER_API_KEY || '';
   const fbKey = process.env.LLM_FALLBACK_API_KEY || '';
@@ -47,7 +48,9 @@ function buildChain(): ProviderConfig[] {
 
   const pushDashScope = () => {
     if (!dsKey) return;
-    const dsModel = process.env.DASHSCOPE_MODEL || 'qwen-plus';
+    const dsModel = tier === 'fast'
+      ? (process.env.DASHSCOPE_FAST_MODEL || 'qwen-turbo')
+      : (process.env.DASHSCOPE_MODEL || 'qwen-plus');
     chain.push({
       name: 'dashscope',
       baseUrl:
@@ -160,7 +163,7 @@ export async function callLlm(opts: LlmCallOptions): Promise<LlmResult> {
   const attempts: LlmAttempt[] = [];
   const timeout = opts.timeoutMs ?? 12_000;
 
-  for (const provider of buildChain()) {
+  for (const provider of buildChain(opts.tier)) {
     if (!provider.apiKey) {
       attempts.push({ provider: provider.name, status: 'skipped-no-key' });
       continue;
@@ -242,7 +245,7 @@ export async function callLlmStream(
   const attempts: LlmAttempt[] = [];
   const firstByteTimeout = opts.timeoutMs ?? 9_000;
 
-  for (const provider of buildChain()) {
+  for (const provider of buildChain(opts.tier)) {
     if (!provider.apiKey) {
       attempts.push({ provider: provider.name, status: 'skipped-no-key' });
       continue;

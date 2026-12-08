@@ -57,6 +57,12 @@ export default function AlmanacHubPage() {
           >
             15 Element Compatibility Guide · 五行合盤大全 →
           </Link>
+          <Link
+            href="/almanac/guides"
+            className="px-5 py-3 rounded-xl border border-white/15 text-paper-200/85 text-xs font-medium hover:border-gold-500/40 hover:text-gold-300"
+          >
+            Decision & Period-9 Guides · 深度擇時指南 →
+          </Link>
         </div>
       </section>
 

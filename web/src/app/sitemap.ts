@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { DAY_MASTER_ALMANAC } from '@/lib/seo-almanac';
 import { BOND_ELEMENT_PAIRS } from '@/lib/seo-bonds';
+import { TIMING_GUIDES } from '@/lib/seo-guides';
 
 const ZODIAC_SIGNS = [
   'aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo',
@@ -15,6 +16,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/`, lastModified: now, changeFrequency: 'daily', priority: 1.0 },
     { url: `${base}/almanac`, lastModified: now, changeFrequency: 'weekly', priority: 0.95 },
     { url: `${base}/almanac/bonds`, lastModified: now, changeFrequency: 'weekly', priority: 0.94 },
+    { url: `${base}/almanac/guides`, lastModified: now, changeFrequency: 'weekly', priority: 0.94 },
     { url: `${base}/daily`, lastModified: now, changeFrequency: 'daily', priority: 0.95 },
     { url: `${base}/oracle`, lastModified: now, changeFrequency: 'daily', priority: 0.9 },
     { url: `${base}/bond`, lastModified: now, changeFrequency: 'daily', priority: 0.9 },
@@ -41,6 +43,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.88,
   }));
 
+  const guidePages: MetadataRoute.Sitemap = TIMING_GUIDES.map((g) => ({
+    url: `${base}/almanac/guides/${g.slug}`,
+    lastModified: now,
+    changeFrequency: 'weekly',
+    priority: 0.9,
+  }));
+
   const zodiacPages: MetadataRoute.Sitemap = ZODIAC_SIGNS.map((sign) => ({
     url: `${base}/zodiac/${sign}`,
     lastModified: now,
@@ -60,5 +69,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     });
   }
 
-  return [...corePages, ...dayMasterPages, ...bondPages, ...zodiacPages, ...fortunePages];
+  return [...corePages, ...dayMasterPages, ...bondPages, ...guidePages, ...zodiacPages, ...fortunePages];
 }

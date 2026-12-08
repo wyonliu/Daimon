@@ -33,6 +33,7 @@ export async function POST(req: NextRequest) {
         : `Today's pillar: ${ganZhi} (${tenGod}) | Resonance rating: ${accuracy}/5\nUser's evening note: "${note || 'Observed my pace quietly today.'}"${soulMemory ? `\nRecent Soul Memory:\n${soulMemory}` : ''}`,
       maxTokens: 180,
       timeoutMs: 7500,
+      tier: 'fast',
     });
 
     if (!llm.ok || llm.content.length < 24) {
