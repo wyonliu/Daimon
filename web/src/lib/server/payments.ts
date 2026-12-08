@@ -281,14 +281,23 @@ export async function createCheckoutSession(opts: {
   const isZh = opts.locale === 'zh-TW';
   const safeAnon = (opts.anonymousId || '').slice(0, 64);
 
-  const promoId = await resolveOrProvisionStripePromoId(secret, opts.promoCode);
+  const normalizedPromo = (opts.promoCode || '').trim().toUpperCase();
+  const promoId = await resolveOrProvisionStripePromoId(secret, normalizedPromo);
+  const serverDirectLaunchDiscount = !promoId && normalizedPromo === 'DAIMON20';
+  const effectiveCents = serverDirectLaunchDiscount
+    ? Math.round(def.amountCents * 0.8)
+    : def.amountCents;
+  const baseProductTitle = isZh ? `${def.name} · ${def.nameEn}` : def.nameEn;
+  const productTitle = serverDirectLaunchDiscount
+    ? `${baseProductTitle} (DAIMON20 · -20%)`
+    : baseProductTitle;
 
   const params = new URLSearchParams({
     mode: isSub ? 'subscription' : 'payment',
     'line_items[0][quantity]': '1',
     'line_items[0][price_data][currency]': def.currency,
-    'line_items[0][price_data][unit_amount]': String(def.amountCents),
-    'line_items[0][price_data][product_data][name]': isZh ? `${def.name} · ${def.nameEn}` : def.nameEn,
+    'line_items[0][price_data][unit_amount]': String(effectiveCents),
+    'line_items[0][price_data][product_data][name]': productTitle,
     success_url: `${base}/success?order=${orderId}&sku=${encodeURIComponent(def.sku)}&returnUrl=${encodeURIComponent(postPurchaseReturn)}`,
     cancel_url: `${base}${requestedReturn}`,
     'metadata[order_id]': orderId,
@@ -297,9 +306,12 @@ export async function createCheckoutSession(opts: {
 
   if (promoId) {
     params.set('discounts[0][promotion_code]', promoId);
-    params.set('metadata[promo_code]', (opts.promoCode || '').trim().toUpperCase().slice(0, 24));
+    params.set('metadata[promo_code]', normalizedPromo.slice(0, 24));
   } else {
     params.set('allow_promotion_codes', 'true');
+    if (serverDirectLaunchDiscount) {
+      params.set('metadata[promo_code]', 'DAIMON20');
+    }
   }
 
   if (safeAnon) params.set('metadata[anonymous_id]', safeAnon);
@@ -338,9 +350,9 @@ export async function createCheckoutSession(opts: {
   await db.prepare(
     `INSERT INTO orders (id, user_id, anonymous_id, sku, amount_cents, currency, status, stripe_session_id)
      VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)`,
-  ).bind(orderId, opts.userId ?? null, safeAnon, def.sku, def.amountCents, def.currency, session.id).run();
+  ).bind(orderId, opts.userId ?? null, safeAnon, def.sku, effectiveCents, def.currency, session.id).run();
 
-  return { checkoutUrl: session.url, orderId, promoApplied: Boolean(promoId) };
+  return { checkoutUrl: session.url, orderId, promoApplied: Boolean(promoId || serverDirectLaunchDiscount) };
 }
 
 async function hmacSha256Hex(key: string, message: string): Promise<string> {
