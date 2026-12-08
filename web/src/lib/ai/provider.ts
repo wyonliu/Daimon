@@ -49,7 +49,7 @@ function buildChain(tier: 'deep' | 'fast' = 'deep'): ProviderConfig[] {
   const pushDashScope = () => {
     if (!dsKey) return;
     const dsModel = tier === 'fast'
-      ? (process.env.DASHSCOPE_FAST_MODEL || 'qwen-turbo')
+      ? (process.env.DASHSCOPE_FAST_MODEL || 'qwen-plus')
       : (process.env.DASHSCOPE_MODEL || 'qwen-plus');
     chain.push({
       name: 'dashscope',
