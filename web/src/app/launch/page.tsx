@@ -1,22 +1,39 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useLocale } from '@/components/LocaleProvider';
 import { track } from '@/lib/analytics';
-import { captureUrlAttribution, DEFAULT_LAUNCH_PROMO, setActivePromoCode } from '@/lib/attribution';
+import {
+  captureUrlAttribution,
+  DEFAULT_LAUNCH_PROMO,
+  getStoredAttribution,
+  setActivePromoCode,
+} from '@/lib/attribution';
 
-export default function PaidCampaignLaunchPage() {
+function LaunchPageContent() {
+  const searchParams = useSearchParams();
   const { locale, setLocale } = useLocale();
   const zh = locale === 'zh-TW';
-  const [claimed, setClaimed] = useState(true);
+  const [refCode, setRefCode] = useState<string>('');
 
   useEffect(() => {
-    captureUrlAttribution();
+    const attr = captureUrlAttribution() || getStoredAttribution();
     setActivePromoCode(DEFAULT_LAUNCH_PROMO);
-    setClaimed(true);
-    track('landing_view', { source: 'paid_launch_lp', promo: DEFAULT_LAUNCH_PROMO });
-  }, []);
+    const rawRef = (searchParams.get('ref') || attr?.ref || '').trim().toUpperCase();
+    const validRef = /^DM[A-Z0-9]{5,10}$/.test(rawRef) ? rawRef : '';
+    setRefCode(validRef);
+    track('landing_view', {
+      source: validRef ? 'referral_launch_lp' : 'paid_launch_lp',
+      promo: DEFAULT_LAUNCH_PROMO,
+      ...(validRef ? { ref: validRef } : {}),
+    });
+  }, [searchParams]);
+
+  const accountHref = refCode
+    ? `/account?ref=${encodeURIComponent(refCode)}&next=%2F`
+    : '/account?next=%2F';
 
   const scenarios = [
     {
@@ -30,7 +47,7 @@ export default function PaidCampaignLaunchPage() {
       primary: true,
     },
     {
-      badge: zh ? '雙人高頻爆款 · 首發 8 折' : 'VIRAL SYNASTRY · 20% OFF',
+      badge: zh ? '雙人高頻爆款 · 首發 8 折或 100✦ 免付' : 'VIRAL SYNASTRY · 20% OFF OR 100✦',
       title: zh ? '雙人合盤 × 十年大運時鐘同頻率' : 'Dual-Chart Bond & 10-Year Timing Sync',
       desc: zh
         ? '揭曉你們是性格不合還是大運時鐘錯位，附凌晨兩點暗礁雷區、冷戰破冰腳本與每日薄冰預警。'
@@ -41,7 +58,7 @@ export default function PaidCampaignLaunchPage() {
       primary: false,
     },
     {
-      badge: zh ? '高籌碼現實決斷 · 首發 8 折' : 'EXECUTIVE DOSSIER · 20% OFF',
+      badge: zh ? '高籌碼現實決斷 · 首發 8 折或 180✦ 免付' : 'EXECUTIVE DOSSIER · 20% OFF',
       title: zh ? '2026–2027 跳槽 Offer／創業擇時與雙語賜名' : '2026–2027 Career Pivot, Gyro Compass & Naming',
       desc: zh
         ? '排演未來 6 個月流月攻守分數、輸入真實 Offer 分岔口獲取專屬判詞，或定製喜用神高管英文名／品牌名。'
@@ -55,7 +72,7 @@ export default function PaidCampaignLaunchPage() {
 
   return (
     <main className="min-h-[100dvh] pb-28 px-4 pt-5 max-w-xl mx-auto">
-      <header className="flex items-center justify-between mb-6">
+      <header className="flex items-center justify-between mb-5">
         <Link href="/" className="font-display text-sm tracking-[0.28em] uppercase text-gold-400 font-semibold">
           DAIMON
         </Link>
@@ -73,18 +90,59 @@ export default function PaidCampaignLaunchPage() {
         </div>
       </header>
 
+      {/* Personalized Friend Referral Gift (+55✦) OR Welcome Credits (+30✦) */}
+      {refCode ? (
+        <Link
+          href={accountHref}
+          className="block rounded-2xl border-2 border-emerald-400/55 bg-gradient-to-r from-emerald-500/18 via-gold-500/12 to-void px-4 py-3.5 mb-4 press-effect"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <span className="text-[10px] font-mono tracking-[0.2em] uppercase text-emerald-300 font-bold block">
+                ✦ FRIEND INVITATION GIFT · 好友專屬邀請禮 ({refCode})
+              </span>
+              <p className="text-xs sm:text-sm font-semibold text-paper-100 mt-0.5">
+                {zh
+                  ? '好友送你 +55 ✦ 靈犀積分（30✦迎新 + 25✦受邀加贈）'
+                  : 'Your friend gifted you +55 ✦ Daimon Credits (+30 Welcome +25 Referral)'}
+              </p>
+              <p className="text-[11px] text-paper-200/80 mt-0.5">
+                {zh
+                  ? '10 秒免郵件註冊立即到帳：免費深度追問 11 輪，或結帳疊加 8 折再減 $1.10 →'
+                  : 'Claim in 10s (no email wait): 11 free deep turns or -$1.10 stacked on 20% off →'}
+              </p>
+            </div>
+            <span className="px-3 py-1.5 rounded-xl bg-emerald-400 text-[#09090B] text-xs font-bold whitespace-nowrap">
+              {zh ? '立即領取' : 'Claim'}
+            </span>
+          </div>
+        </Link>
+      ) : (
+        <Link
+          href={accountHref}
+          className="block rounded-2xl border border-emerald-400/35 bg-emerald-500/10 px-4 py-3 mb-4 hover:bg-emerald-500/15 transition-colors"
+        >
+          <div className="flex items-center justify-between gap-2 text-xs text-emerald-200">
+            <span>
+              {zh
+                ? '✦ 免郵件 10 秒註冊立領 +30 ✦ 靈犀積分（免費深聊 6 輪或結帳直減 $0.60）'
+                : '✦ Instant 10s free sign-up grants +30 ✦ Credits (6 deep turns or -$0.60 off)'}
+            </span>
+            <span className="font-semibold whitespace-nowrap">{zh ? '領取 →' : 'Claim →'}</span>
+          </div>
+        </Link>
+      )}
+
       {/* Launch Privilege Banner */}
       <div className="rounded-2xl border border-gold-400/45 bg-gold-500/12 px-4 py-3 mb-6 flex items-center justify-between gap-2">
         <div className="text-xs text-gold-200">
           <span className="font-semibold">
-            {claimed
-              ? (zh ? '✦ 首發週 8 折特權碼 DAIMON20 已自動綁定本機' : '✦ Launch 20% Privilege (DAIMON20) Activated')
-              : ''}
+            {zh ? '✦ 首發週 8 折特權碼 DAIMON20 已自動綁定本機' : '✦ Launch 20% Privilege (DAIMON20) Activated'}
           </span>
           <p className="text-[11px] text-paper-200/75 mt-0.5">
             {zh
-              ? '排盤與 80 年大運永久免費；全站深度專卷與聖殿年卡結帳自動直減 20%'
-              : 'Charts & 80-Year Timeline are free; all dossiers & Sanctuary passes auto-discount 20% at checkout'}
+              ? '排盤與 80 年大運永久免費；全站專卷與聖殿年卡結帳自動直減 20% 且可疊加積分抵扣'
+              : 'Charts & 80-Year Timeline are free; all dossiers auto-discount 20% + stackable Credits'}
           </p>
         </div>
         <span className="text-[11px] font-mono font-bold px-2.5 py-1 rounded-lg bg-void text-gold-300 flex-shrink-0">
@@ -148,10 +206,10 @@ export default function PaidCampaignLaunchPage() {
         <div className="flex items-center justify-between">
           <div>
             <span className="text-[10px] tracking-[0.2em] uppercase text-gold-400 block">
-              {zh ? '全站無限通行 · 首發折上折' : 'ALL-ACCESS SANCTUARY PASS'}
+              {zh ? '全站無限通行 · 首發折上折 +300✦' : 'ALL-ACCESS SANCTUARY PASS (+300✦)'}
             </span>
             <h3 className="font-display text-base font-bold text-paper-100 mt-0.5">
-              {zh ? 'Daimon 聖殿年卡（含全部專卷與無限次守護靈對話）' : 'Sanctuary Annual (All Dossiers + Unlimited Counsel)'}
+              {zh ? 'Daimon 聖殿年卡（含全部專卷、無限對話與 300✦）' : 'Sanctuary Annual (All Dossiers + Unlimited + 300✦)'}
             </h3>
           </div>
           <div className="text-right">
@@ -167,5 +225,13 @@ export default function PaidCampaignLaunchPage() {
         </Link>
       </section>
     </main>
+  );
+}
+
+export default function PaidCampaignLaunchPage() {
+  return (
+    <Suspense fallback={<main className="min-h-[100dvh] bg-pattern" />}>
+      <LaunchPageContent />
+    </Suspense>
   );
 }

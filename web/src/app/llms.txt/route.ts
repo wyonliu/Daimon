@@ -2,6 +2,7 @@ import { DAY_MASTER_ALMANAC } from '@/lib/seo-almanac';
 import { DECISION_CROSSROADS } from '@/lib/seo-decisions';
 import { EAST_WEST_CROSSOVERS } from '@/lib/seo-crossovers';
 import { TEN_GOD_GUIDES } from '@/lib/seo-ten-gods';
+import { ANIMALS_2027 } from '@/lib/seo-animals';
 
 export async function GET() {
   const lines = [
@@ -34,6 +35,9 @@ export async function GET() {
     '',
     '## 10 Eastern BaZi Ten-Gods (Shi Shen) 2026–2027 Guides',
     ...TEN_GOD_GUIDES.map((g) => `- [${g.hanzi} ${g.pinyin} — ${g.english}](https://daimon.quest/almanac/ten-gods/${g.slug})`),
+    '',
+    '## 2027 Year of the Fire Goat (Ding-Wei) 12 Zodiac Animals & Tai Sui Forecasts',
+    ...ANIMALS_2027.map((a) => `- [${a.animalZh} ${a.animalEn} (${a.taiSuiStatusZh})](https://daimon.quest/almanac/zodiac-2027/${a.slug})`),
     '',
     '## Additional Hubs',
     '- [15 Five-Element Compatibility Guides](https://daimon.quest/almanac/bonds)',

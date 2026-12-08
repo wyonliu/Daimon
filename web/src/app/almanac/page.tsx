@@ -87,6 +87,12 @@ export default function AlmanacHubPage() {
           >
             10 Ten-Gods Timing · 十神流年大運全解 →
           </Link>
+          <Link
+            href="/almanac/zodiac-2027"
+            className="px-5 py-3 rounded-xl border border-amber-400/35 bg-amber-500/[0.08] text-amber-200 text-xs font-medium hover:bg-amber-500/15"
+          >
+            2027 Fire-Goat Tai Sui · 2027 十二生肖犯太歲 →
+          </Link>
         </div>
       </section>
 
