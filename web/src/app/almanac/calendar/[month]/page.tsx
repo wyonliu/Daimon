@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { SOLAR_MONTH_CALENDAR, getSolarMonthBySlug } from '@/lib/seo-calendar';
+import AlmanacShareBar from '@/components/AlmanacShareBar';
 
 export function generateStaticParams() {
   return SOLAR_MONTH_CALENDAR.map((m) => ({ month: m.slug }));
@@ -106,6 +107,12 @@ export default async function SolarMonthDetailPage({
             </Link>
           </div>
         </section>
+
+        <AlmanacShareBar
+          title={entry.headlineZh}
+          ctaHref="/decisions?tab=career&promo=DAIMON20"
+          ctaLabel="首發 8 折排演個人 6 個月流月攻守 →"
+        />
 
         <nav className="pt-4 border-t border-white/[0.06]">
           <p className="text-[10px] tracking-[0.2em] uppercase text-paper-300/50 mb-3">

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BOND_ELEMENT_PAIRS, getBondPairBySlug } from '@/lib/seo-bonds';
+import AlmanacShareBar from '@/components/AlmanacShareBar';
 
 export function generateStaticParams() {
   return BOND_ELEMENT_PAIRS.map((p) => ({ pair: p.slug }));
@@ -123,6 +124,12 @@ export default async function BondPairDetailPage({
             </Link>
           </div>
         </section>
+
+        <AlmanacShareBar
+          title={item.titleZh}
+          ctaHref="/bond?promo=DAIMON20"
+          ctaLabel="領取首發 8 折 + 測算雙人大運同頻 →"
+        />
 
         <nav className="pt-4 border-t border-white/[0.06]">
           <p className="text-[10px] tracking-[0.2em] uppercase text-paper-300/50 mb-3">

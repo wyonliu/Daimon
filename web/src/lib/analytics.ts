@@ -1,5 +1,7 @@
 'use client';
 
+import { captureUrlAttribution, getStoredAttribution } from './attribution';
+
 export type AnalyticsEvent =
   | 'landing_view'
   | 'profile_completed'
@@ -53,12 +55,21 @@ export function setAnalyticsConsent(consent: Exclude<AnalyticsConsent, 'unknown'
 }
 
 export function track(event: AnalyticsEvent, properties: Record<string, string | number | boolean> = {}): void {
-  if (typeof window === 'undefined' || navigator.doNotTrack === '1' || getAnalyticsConsent() !== 'granted') return;
+  if (typeof window === 'undefined' || navigator.doNotTrack === '1' || getAnalyticsConsent() === 'denied') return;
+  const attr = captureUrlAttribution() || getStoredAttribution();
+  const enriched: Record<string, string | number | boolean> = {
+    ...(attr?.lastSource ? { utm_source: attr.lastSource } : {}),
+    ...(attr?.lastMedium ? { utm_medium: attr.lastMedium } : {}),
+    ...(attr?.lastCampaign ? { utm_campaign: attr.lastCampaign } : {}),
+    ...(attr?.promo ? { promo: attr.promo } : {}),
+    ...properties,
+  };
+
   const payload = JSON.stringify({
     event,
     anonymousId: getAnonymousId(),
     path: window.location.pathname,
-    properties,
+    properties: enriched,
   });
   if (navigator.sendBeacon) {
     navigator.sendBeacon('/api/events', new Blob([payload], { type: 'application/json' }));

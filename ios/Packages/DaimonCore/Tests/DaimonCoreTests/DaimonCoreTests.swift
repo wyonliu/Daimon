@@ -11,10 +11,11 @@ struct DaimonCoreTests {
         #expect(DaimonReleaseInfo.canonicalDomain == "https://daimon.quest")
         let micro = DaimonProductSKU.catalog.filter { $0.kind == .microUnlock }
         let subs = DaimonProductSKU.catalog.filter { $0.kind == .subscription }
-        #expect(micro.count == 5)
+        #expect(micro.count == 6)
         #expect(subs.count == 2)
         #expect(subs.contains { $0.id == "sanctuary-year" && $0.priceUSD == Decimal(string: "59.99")! })
         #expect(micro.contains { $0.id == "bond-deep" && $0.priceUSD == Decimal(string: "3.99")! })
+        #expect(micro.contains { $0.id == "chat-pack" && $0.priceUSD == Decimal(string: "4.99")! })
     }
 
     @Test("True Solar Time calibrates Urumqi longitude & historical US DST accurately")

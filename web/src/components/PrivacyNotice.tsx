@@ -2,18 +2,22 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { getAnalyticsConsent, setAnalyticsConsent, track } from '@/lib/analytics';
 import { useLocale } from '@/components/LocaleProvider';
 
+const CONVERSION_CRITICAL_PATHS = new Set(['/', '/launch', '/pay', '/pricing', '/reading', '/success']);
+
 export default function PrivacyNotice() {
   const { locale } = useLocale();
+  const pathname = usePathname();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
     setVisible(getAnalyticsConsent() === 'unknown');
   }, []);
 
-  if (!visible) return null;
+  if (!visible || CONVERSION_CRITICAL_PATHS.has(pathname || '')) return null;
 
   const choose = (granted: boolean) => {
     setAnalyticsConsent(granted ? 'granted' : 'denied');
@@ -22,22 +26,30 @@ export default function PrivacyNotice() {
   };
 
   return (
-    <aside className="fixed inset-x-3 bottom-20 z-[70] mx-auto max-w-lg rounded-2xl border border-gold-500/25 bg-void-lighter/95 p-4 shadow-2xl backdrop-blur-xl">
-      <p className="text-sm font-medium text-gray-200">
-        {locale === 'zh-TW' ? '由你決定是否提供匿名使用資料' : 'You control anonymous product analytics'}
-      </p>
-      <p className="mt-1.5 text-xs leading-relaxed text-gray-500">
+    <aside className="fixed inset-x-3 bottom-20 z-[60] mx-auto max-w-md rounded-xl border border-white/10 bg-void-lighter/95 px-3.5 py-2.5 shadow-xl backdrop-blur-xl flex items-center justify-between gap-2.5">
+      <p className="text-[11px] leading-snug text-paper-300/75">
         {locale === 'zh-TW'
-          ? '同意後只記錄頁面與功能事件，不收集姓名、生日、命盤、日記或對話。你可隨時在設定中更改或刪除。'
-          : 'If enabled, we record page and feature events only—never names, birth data, charts, journals, or conversations. Change or delete this anytime in Settings.'}
-        {' '}<Link href="/privacy" className="text-gold-500 hover:underline">{locale === 'zh-TW' ? '詳情' : 'Details'}</Link>
+          ? '僅使用無 Cookie 匿名功能統計（不記錄生辰與對話）。'
+          : 'Cookie-free anonymous telemetry only (never birth data or chats).'}
+        {' '}
+        <Link href="/privacy" className="text-gold-400 hover:underline">
+          {locale === 'zh-TW' ? '私隱' : 'Privacy'}
+        </Link>
       </p>
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <button onClick={() => choose(false)} className="rounded-lg border border-gray-700 py-2 text-xs text-gray-400 hover:border-gray-600">
-          {locale === 'zh-TW' ? '不要記錄' : 'No thanks'}
+      <div className="flex items-center gap-1.5 flex-shrink-0">
+        <button
+          type="button"
+          onClick={() => choose(false)}
+          className="rounded-lg border border-white/10 px-2 py-1 text-[11px] text-paper-300/60 hover:text-paper-100"
+        >
+          {locale === 'zh-TW' ? '關閉' : 'Opt out'}
         </button>
-        <button onClick={() => choose(true)} className="rounded-lg bg-gradient-to-r from-gold-700 via-gold-500 to-gold-700 py-2 text-xs font-semibold text-void">
-          {locale === 'zh-TW' ? '同意匿名分析' : 'Allow analytics'}
+        <button
+          type="button"
+          onClick={() => choose(true)}
+          className="rounded-lg bg-gold-500/20 border border-gold-500/45 px-2.5 py-1 text-[11px] font-semibold text-gold-200"
+        >
+          {locale === 'zh-TW' ? '好' : 'OK'}
         </button>
       </div>
     </aside>

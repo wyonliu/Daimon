@@ -15,6 +15,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const corePages: MetadataRoute.Sitemap = [
     { url: `${base}/`, lastModified: now, changeFrequency: 'daily', priority: 1.0 },
+    { url: `${base}/launch`, lastModified: now, changeFrequency: 'weekly', priority: 0.96 },
     { url: `${base}/almanac`, lastModified: now, changeFrequency: 'weekly', priority: 0.95 },
     { url: `${base}/almanac/bonds`, lastModified: now, changeFrequency: 'weekly', priority: 0.94 },
     { url: `${base}/almanac/guides`, lastModified: now, changeFrequency: 'weekly', priority: 0.94 },

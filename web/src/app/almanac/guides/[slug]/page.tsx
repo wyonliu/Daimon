@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { TIMING_GUIDES, getTimingGuideBySlug } from '@/lib/seo-guides';
+import AlmanacShareBar from '@/components/AlmanacShareBar';
 
 export function generateStaticParams() {
   return TIMING_GUIDES.map((g) => ({ slug: g.slug }));
@@ -123,6 +124,7 @@ export default async function TimingGuideDetailPage({
             </Link>
           </div>
         </section>
+        <AlmanacShareBar title={guide.titleZh} ctaHref={guide.ctaHref} ctaLabel={guide.ctaLabelZh} />
       </article>
     </main>
   );

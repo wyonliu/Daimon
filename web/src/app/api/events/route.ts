@@ -40,6 +40,11 @@ const ALLOWED_PROPERTIES = new Set([
   'streak',
   'enabled',
   'share_type',
+  'utm_source',
+  'utm_medium',
+  'utm_campaign',
+  'promo',
+  'ref',
 ]);
 
 export async function POST(req: NextRequest) {

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { DAY_MASTER_ALMANAC, getDayMasterBySlug } from '@/lib/seo-almanac';
+import AlmanacShareBar from '@/components/AlmanacShareBar';
 
 export function generateStaticParams() {
   return DAY_MASTER_ALMANAC.map((dm) => ({ stem: dm.slug }));
@@ -125,6 +126,8 @@ export default async function DayMasterAlmanacPage({
             </Link>
           </div>
         </section>
+
+        <AlmanacShareBar title={dm.titleZh} ctaHref="/launch?promo=DAIMON20" />
 
         <nav className="pt-4 border-t border-white/[0.06]">
           <p className="text-[10px] tracking-[0.2em] uppercase text-paper-300/50 mb-3">

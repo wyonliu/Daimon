@@ -17,6 +17,15 @@ export async function POST(req: NextRequest) {
     const anonymousId = typeof body.anonymousId === 'string' ? body.anonymousId : '';
     const returnUrl = typeof body.returnUrl === 'string' ? body.returnUrl : '/pricing';
     const locale = typeof body.locale === 'string' ? body.locale : 'en';
+    const promoCode = typeof body.promoCode === 'string' ? body.promoCode : '';
+    const rawAttr = body.attribution && typeof body.attribution === 'object' ? body.attribution : {};
+    const attribution = {
+      utmSource: typeof rawAttr.utmSource === 'string' ? rawAttr.utmSource : undefined,
+      utmMedium: typeof rawAttr.utmMedium === 'string' ? rawAttr.utmMedium : undefined,
+      utmCampaign: typeof rawAttr.utmCampaign === 'string' ? rawAttr.utmCampaign : undefined,
+      ref: typeof rawAttr.ref === 'string' ? rawAttr.ref : undefined,
+    };
+
     const user = await getSessionUser(req.cookies.get('daimon_session')?.value).catch(() => null);
 
     const result = await createCheckoutSession({
@@ -26,11 +35,17 @@ export async function POST(req: NextRequest) {
       anonymousId,
       returnUrl,
       locale,
+      promoCode,
+      attribution,
     });
     if ('error' in result) {
       return Response.json({ error: result.error }, { status: 400 });
     }
-    return Response.json({ checkoutUrl: result.checkoutUrl, orderId: result.orderId });
+    return Response.json({
+      checkoutUrl: result.checkoutUrl,
+      orderId: result.orderId,
+      promoApplied: Boolean(result.promoApplied),
+    });
   } catch {
     return Response.json({ error: 'Bad request' }, { status: 400 });
   }

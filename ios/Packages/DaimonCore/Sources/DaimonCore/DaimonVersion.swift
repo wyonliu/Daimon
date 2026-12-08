@@ -98,6 +98,16 @@ public struct DaimonProductSKU: Identifiable, Codable, Sendable, Equatable {
             subtitleZh: "單次解鎖：隱性暗礁雷區、冷戰破局錦囊與大運同步解析"
         ),
         DaimonProductSKU(
+            id: "chat-pack",
+            storeKitProductID: "quest.daimon.unlock.chat.pack",
+            kind: .microUnlock,
+            priceUSD: Decimal(string: "4.99")!,
+            titleEn: "Daimon Deep Session Pack (30 Turns)",
+            titleZh: "守護靈 30 輪深度對話暢聊包",
+            subtitleEn: "One-time unlock: +30 deep East × West synthesis turns",
+            subtitleZh: "單次解鎖：即刻疊加 30 輪無限制深度追問額度"
+        ),
+        DaimonProductSKU(
             id: "relationship-crossroads",
             storeKitProductID: "quest.daimon.unlock.relationship.crossroads",
             kind: .microUnlock,

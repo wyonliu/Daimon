@@ -1,5 +1,5 @@
 /**
- * Daimon Server Payments — Dual-Funnel StoreKit 2 / Stripe SKU Catalog & Reconciliation Engine
+ * Daimon Server Payments — Dual-Funnel StoreKit 2 / Stripe SKU Catalog, Promo Engine & Reconciliation
  */
 
 import { getDaimonDatabase } from './database';
@@ -19,7 +19,7 @@ export interface SkuDef {
 export const SKU_CATALOG: Record<string, SkuDef> = {
   'sanctuary-month': {
     sku: 'sanctuary-month',
-    appleProductId: 'quest.daimon.sub.monthly',
+    appleProductId: 'quest.daimon.sub.sanctuary.monthly',
     name: 'Daimon 月度聖殿會員',
     nameEn: 'Daimon Sanctuary Monthly',
     amountCents: 799,
@@ -29,7 +29,7 @@ export const SKU_CATALOG: Record<string, SkuDef> = {
   },
   'sanctuary-year': {
     sku: 'sanctuary-year',
-    appleProductId: 'quest.daimon.sub.yearly',
+    appleProductId: 'quest.daimon.sub.sanctuary.yearly',
     name: 'Daimon 年度聖殿年卡',
     nameEn: 'Daimon Sanctuary Annual',
     amountCents: 5999,
@@ -65,7 +65,7 @@ export const SKU_CATALOG: Record<string, SkuDef> = {
     amountCents: 499,
     currency: 'usd',
     kind: 'one-off',
-    defaultDestination: '/decisions',
+    defaultDestination: '/decisions?tab=relationship',
   },
   'annual-pivot': {
     sku: 'annual-pivot',
@@ -85,7 +85,7 @@ export const SKU_CATALOG: Record<string, SkuDef> = {
     amountCents: 699,
     currency: 'usd',
     kind: 'one-off',
-    defaultDestination: '/decisions',
+    defaultDestination: '/decisions?tab=career',
   },
   'naming-atelier': {
     sku: 'naming-atelier',
@@ -95,7 +95,7 @@ export const SKU_CATALOG: Record<string, SkuDef> = {
     amountCents: 899,
     currency: 'usd',
     kind: 'one-off',
-    defaultDestination: '/decisions',
+    defaultDestination: '/decisions?tab=naming',
   },
   'unlock-bond-synastry': {
     sku: 'unlock-bond-synastry',
@@ -125,7 +125,7 @@ export const SKU_CATALOG: Record<string, SkuDef> = {
     amountCents: 699,
     currency: 'usd',
     kind: 'one-off',
-    defaultDestination: '/decisions',
+    defaultDestination: '/decisions?tab=career',
   },
   'unlock-bilingual-naming': {
     sku: 'unlock-bilingual-naming',
@@ -135,7 +135,7 @@ export const SKU_CATALOG: Record<string, SkuDef> = {
     amountCents: 899,
     currency: 'usd',
     kind: 'one-off',
-    defaultDestination: '/decisions',
+    defaultDestination: '/decisions?tab=naming',
   },
 
   // Backward-compatible legacy catalog entries
@@ -169,6 +169,89 @@ export function paymentsConfigured(): boolean {
   return Boolean(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_WEBHOOK_SECRET);
 }
 
+let cachedLaunchPromoId: string | null = null;
+
+async function resolveOrProvisionStripePromoId(secret: string, rawCode?: string): Promise<string | null> {
+  if (!rawCode) return null;
+  const code = rawCode.trim().toUpperCase();
+  if (!/^[A-Z0-9_-]{3,24}$/.test(code)) return null;
+  if (code === 'DAIMON20' && cachedLaunchPromoId) return cachedLaunchPromoId;
+
+  try {
+    const lookup = await fetch(
+      `https://api.stripe.com/v1/promotion_codes?code=${encodeURIComponent(code)}&active=true&limit=1`,
+      { headers: { Authorization: `Bearer ${secret}` } },
+    );
+    if (lookup.ok) {
+      const data = (await lookup.json()) as { data?: Array<{ id: string }> };
+      const existingId = data.data?.[0]?.id || null;
+      if (existingId) {
+        if (code === 'DAIMON20') cachedLaunchPromoId = existingId;
+        return existingId;
+      }
+    }
+
+    // Auto-provision official DAIMON20 20% Off Launch Coupon & Promo Code on first live use
+    if (code === 'DAIMON20') {
+      const couponId = 'daimon_launch_20pct';
+      const cCheck = await fetch(`https://api.stripe.com/v1/coupons/${couponId}`, {
+        headers: { Authorization: `Bearer ${secret}` },
+      });
+      let couponReady = cCheck.ok;
+      if (!couponReady) {
+        const cBody = new URLSearchParams({
+          id: couponId,
+          percent_off: '20',
+          duration: 'once',
+          name: 'Daimon Launch Privilege (20% Off)',
+        });
+        const cCreate = await fetch('https://api.stripe.com/v1/coupons', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${secret}`,
+            'Content-Type': 'application/x-www-form-urlencoded',
+          },
+          body: cBody.toString(),
+        });
+        couponReady = cCreate.ok;
+      }
+
+      if (couponReady) {
+        const pBody = new URLSearchParams({
+          coupon: couponId,
+          code: 'DAIMON20',
+          max_redemptions: '500',
+        });
+        const pCreate = await fetch('https://api.stripe.com/v1/promotion_codes', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${secret}`,
+            'Content-Type': 'application/x-www-form-urlencoded',
+          },
+          body: pBody.toString(),
+        });
+        if (pCreate.ok) {
+          const created = (await pCreate.json()) as { id?: string };
+          if (created.id) {
+            cachedLaunchPromoId = created.id;
+            return created.id;
+          }
+        }
+      }
+    }
+  } catch {
+    // non-fatal: fall back to allow_promotion_codes=true on checkout sheet
+  }
+  return null;
+}
+
+export interface CheckoutAttribution {
+  utmSource?: string;
+  utmMedium?: string;
+  utmCampaign?: string;
+  ref?: string;
+}
+
 export async function createCheckoutSession(opts: {
   sku: string;
   userId?: string | null;
@@ -176,7 +259,9 @@ export async function createCheckoutSession(opts: {
   anonymousId?: string;
   returnUrl?: string;
   locale?: string;
-}): Promise<{ checkoutUrl: string; orderId: string } | { error: string }> {
+  promoCode?: string;
+  attribution?: CheckoutAttribution;
+}): Promise<{ checkoutUrl: string; orderId: string; promoApplied?: boolean } | { error: string }> {
   const def = resolveSku(opts.sku);
   if (!def) return { error: 'Unknown SKU' };
 
@@ -196,9 +281,10 @@ export async function createCheckoutSession(opts: {
   const isZh = opts.locale === 'zh-TW';
   const safeAnon = (opts.anonymousId || '').slice(0, 64);
 
+  const promoId = await resolveOrProvisionStripePromoId(secret, opts.promoCode);
+
   const params = new URLSearchParams({
     mode: isSub ? 'subscription' : 'payment',
-    allow_promotion_codes: 'true',
     'line_items[0][quantity]': '1',
     'line_items[0][price_data][currency]': def.currency,
     'line_items[0][price_data][unit_amount]': String(def.amountCents),
@@ -208,17 +294,29 @@ export async function createCheckoutSession(opts: {
     'metadata[order_id]': orderId,
     'metadata[sku]': def.sku,
   });
-  if (safeAnon) {
-    params.set('metadata[anonymous_id]', safeAnon);
+
+  if (promoId) {
+    params.set('discounts[0][promotion_code]', promoId);
+    params.set('metadata[promo_code]', (opts.promoCode || '').trim().toUpperCase().slice(0, 24));
+  } else {
+    params.set('allow_promotion_codes', 'true');
   }
-  if (opts.userEmail) {
-    params.set('customer_email', opts.userEmail);
-  }
+
+  if (safeAnon) params.set('metadata[anonymous_id]', safeAnon);
+  if (opts.userEmail) params.set('customer_email', opts.userEmail);
+  if (opts.attribution?.utmSource) params.set('metadata[utm_source]', opts.attribution.utmSource.slice(0, 48));
+  if (opts.attribution?.utmMedium) params.set('metadata[utm_medium]', opts.attribution.utmMedium.slice(0, 48));
+  if (opts.attribution?.utmCampaign) params.set('metadata[utm_campaign]', opts.attribution.utmCampaign.slice(0, 48));
+  if (opts.attribution?.ref) params.set('metadata[ref]', opts.attribution.ref.slice(0, 48));
+
   if (isSub) {
     params.set('line_items[0][price_data][recurring][interval]', def.kind === 'subscription-year' ? 'year' : 'month');
     params.set('subscription_data[metadata][order_id]', orderId);
     params.set('subscription_data[metadata][sku]', def.sku);
     if (opts.userId) params.set('subscription_data[metadata][user_id]', opts.userId);
+    if (opts.attribution?.utmSource) {
+      params.set('subscription_data[metadata][utm_source]', opts.attribution.utmSource.slice(0, 48));
+    }
   }
   if (opts.userId) params.set('metadata[user_id]', opts.userId);
 
@@ -242,7 +340,7 @@ export async function createCheckoutSession(opts: {
      VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)`,
   ).bind(orderId, opts.userId ?? null, safeAnon, def.sku, def.amountCents, def.currency, session.id).run();
 
-  return { checkoutUrl: session.url, orderId };
+  return { checkoutUrl: session.url, orderId, promoApplied: Boolean(promoId) };
 }
 
 async function hmacSha256Hex(key: string, message: string): Promise<string> {
@@ -320,8 +418,6 @@ export async function handleStripeEvent(rawBody: string): Promise<{ handled: str
     }
 
     const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
-    // Race-safe update: even if /api/orders/verify already flipped status='paid' moments earlier,
-    // persist stripe_payment_intent and guarantee entitlements row exists.
     await db.prepare(
       `UPDATE orders
          SET status = 'paid',
