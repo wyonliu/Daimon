@@ -63,6 +63,12 @@ export default function AlmanacHubPage() {
           >
             Decision & Period-9 Guides · 深度擇時指南 →
           </Link>
+          <Link
+            href="/almanac/calendar"
+            className="px-5 py-3 rounded-xl border border-white/15 text-paper-200/85 text-xs font-medium hover:border-gold-500/40 hover:text-gold-300"
+          >
+            12 Solar Months · 2026–2027 節氣流月曆 →
+          </Link>
         </div>
       </section>
 

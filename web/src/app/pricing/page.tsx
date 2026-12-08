@@ -1,11 +1,31 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from '@/components/LocaleProvider';
+import { hasSkuAccess, isSanctuaryMember, syncServerEntitlements } from '@/lib/entitlements-client';
 
 export default function PricingPage() {
   const { locale } = useLocale();
   const zh = locale === 'zh-TW';
+  const [memberActive, setMemberActive] = useState(false);
+  const [ownedMap, setOwnedMap] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    const refresh = () => {
+      setMemberActive(isSanctuaryMember());
+      setOwnedMap({
+        'bond-deep': hasSkuAccess('bond-deep'),
+        'chat-pack': hasSkuAccess('chat-pack'),
+        'relationship-crossroads': hasSkuAccess('relationship-crossroads'),
+        'annual-pivot': hasSkuAccess('annual-pivot'),
+        'career-pivot': hasSkuAccess('career-pivot'),
+        'naming-atelier': hasSkuAccess('naming-atelier'),
+      });
+    };
+    refresh();
+    void syncServerEntitlements().then(refresh);
+  }, []);
 
   const subscriptionTiers = [
     {
@@ -35,6 +55,7 @@ export default function PricingPage() {
       href: '/#reading',
       cta: zh ? '立即開啟命盤' : 'Open Your Chart',
       featured: false,
+      unlocked: false,
     },
     {
       id: 'sanctuary-month',
@@ -51,18 +72,21 @@ export default function PricingPage() {
             '解鎖完整 80 年「十年大運 × 流年流月」交互時間軸',
             '每日人際氣場提示與晚間應驗記憶閉環',
             '雙人日常關係氣象與九運實景空間羅盤',
-            '專屬 iOS 桌面與鎖屏靈籤小組件同步',
+            '跨設備雲端同步命盤、靈魂記憶與全部專卷',
           ]
         : [
             'Unlimited Guardian East × West synthesis turns',
             'Full 80-Year Decade × Annual & Monthly Scrubber',
             'Closed-loop Evening Resonance Memory personalization',
             'Daily Bond Weather & Live Period-9 Spatial Compass',
-            'iOS Lock Screen & Home Screen Talisman Widgets',
+            'Cross-device cloud vault for chart, memories & passes',
           ],
-      href: '/pay?sku=sanctuary-month&returnUrl=/pricing',
-      cta: zh ? '訂閱月度聖殿 ($7.99/月)' : 'Start Monthly ($7.99/mo)',
+      href: memberActive ? '/reading' : '/pay?sku=sanctuary-month&returnUrl=/reading',
+      cta: memberActive
+        ? (zh ? '✦ 已開通聖殿會員 · 進入推演' : '✦ Sanctuary Active · Open Reading')
+        : (zh ? '訂閱月度聖殿 ($7.99/月)' : 'Start Monthly ($7.99/mo)'),
       featured: false,
+      unlocked: memberActive,
     },
     {
       id: 'sanctuary-year',
@@ -76,21 +100,24 @@ export default function PricingPage() {
       features: zh
         ? [
             '包含月度聖殿全部無限推演與時間軸權益',
-            '免費解鎖全部雙人合盤「暗面雷區與冷戰破冰錦囊」',
+            '免費解鎖全站所有單次專卷（合盤／跳槽／賜名館）',
             '包含全年重大節氣與流月換運關鍵轉折提醒',
-            '九運空間勘察羅盤與個人應驗檔案跨端保存',
-            '雙端通用（iOS App Store 原生恢復購買 & Web）',
+            '九運空間勘察羅盤與跨設備靈魂記憶保險箱',
+            '支援 Apple Pay／信用卡／優惠碼，隨時一鍵取消',
           ]
         : [
             'Everything in Sanctuary Monthly with unlimited synthesis',
-            'Full access to all Bond Minefield & Repair Dossiers',
+            'Unlocks every single dossier (Bond, Career, Naming) free',
             'Solar-Term & Monthly Pillar Shift inflection briefings',
-            'Period-9 Live Compass & persistent Resonance Archive',
-            'Cross-platform entitlement sync (iOS StoreKit 2 & Web)',
+            'Period-9 Live Compass & persistent Soul Memory Vault',
+            'Apple Pay, cards & promo codes supported · Cancel anytime',
           ],
-      href: '/pay?sku=sanctuary-year&returnUrl=/pricing',
-      cta: zh ? '開啟年度聖殿 ($59.99/年)' : 'Join Sanctuary Annual ($59.99/yr)',
+      href: memberActive ? '/reading' : '/pay?sku=sanctuary-year&returnUrl=/reading',
+      cta: memberActive
+        ? (zh ? '✦ 聖殿全權限已激活 · 立即使用' : '✦ Full Sanctuary Active · Open Now')
+        : (zh ? '開啟年度聖殿 ($59.99/年)' : 'Join Sanctuary Annual ($59.99/yr)'),
       featured: true,
+      unlocked: memberActive,
     },
   ];
 
@@ -98,14 +125,25 @@ export default function PricingPage() {
     {
       sku: 'bond-deep',
       price: '$3.99',
+      dest: '/bond',
       title: zh ? '雙人合盤深度破局報告' : 'Dual Bond Deep Dossier',
       desc: zh
         ? '單次買斷：揭曉兩人隱性暗礁雷區、冷戰破局腳本與十年大運錯位解法'
         : 'One-time unlock: Hidden friction minefields, stalemate repair script & decade sync guide',
     },
     {
+      sku: 'chat-pack',
+      price: '$4.99',
+      dest: '/reading',
+      title: zh ? '守護靈 30 輪深度追問暢聊包' : 'Daimon 30-Turn Deep Session Pack',
+      desc: zh
+        ? '單次買斷：即刻疊加 30 輪深度推演額度，自由切換溫潤與凌晨兩點真話模式'
+        : 'One-time unlock: +30 deep East × West synthesis turns across Sanctuary & Uncut modes',
+    },
+    {
       sku: 'relationship-crossroads',
       price: '$4.99',
+      dest: '/decisions?tab=relationship',
       title: zh ? '關係進退決斷專案' : 'Stay-or-Go Crossroads Dossier',
       desc: zh
         ? '單次買斷：日支夫妻宮流年引動診斷 + 14 天三道試金石與攤牌窗口'
@@ -114,6 +152,7 @@ export default function PricingPage() {
     {
       sku: 'annual-pivot',
       price: '$5.99',
+      dest: '/reading',
       title: zh ? '流年大運關鍵轉折專刊' : 'Annual Turning-Point Dossier',
       desc: zh
         ? '單次買斷：本年度 12 流月攻守節奏表與大運換檔期避坑指南'
@@ -122,6 +161,7 @@ export default function PricingPage() {
     {
       sku: 'career-pivot',
       price: '$6.99',
+      dest: '/decisions?tab=career',
       title: zh ? 'Offer／跳槽／創業擇時專案' : 'Career & Venture Timing Dossier',
       desc: zh
         ? '單次買斷：未來 6 個月推進窗口、談判籌碼分析與現金流防守紅線'
@@ -130,10 +170,11 @@ export default function PricingPage() {
     {
       sku: 'naming-atelier',
       price: '$8.99',
+      dest: '/decisions?tab=naming',
       title: zh ? '喜用神雙語賜名館全案' : 'Bilingual Naming Atelier',
       desc: zh
-        ? '單次買斷：依本命喜用神定製古雅中文名、高管英文名或九運品牌名'
-        : 'One-time unlock: Favorable-element Chinese names, executive English names & Period-9 brand names',
+        ? '單次買斷：依本命喜用神定製 8 組古雅中文名、高管英文名或九運品牌名'
+        : 'One-time unlock: 8 favorable-element Chinese, executive English & Period-9 brand names',
     },
   ];
 
@@ -152,7 +193,7 @@ export default function PricingPage() {
           </h1>
           <p className="text-xs sm:text-sm text-paper-200/75 leading-relaxed">
             {zh
-              ? '可按需單次解鎖一份現實決策專案（$3.99–$8.99），或開啟全年無限制守護靈陪伴。所有訂閱均明示價格與續期規則，隨時可在 App Store 或帳戶設定中一鍵取消。'
+              ? '可按需單次解鎖一份現實決策專案（$3.99–$8.99），或開啟全年無限制守護靈陪伴。所有訂閱均明示價格與續期規則，隨時一鍵取消。'
               : 'Unlock a single high-stakes dossier ($3.99–$8.99) when a crossroads appears, or join Sanctuary for year-round timing companionship. Cancel anytime in one tap.'}
           </p>
         </div>
@@ -192,7 +233,7 @@ export default function PricingPage() {
               <Link
                 href={tier.href}
                 className={`block w-full rounded-xl py-3.5 text-center text-xs font-semibold press-effect ${
-                  tier.featured
+                  tier.featured || tier.unlocked
                     ? 'bg-gradient-to-r from-gold-700 via-gold-500 to-gold-700 text-void'
                     : 'border border-gold-500/35 text-gold-400 hover:bg-gold-500/10'
                 }`}
@@ -211,44 +252,58 @@ export default function PricingPage() {
                 ONE-TIME IMPULSE MICRO-UNLOCKS · ZERO SUBSCRIPTION REQUIRED
               </span>
               <h2 className="font-display text-xl sm:text-2xl font-bold text-paper-100">
-                {zh ? '單次微購專案（一次買斷・永久回看）' : 'Single-Unlock Dossiers (Pay Once, Keep Forever)'}
+                {zh ? '單次微購專案（一次買斷・即刻解鎖）' : 'Single-Unlock Dossiers (Pay Once, Unlock Instantly)'}
               </h2>
             </div>
           </div>
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-            {microUnlocks.map((item) => (
-              <Link
-                key={item.sku}
-                href={`/pay?sku=${item.sku}&returnUrl=/pricing`}
-                className="rounded-xl bg-white/[0.025] border border-white/[0.08] hover:border-gold-500/40 p-4 transition-all flex flex-col justify-between group"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <span className="text-sm font-semibold text-paper-100 group-hover:text-gold-300 transition-colors">
-                      {item.title}
-                    </span>
-                    <span className="text-sm font-mono font-bold text-gold-400">{item.price}</span>
+            {microUnlocks.map((item) => {
+              const isOwned = Boolean(ownedMap[item.sku]) && item.sku !== 'chat-pack';
+              const targetHref = isOwned
+                ? item.dest
+                : `/pay?sku=${item.sku}&returnUrl=${encodeURIComponent(item.dest)}`;
+              return (
+                <Link
+                  key={item.sku}
+                  href={targetHref}
+                  className={`rounded-xl border p-4 transition-all flex flex-col justify-between group ${
+                    isOwned
+                      ? 'bg-gold-500/[0.08] border-gold-500/40'
+                      : 'bg-white/[0.025] border-white/[0.08] hover:border-gold-500/40'
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-1.5">
+                      <span className="text-sm font-semibold text-paper-100 group-hover:text-gold-300 transition-colors">
+                        {item.title}
+                      </span>
+                      <span className="text-sm font-mono font-bold text-gold-400">
+                        {isOwned ? '✦' : item.price}
+                      </span>
+                    </div>
+                    <p className="text-xs text-paper-300/65 leading-relaxed">{item.desc}</p>
                   </div>
-                  <p className="text-xs text-paper-300/65 leading-relaxed">{item.desc}</p>
-                </div>
-                <span className="text-[11px] text-gold-500/80 mt-3 inline-block">
-                  {zh ? '單次解鎖 →' : 'Unlock Once →'}
-                </span>
-              </Link>
-            ))}
+                  <span className="text-[11px] text-gold-400 mt-3 inline-block font-medium">
+                    {isOwned
+                      ? (zh ? '已解鎖 · 立即開啟 →' : 'Unlocked · Open Now →')
+                      : (zh ? '單次解鎖 →' : 'Unlock Once →')}
+                  </span>
+                </Link>
+              );
+            })}
           </div>
         </section>
 
-        {/* App Store & FTC ROSCA Compliance Terms */}
+        {/* Compliance & Trust Strip */}
         <section className="rounded-2xl border border-white/[0.06] bg-void/60 p-6 text-xs text-paper-300/60 leading-relaxed space-y-2">
           <div className="font-semibold text-paper-200">
             {zh ? '訂閱透明條款、取消路徑與合規聲明' : 'Subscription Terms, Instant Cancellation & Scope Disclosure'}
           </div>
           <p>
             {zh
-              ? '1. 自動續期與一鍵取消：月卡（$7.99/月）與年卡（$59.99/年）按週期自動續訂，除非在當前計費週期結束至少 24 小時前關閉自動續訂。iOS 用戶可隨時前往「設定 → Apple ID → 訂閱項目 → Daimon」一鍵取消；Web 用戶可在「設定 → 帳單管理」即時取消，絕無隱藏挽留陷阱。'
-              : '1. Auto-Renewal & 1-Tap Cancellation: Sanctuary Monthly ($7.99/mo) and Annual ($59.99/yr) renew automatically unless cancelled at least 24 hours before the end of the current period. Manage or cancel anytime in one tap via iOS Settings → Apple ID → Subscriptions or Web Account Billing.'}
+              ? '1. 自動續期與一鍵取消：月卡（$7.99/月）與年卡（$59.99/年）按週期自動續訂，隨時可在「設定」一鍵取消，絕無隱藏挽留陷阱。購買後綁定郵箱即可在所有設備永久同步已解鎖專卷與靈魂記憶。'
+              : '1. Auto-Renewal & 1-Tap Cancellation: Sanctuary Monthly ($7.99/mo) and Annual ($59.99/yr) renew automatically and can be cancelled anytime in one tap. Bind your email after purchase to sync passes and Soul Memory across every device.'}
           </p>
           <p>
             {zh

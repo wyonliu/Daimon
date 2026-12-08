@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useLocale } from '@/components/LocaleProvider';
 import { getAnonymousId, track } from '@/lib/analytics';
 import { OFFERS, OFFER_ALIASES } from '@/lib/pay-offers';
+import { hasSkuAccess, isSanctuaryMember, syncServerEntitlements } from '@/lib/entitlements-client';
 
 function PaySheetContent() {
   const searchParams = useSearchParams();
@@ -20,11 +21,24 @@ function PaySheetContent() {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [alreadyUnlocked, setAlreadyUnlocked] = useState(false);
 
   useEffect(() => {
     setSelectedSku(normalizedKey);
     track('checkout_sheet_viewed', { sku: normalizedKey, return_url: returnUrl });
   }, [normalizedKey, returnUrl]);
+
+  useEffect(() => {
+    const check = () => {
+      if (selectedSku === 'chat-pack') {
+        setAlreadyUnlocked(isSanctuaryMember());
+      } else {
+        setAlreadyUnlocked(hasSkuAccess(selectedSku));
+      }
+    };
+    check();
+    void syncServerEntitlements().then(check);
+  }, [selectedSku]);
 
   const offer = OFFERS[selectedSku] || OFFERS['sanctuary-year'];
 
@@ -83,6 +97,34 @@ function PaySheetContent() {
             {zh ? '全部方案' : 'All Plans'}
           </Link>
         </div>
+
+        {/* 1-Tap Annual vs Monthly Toggle when on subscription SKU */}
+        {offer.isSub && (
+          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-white/[0.03] border border-white/[0.08] mb-4">
+            <button
+              type="button"
+              onClick={() => { navigator.vibrate?.(6); setSelectedSku('sanctuary-year'); }}
+              className={`py-2 px-2 rounded-lg text-xs font-medium transition-all ${
+                selectedSku === 'sanctuary-year'
+                  ? 'bg-gold-500/20 text-gold-200 border border-gold-500/40'
+                  : 'text-paper-300/65 hover:text-paper-100'
+              }`}
+            >
+              {zh ? '年卡 $59.99 · 省 37%' : 'Annual $59.99 · -37%'}
+            </button>
+            <button
+              type="button"
+              onClick={() => { navigator.vibrate?.(6); setSelectedSku('sanctuary-month'); }}
+              className={`py-2 px-2 rounded-lg text-xs font-medium transition-all ${
+                selectedSku === 'sanctuary-month'
+                  ? 'bg-gold-500/20 text-gold-200 border border-gold-500/40'
+                  : 'text-paper-300/65 hover:text-paper-100'
+              }`}
+            >
+              {zh ? '月卡 $7.99 / 月' : 'Monthly $7.99 / mo'}
+            </button>
+          </div>
+        )}
 
         <section className="pillar-card p-6 glow-gold-soft relative overflow-hidden">
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-gold-500/35 bg-gold-500/10 text-[10px] tracking-[0.18em] uppercase text-gold-300 mb-3">
@@ -145,6 +187,22 @@ function PaySheetContent() {
           </button>
         )}
 
+        {/* Trust & Instant-Unlock Proof Strip */}
+        <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+          <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] py-2 px-1.5">
+            <div className="text-[10px] text-gold-400 font-semibold">Apple Pay</div>
+            <div className="text-[10px] text-paper-300/55 mt-0.5">{zh ? 'Stripe 加密' : 'Stripe Live'}</div>
+          </div>
+          <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] py-2 px-1.5">
+            <div className="text-[10px] text-gold-400 font-semibold">{zh ? '秒級解鎖' : 'Instant'}</div>
+            <div className="text-[10px] text-paper-300/55 mt-0.5">{zh ? '付畢即開' : 'Zero Wait'}</div>
+          </div>
+          <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] py-2 px-1.5">
+            <div className="text-[10px] text-gold-400 font-semibold">{zh ? '跨端恢復' : 'Cloud Vault'}</div>
+            <div className="text-[10px] text-paper-300/55 mt-0.5">{zh ? '換機不丟' : 'Sync Anytime'}</div>
+          </div>
+        </div>
+
         {error && (
           <div className="mt-4 rounded-xl border border-red-400/30 bg-red-950/30 px-4 py-3 text-xs text-red-200">
             {error}
@@ -153,21 +211,31 @@ function PaySheetContent() {
       </div>
 
       <div className="mt-6 pt-2">
-        <button
-          type="button"
-          onClick={handleCheckout}
-          disabled={loading}
-          className="w-full min-h-[54px] rounded-2xl bg-gradient-to-r from-[#C9A96E] via-[#DEC18B] to-[#B89456] text-[#09090B] font-semibold text-sm tracking-wide shadow-lg glow-gold press-effect disabled:opacity-60 flex items-center justify-center gap-2"
-        >
-          {loading
-            ? (zh ? '正在連接 Stripe 安全收銀台…' : 'Connecting to Stripe Secure Checkout…')
-            : (zh ? `立即安全解鎖 · ${offer.price}` : `Continue to Secure Checkout · ${offer.price}`)}
-        </button>
+        {alreadyUnlocked ? (
+          <button
+            type="button"
+            onClick={() => router.push(returnUrl.startsWith('/') ? returnUrl : '/reading')}
+            className="w-full min-h-[54px] rounded-2xl bg-gold-500/20 border border-gold-400/60 text-gold-200 font-semibold text-sm tracking-wide press-effect"
+          >
+            {zh ? '✦ 你已擁有此權益 · 直接開啟 →' : '✦ Already Unlocked · Open Dossier →'}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={handleCheckout}
+            disabled={loading}
+            className="w-full min-h-[54px] rounded-2xl bg-gradient-to-r from-[#C9A96E] via-[#DEC18B] to-[#B89456] text-[#09090B] font-semibold text-sm tracking-wide shadow-lg glow-gold press-effect disabled:opacity-60 flex items-center justify-center gap-2"
+          >
+            {loading
+              ? (zh ? '正在連接 Stripe 安全收銀台…' : 'Connecting to Stripe Secure Checkout…')
+              : (zh ? `立即安全解鎖 · ${offer.price}` : `Continue to Secure Checkout · ${offer.price}`)}
+          </button>
+        )}
 
         <p className="mt-3 text-[11px] text-center text-paper-300/50 leading-relaxed">
           {zh
-            ? '由 Stripe 加密處理（支援 Apple Pay、Google Pay 與全球信用卡）。訂閱可隨時在「設置」一鍵取消；排盤計算永久免費，解讀僅供文化與心理自省參考。'
-            : 'Encrypted checkout by Stripe (Apple Pay, Google Pay & cards). Cancel subscriptions anytime in one tap. Deterministic charts stay free; insights are for personal reflection.'}
+            ? '由 Stripe 加密處理（支援 Apple Pay、Google Pay、優惠碼與全球信用卡）。訂閱可隨時一鍵取消。'
+            : 'Encrypted by Stripe (Apple Pay, Google Pay, promo codes & cards). Cancel subscriptions anytime in one tap.'}
         </p>
 
         <div className="mt-3 flex items-center justify-center gap-4 text-[11px] text-paper-300/45">
