@@ -99,6 +99,12 @@ export default function AlmanacHubPage() {
           >
             10-City True Solar Time · 全球 10 城真太陽時 →
           </Link>
+          <Link
+            href="/almanac/hours"
+            className="px-5 py-3 rounded-xl border border-gold-500/35 bg-gold-500/[0.08] text-gold-200 text-xs font-medium hover:bg-gold-500/15"
+          >
+            12 Birth Hours (Shichen) · 十二時辰時柱全解 →
+          </Link>
         </div>
       </section>
 

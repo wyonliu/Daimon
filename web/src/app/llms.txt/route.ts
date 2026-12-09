@@ -4,6 +4,7 @@ import { EAST_WEST_CROSSOVERS } from '@/lib/seo-crossovers';
 import { TEN_GOD_GUIDES } from '@/lib/seo-ten-gods';
 import { ANIMALS_2027 } from '@/lib/seo-animals';
 import { CITY_SOLAR_GUIDES } from '@/lib/seo-cities';
+import { BIRTH_HOUR_GUIDES } from '@/lib/seo-hours';
 
 export async function GET() {
   const lines = [
@@ -43,6 +44,10 @@ export async function GET() {
     '',
     '## Global 10-City True Solar Time & Historical DST BaZi Guides',
     ...CITY_SOLAR_GUIDES.map((c) => `- [${c.cityZh} ${c.cityEn} (${c.meanOffsetMinutes >= 0 ? '+' : ''}${c.meanOffsetMinutes} min)](https://daimon.quest/almanac/cities/${c.slug})`),
+    '',
+    '',
+    '## 12 Traditional Birth Hours (Shichen) BaZi Hour-Pillar Guides',
+    ...BIRTH_HOUR_GUIDES.map((h) => `- [${h.hanzi} ${h.branchEn} (${h.windowLabel})](https://daimon.quest/almanac/hours/${h.slug})`),
     '',
     '## Additional Hubs',
     '- [15 Five-Element Compatibility Guides](https://daimon.quest/almanac/bonds)',

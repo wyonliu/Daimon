@@ -251,9 +251,13 @@ function PaySheetContent() {
             className="w-full mb-3.5 rounded-xl px-3.5 py-2.5 border border-emerald-400/35 bg-emerald-500/10 text-emerald-200 text-xs flex items-center justify-between hover:bg-emerald-500/15 transition-colors"
           >
             <span>
-              {zh
-                ? '✦ 免費註冊帳號立領 +30 ✦ 積分，本單可再直減 $0.60'
-                : '✦ Free sign-up gives +30 ✦ Credits (extra -$0.60 off now)'}
+              {!offer.isSub && !isPureCreditPack
+                ? (zh
+                    ? '✦ 免費註冊帳號立領 +30 ✦ 積分，本單可再直減 $0.60'
+                    : '✦ Free sign-up gives +30 ✦ Credits (extra -$0.60 off now)')
+                : (zh
+                    ? '✦ 免郵件註冊綁定跨端權益，再送 +30 ✦ 免費靈犀積分'
+                    : '✦ Free sign-up syncs access across devices + gifts +30 ✦ Credits')}
             </span>
             <span className="font-semibold whitespace-nowrap ml-2">{zh ? '領取 →' : 'Claim →'}</span>
           </Link>
