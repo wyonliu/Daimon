@@ -7,6 +7,7 @@ import { DECISION_CROSSROADS } from '@/lib/seo-decisions';
 import { EAST_WEST_CROSSOVERS } from '@/lib/seo-crossovers';
 import { TEN_GOD_GUIDES } from '@/lib/seo-ten-gods';
 import { ANIMALS_2027 } from '@/lib/seo-animals';
+import { CITY_SOLAR_GUIDES } from '@/lib/seo-cities';
 
 const ZODIAC_SIGNS = [
   'aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo',
@@ -28,6 +29,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/almanac/crossovers`, lastModified: now, changeFrequency: 'weekly', priority: 0.93 },
     { url: `${base}/almanac/ten-gods`, lastModified: now, changeFrequency: 'weekly', priority: 0.93 },
     { url: `${base}/almanac/zodiac-2027`, lastModified: now, changeFrequency: 'weekly', priority: 0.95 },
+    { url: `${base}/almanac/cities`, lastModified: now, changeFrequency: 'weekly', priority: 0.94 },
     { url: `${base}/llms.txt`, lastModified: now, changeFrequency: 'weekly', priority: 0.85 },
     { url: `${base}/daily`, lastModified: now, changeFrequency: 'daily', priority: 0.95 },
     { url: `${base}/oracle`, lastModified: now, changeFrequency: 'daily', priority: 0.9 },
@@ -98,6 +100,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.91,
   }));
 
+  const citySolarPages: MetadataRoute.Sitemap = CITY_SOLAR_GUIDES.map((c) => ({
+    url: `${base}/almanac/cities/${c.slug}`,
+    lastModified: now,
+    changeFrequency: 'weekly',
+    priority: 0.9,
+  }));
+
   const zodiacPages: MetadataRoute.Sitemap = ZODIAC_SIGNS.map((sign) => ({
     url: `${base}/zodiac/${sign}`,
     lastModified: now,
@@ -127,6 +136,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...crossoverPages,
     ...tenGodPages,
     ...animalPages2027,
+    ...citySolarPages,
     ...zodiacPages,
     ...fortunePages,
   ];

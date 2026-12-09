@@ -184,10 +184,10 @@ export default function DecisionsStudioPage() {
   }
 
   const TABS: { id: StudioTab; zh: string; en: string; price: string }[] = [
-    { id: 'career', zh: '跳槽／創業擇時', en: 'Career & Venture', price: hasCareerAccess ? '✦' : '$6.99' },
-    { id: 'relationship', zh: '關係進退決斷', en: 'Stay or Go', price: hasRelAccess ? '✦' : '$4.99' },
+    { id: 'career', zh: '跳槽／創業擇時', en: 'Career & Venture', price: hasCareerAccess ? '✦' : '$5.59' },
+    { id: 'relationship', zh: '關係進退決斷', en: 'Stay or Go', price: hasRelAccess ? '✦' : '$3.99' },
     { id: 'compass', zh: '九運空間羅盤', en: 'Period-9 Compass', price: 'Free' },
-    { id: 'naming', zh: '喜用神雙語賜名', en: 'Naming Atelier', price: hasNamingAccess ? '✦' : '$8.99' },
+    { id: 'naming', zh: '喜用神雙語賜名', en: 'Naming Atelier', price: hasNamingAccess ? '✦' : '$7.19' },
   ];
 
   return (
@@ -300,14 +300,17 @@ export default function DecisionsStudioPage() {
               </div>
 
               {!hasCareerAccess && (
-                <div className="pt-2">
+                <div className="pt-2 space-y-1.5">
                   <button
                     type="button"
-                    onClick={() => router.push('/pay?sku=career-pivot&returnUrl=' + encodeURIComponent('/decisions?tab=career'))}
+                    onClick={() => router.push('/pay?sku=career-pivot&promo=DAIMON20&returnUrl=' + encodeURIComponent('/decisions?tab=career'))}
                     className="w-full min-h-[46px] py-3 rounded-xl bg-gradient-to-r from-gold-700 via-gold-500 to-gold-700 text-void text-xs font-semibold press-effect"
                   >
-                    {zh ? '單次解鎖完整 6 個月推進曆與 Offer 深度對比 ($6.99)' : 'Unlock Full 6-Month Windows & Offer Strategy ($6.99)'}
+                    {zh ? '8 折解鎖完整 6 個月推進曆與 Offer 深度對比 ($5.59 · 原價 $6.99)' : 'Unlock Full 6-Month Windows & Offer Strategy ($5.59 · 20% Off)'}
                   </button>
+                  <p className="text-[11px] text-paper-300/60 text-center">
+                    {zh ? '已自動套用首發碼 DAIMON20，可再疊加 +30✦ 註冊積分折抵' : 'Launch code DAIMON20 auto-applied · Stackable with +30✦ free credits'}
+                  </p>
                 </div>
               )}
             </div>
@@ -359,14 +362,17 @@ export default function DecisionsStudioPage() {
                 {zh ? relDossier.timingAdviceZh : relDossier.timingAdviceEn}
               </div>
             ) : (
-              <div className="pt-1">
+              <div className="pt-1 space-y-1.5">
                 <button
                   type="button"
-                  onClick={() => router.push('/pay?sku=relationship-crossroads&returnUrl=' + encodeURIComponent('/decisions?tab=relationship'))}
+                  onClick={() => router.push('/pay?sku=relationship-crossroads&promo=DAIMON20&returnUrl=' + encodeURIComponent('/decisions?tab=relationship'))}
                   className="w-full min-h-[46px] py-3 rounded-xl bg-gradient-to-r from-gold-700 via-gold-500 to-gold-700 text-void text-xs font-semibold press-effect"
                 >
-                  {zh ? '單次解鎖全部 3 項進退試金石與攤牌時機全卷 ($4.99)' : 'Unlock Full Stay-or-Go Litmus Tests & Timing Window ($4.99)'}
+                  {zh ? '8 折解鎖全部 3 項進退試金石與攤牌時機全卷 ($3.99 · 原價 $4.99)' : 'Unlock Full Stay-or-Go Litmus Tests & Timing Window ($3.99 · 20% Off)'}
                 </button>
+                <p className="text-[11px] text-paper-300/60 text-center">
+                  {zh ? '已自動套用首發碼 DAIMON20，可再疊加 +30✦ 註冊積分折抵' : 'Launch code DAIMON20 auto-applied · Stackable with +30✦ free credits'}
+                </p>
               </div>
             )}
           </div>
@@ -560,15 +566,15 @@ export default function DecisionsStudioPage() {
               <div className="pt-2 space-y-2">
                 <p className="text-xs text-paper-300/65 text-center">
                   {zh
-                    ? '已免費預覽前 2 組喜用神定製方案，解鎖全卷獲取完整 8 組典藏方案與字義平仄解析'
-                    : 'Previewing top 2 favorable-element candidates. Unlock the full 8-name curated dossier:'}
+                    ? '已免費預覽前 2 組喜用神定製方案，解鎖全卷獲取完整 8 組典藏方案與字義平仄解析（已自動套用 DAIMON20 八折）'
+                    : 'Previewing top 2 favorable-element candidates. Unlock the full 8-name curated dossier (DAIMON20 -20% auto-applied):'}
                 </p>
                 <button
                   type="button"
-                  onClick={() => router.push('/pay?sku=naming-atelier&returnUrl=' + encodeURIComponent('/decisions?tab=naming'))}
+                  onClick={() => router.push('/pay?sku=naming-atelier&promo=DAIMON20&returnUrl=' + encodeURIComponent('/decisions?tab=naming'))}
                   className="w-full min-h-[46px] py-3 rounded-xl bg-gradient-to-r from-gold-700 via-gold-500 to-gold-700 text-void text-xs font-semibold press-effect"
                 >
-                  {zh ? '單次解鎖喜用神雙語賜名館全案 8 組典藏 ($8.99)' : 'Unlock Full 8-Name Bilingual Naming Atelier ($8.99)'}
+                  {zh ? '8 折解鎖喜用神雙語賜名館全案 8 組典藏 ($7.19 · 原價 $8.99)' : 'Unlock Full 8-Name Bilingual Naming Atelier ($7.19 · 20% Off)'}
                 </button>
               </div>
             )}

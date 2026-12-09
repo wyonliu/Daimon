@@ -618,24 +618,27 @@ function BondContent() {
                 </div>
               ) : (
                 <div className="rounded-2xl border border-gold-500/35 bg-gradient-to-b from-gold-500/[0.08] to-void p-5 space-y-3">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-gold-400">
                       {zh ? '已檢出潛在相處暗礁與冷戰死結' : 'Hidden Friction Trigger & Repair Protocol Detected'}
                     </span>
-                    <span className="text-xs font-mono text-gold-300">$3.99</span>
+                    <div className="flex items-baseline gap-1.5 font-mono">
+                      <span className="text-[11px] line-through text-paper-300/45">$3.99</span>
+                      <span className="text-xs font-bold text-gold-300">$3.19</span>
+                    </div>
                   </div>
                   <p className="text-xs text-paper-200/75 leading-relaxed">
                     {zh
-                      ? '單次解鎖完整《雙人暗面雷區 × 冷戰破局錦囊 × 未來三年關係轉折窗口》，或開啟 Daimon iOS 守護靈全功能版。'
-                      : 'One-tap micro-unlock for your complete Hidden Minefield, Stalemate Repair Script, and 3-Year Relationship Timing Windows.'}
+                      ? '單次解鎖完整《雙人暗面雷區 × 冷戰破局錦囊 × 未來三年關係轉折窗口》· 已自動套用首發 8 折碼 DAIMON20，註冊領 +30✦ 靈犀積分結帳再折 $0.60。'
+                      : 'One-tap micro-unlock for your complete Hidden Minefield, Stalemate Repair Script, and 3-Year Timing Windows · Launch code DAIMON20 (-20%) auto-applied, stackable with +30✦ free signup credits.'}
                   </p>
                   <div className="grid sm:grid-cols-2 gap-2.5 pt-1">
                     <button
                       type="button"
-                      onClick={() => router.push('/pay?sku=bond-deep&returnUrl=/bond')}
+                      onClick={() => router.push('/pay?sku=bond-deep&promo=DAIMON20&returnUrl=/bond')}
                       className="py-3 rounded-xl bg-gradient-to-r from-gold-700 via-gold-500 to-gold-700 text-void font-semibold text-xs press-effect"
                     >
-                      {zh ? '單次解鎖完整合盤 ($3.99)' : 'Unlock Full Bond Dossier ($3.99)'}
+                      {zh ? '8 折解鎖完整合盤 ($3.19)' : 'Unlock Full Bond Dossier ($3.19)'}
                     </button>
                     <a
                       href={deepLinkHref}

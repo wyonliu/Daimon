@@ -3,6 +3,7 @@ import { DECISION_CROSSROADS } from '@/lib/seo-decisions';
 import { EAST_WEST_CROSSOVERS } from '@/lib/seo-crossovers';
 import { TEN_GOD_GUIDES } from '@/lib/seo-ten-gods';
 import { ANIMALS_2027 } from '@/lib/seo-animals';
+import { CITY_SOLAR_GUIDES } from '@/lib/seo-cities';
 
 export async function GET() {
   const lines = [
@@ -38,6 +39,10 @@ export async function GET() {
     '',
     '## 2027 Year of the Fire Goat (Ding-Wei) 12 Zodiac Animals & Tai Sui Forecasts',
     ...ANIMALS_2027.map((a) => `- [${a.animalZh} ${a.animalEn} (${a.taiSuiStatusZh})](https://daimon.quest/almanac/zodiac-2027/${a.slug})`),
+    '',
+    '',
+    '## Global 10-City True Solar Time & Historical DST BaZi Guides',
+    ...CITY_SOLAR_GUIDES.map((c) => `- [${c.cityZh} ${c.cityEn} (${c.meanOffsetMinutes >= 0 ? '+' : ''}${c.meanOffsetMinutes} min)](https://daimon.quest/almanac/cities/${c.slug})`),
     '',
     '## Additional Hubs',
     '- [15 Five-Element Compatibility Guides](https://daimon.quest/almanac/bonds)',

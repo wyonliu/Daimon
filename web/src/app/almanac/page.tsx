@@ -93,6 +93,12 @@ export default function AlmanacHubPage() {
           >
             2027 Fire-Goat Tai Sui · 2027 十二生肖犯太歲 →
           </Link>
+          <Link
+            href="/almanac/cities"
+            className="px-5 py-3 rounded-xl border border-emerald-400/35 bg-emerald-500/[0.08] text-emerald-200 text-xs font-medium hover:bg-emerald-500/15"
+          >
+            10-City True Solar Time · 全球 10 城真太陽時 →
+          </Link>
         </div>
       </section>
 
