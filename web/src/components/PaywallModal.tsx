@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from '@/components/LocaleProvider';
 import { fetchCreditsState } from '@/lib/credits-client';
+import { track } from '@/lib/analytics';
 
 interface PaywallModalProps {
   onDismiss: () => void;
@@ -27,8 +28,9 @@ export default function PaywallModal({
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
 
   useEffect(() => {
+    track('paywall_viewed', { surface: 'paywall_modal', readings_used: readingsUsed });
     void fetchCreditsState().then((s) => setSignedIn(Boolean(s?.signedIn)));
-  }, []);
+  }, [readingsUsed]);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center px-4 fade-in">
@@ -76,12 +78,14 @@ export default function PaywallModal({
           )}
           <Link
             href={`/pay?sku=sanctuary-year&promo=DAIMON20&returnUrl=${returnUrl}`}
+            onClick={() => track('checkout_intent', { surface: 'paywall_modal', sku: 'sanctuary-year' })}
             className="block w-full py-3.5 rounded-xl bg-gradient-to-r from-gold-700 via-gold-500 to-gold-700 text-void font-bold text-xs text-center press-effect"
           >
             {zh ? '聖殿年卡 $47.99／年（首發8折 · 加贈 +300✦）' : 'Sanctuary Annual · $47.99/yr (20% Off +300✦)'}
           </Link>
           <Link
             href={`/pay?sku=sanctuary-month&promo=DAIMON20&returnUrl=${returnUrl}`}
+            onClick={() => track('checkout_intent', { surface: 'paywall_modal', sku: 'sanctuary-month' })}
             className="block w-full py-3 rounded-xl border border-gold-500/35 text-gold-300 font-medium text-xs text-center hover:bg-gold-500/10"
           >
             {zh ? '靈活月卡 $6.39／月（首發8折 · 隨時取消）' : 'Flexible Monthly · $6.39/mo (20% Off)'}

@@ -105,6 +105,12 @@ export default function AlmanacHubPage() {
           >
             12 Birth Hours (Shichen) · 十二時辰時柱全解 →
           </Link>
+          <Link
+            href="/almanac/luck-pillars"
+            className="px-5 py-3 rounded-xl border border-amber-400/40 bg-amber-500/[0.09] text-amber-200 text-xs font-medium hover:bg-amber-500/15"
+          >
+            10-Year Luck Pillars (DaYun) · 十年大運換運全解 →
+          </Link>
         </div>
       </section>
 

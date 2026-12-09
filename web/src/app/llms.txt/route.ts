@@ -5,6 +5,7 @@ import { TEN_GOD_GUIDES } from '@/lib/seo-ten-gods';
 import { ANIMALS_2027 } from '@/lib/seo-animals';
 import { CITY_SOLAR_GUIDES } from '@/lib/seo-cities';
 import { BIRTH_HOUR_GUIDES } from '@/lib/seo-hours';
+import { LUCK_PILLAR_GUIDES } from '@/lib/seo-luck-pillars';
 
 export async function GET() {
   const lines = [
@@ -48,6 +49,9 @@ export async function GET() {
     '',
     '## 12 Traditional Birth Hours (Shichen) BaZi Hour-Pillar Guides',
     ...BIRTH_HOUR_GUIDES.map((h) => `- [${h.hanzi} ${h.branchEn} (${h.windowLabel})](https://daimon.quest/almanac/hours/${h.slug})`),
+    '',
+    '## 10-Year Great Luck Pillars (Da Yun) Handover & Decade Guides',
+    ...LUCK_PILLAR_GUIDES.map((g) => `- [${g.hanzi} ${g.pinyin} (${g.phaseBadgeZh})](https://daimon.quest/almanac/luck-pillars/${g.slug})`),
     '',
     '## Additional Hubs',
     '- [15 Five-Element Compatibility Guides](https://daimon.quest/almanac/bonds)',

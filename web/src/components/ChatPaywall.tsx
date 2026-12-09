@@ -30,11 +30,12 @@ export default function ChatPaywall({
   const [refCode, setRefCode] = useState<string | null>(null);
 
   useEffect(() => {
+    track('paywall_viewed', { surface: 'chat_paywall', turns_spent: turnsSpent });
     void fetchCreditsState().then((s) => {
       setSignedIn(Boolean(s?.signedIn));
       setRefCode(s?.wallet?.referralCode ?? null);
     });
-  }, []);
+  }, [turnsSpent]);
 
   const handleViralInvite = async () => {
     if (inviting) return;
@@ -152,12 +153,14 @@ export default function ChatPaywall({
       <div className="grid sm:grid-cols-2 gap-2.5">
         <Link
           href={`/pay?sku=chat-pack&promo=DAIMON20&returnUrl=${returnUrl}`}
+          onClick={() => track('checkout_intent', { surface: 'chat_paywall', sku: 'chat-pack' })}
           className="block w-full py-3 rounded-xl border border-gold-500/35 text-gold-300 font-medium text-xs text-center hover:bg-gold-500/10 press-effect"
         >
           {zh ? '30 輪暢聊包 ($3.99 · 首發8折)' : '30-Turn Pack ($3.99 · 20% Off)'}
         </Link>
         <Link
           href={`/pay?sku=sanctuary-year&promo=DAIMON20&returnUrl=${returnUrl}`}
+          onClick={() => track('checkout_intent', { surface: 'chat_paywall', sku: 'sanctuary-year' })}
           className="block w-full py-3 rounded-xl bg-gradient-to-r from-gold-700 via-gold-500 to-gold-700 text-void font-bold text-xs text-center press-effect"
         >
           {zh ? '聖殿年卡無限聊 ($47.99/年 · 送300✦)' : 'Sanctuary Annual ($47.99/yr +300✦)'}

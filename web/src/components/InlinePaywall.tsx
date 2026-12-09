@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { fetchCreditsState } from '@/lib/credits-client';
+import { track } from '@/lib/analytics';
 
 interface InlinePaywallProps {
   chartPattern?: string;
@@ -13,6 +14,15 @@ interface InlinePaywallProps {
   locale?: string;
   onUpgrade?: () => void;
 }
+
+const PROMO_PRICE_MAP: Record<string, string> = {
+  'bond-deep': '$3.19',
+  'chat-pack': '$3.99',
+  'relationship-crossroads': '$3.99',
+  'annual-pivot': '$4.79',
+  'career-pivot': '$5.59',
+  'naming-atelier': '$7.19',
+};
 
 export default function InlinePaywall({
   chartPattern,
@@ -26,10 +36,15 @@ export default function InlinePaywall({
     typeof window !== 'undefined' ? window.location.pathname + window.location.search : '/reading';
   const returnUrl = encodeURIComponent(currentPath);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const [creditBalance, setCreditBalance] = useState<number>(0);
 
   useEffect(() => {
-    void fetchCreditsState().then((s) => setSignedIn(Boolean(s?.signedIn)));
-  }, []);
+    track('paywall_viewed', { surface: 'inline_paywall', sku });
+    void fetchCreditsState().then((s) => {
+      setSignedIn(Boolean(s?.signedIn));
+      setCreditBalance(s?.wallet?.balance ?? 0);
+    });
+  }, [sku]);
 
   const evidence = [
     chartPattern ? (zh ? `已鎖定本命格局：${chartPattern}` : `Natal Pattern Locked: ${chartPattern}`) : null,
@@ -39,7 +54,7 @@ export default function InlinePaywall({
       : null,
   ].filter(Boolean) as string[];
 
-  const promoPrice = sku === 'bond-deep' ? '$3.19' : sku === 'career-pivot' ? '$5.59' : '$4.79';
+  const promoPrice = PROMO_PRICE_MAP[sku] ?? '$4.79';
 
   return (
     <div className="relative mt-2">
@@ -68,6 +83,7 @@ export default function InlinePaywall({
         {signedIn === false && (
           <Link
             href={`/account?next=${returnUrl}`}
+            onClick={() => track('checkout_intent', { surface: 'inline_paywall', sku: 'free_signup_credits' })}
             className="block w-full py-3 rounded-xl bg-gradient-to-r from-emerald-400 via-gold-300 to-gold-400 text-[#09090B] font-bold text-xs text-center press-effect"
           >
             {zh
@@ -76,15 +92,25 @@ export default function InlinePaywall({
           </Link>
         )}
 
+        {signedIn === true && creditBalance > 0 && (
+          <p className="text-[11px] text-emerald-300/90 text-center font-mono">
+            {zh
+              ? `✦ 帳號目前有 ${creditBalance} ✦ 靈犀積分，進入收銀台可自動抵扣或 0 元直兌`
+              : `✦ You have ${creditBalance} ✦ Credits ready to offset or redeem at checkout`}
+          </p>
+        )}
+
         <div className="grid sm:grid-cols-2 gap-2.5 pt-1">
           <Link
             href={`/pay?sku=${sku}&promo=DAIMON20&returnUrl=${returnUrl}`}
+            onClick={() => track('checkout_intent', { surface: 'inline_paywall', sku })}
             className="w-full py-3 rounded-xl border border-gold-500/35 text-gold-300 font-semibold text-xs text-center hover:bg-gold-500/10 transition-colors press-effect"
           >
             {zh ? `單次買斷本卷 (${promoPrice} · 八折或積分兌)` : `Single Dossier (${promoPrice} · 20% Off)`}
           </Link>
           <Link
             href={`/pay?sku=sanctuary-year&promo=DAIMON20&returnUrl=${returnUrl}`}
+            onClick={() => track('checkout_intent', { surface: 'inline_paywall', sku: 'sanctuary-year' })}
             className="w-full py-3 rounded-xl bg-gradient-to-r from-gold-700 via-gold-500 to-gold-700 text-void font-semibold text-xs text-center press-effect"
           >
             {zh ? '聖殿年卡 ($47.99/年 · 首發8折)' : 'Sanctuary Annual ($47.99/yr)'}
