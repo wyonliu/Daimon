@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-Daimon iOS 1.1 (Build 19) + 9 StoreKit 2 Products — 1-Command App Store Connect Full Pricing & Review Submission.
+Daimon iOS 1.1 (Build 19) + 9 StoreKit 2 Products — 1-Command App Store Connect Full Pricing, Availability & Review Submission.
 Requires an App Store Connect API Key (.p8) with Role = Admin or App Manager placed in:
-  ~/.appstoreconnect/private_keys/AuthKey_<KEY_ID>.p8  OR  ~/Downloads/AuthKey_<KEY_ID>.p8
+  ~/Downloads/AuthKey_<KEY_ID>.p8  OR  ~/Desktop/AuthKey_<KEY_ID>.p8  OR  ~/.appstoreconnect/private_keys/AuthKey_<KEY_ID>.p8
 """
 import os, re, glob, time, json, base64, hashlib, subprocess, urllib.request, urllib.error
 
@@ -136,16 +136,15 @@ def find_best_key():
     if env_kid and env_path and os.path.exists(env_path):
         return env_kid, env_path
     candidates = []
-    for folder in ["~/Downloads", "~/.appstoreconnect/private_keys"]:
-        for p in glob.glob(os.path.expanduser(f"{folder}/AuthKey_*.p8")):
-            m = re.search(r"AuthKey_([A-Z0-9]+)\.p8$", p)
+    for folder in ["~/Downloads", "~/Desktop", "~/.appstoreconnect/private_keys"]:
+        for p in glob.glob(os.path.expanduser(f"{folder}/AuthKey*.p8")):
+            m = re.search(r"AuthKey[_-]([A-Z0-9]{10})\.p8$", p)
             if m:
                 kid = m.group(1)
-                # Prefer non-D88D79V2J4 (Admin/App Manager key) first, sorted by newest mtime
                 prio = 0 if kid != "D88D79V2J4" else 1
                 candidates.append((prio, -os.path.getmtime(p), kid, p))
     if not candidates:
-        raise RuntimeError("No AuthKey_*.p8 found in ~/Downloads or ~/.appstoreconnect/private_keys")
+        raise RuntimeError("No AuthKey_*.p8 found in ~/Downloads, ~/Desktop, or ~/.appstoreconnect/private_keys")
     candidates.sort()
     return candidates[0][2], candidates[0][3]
 
@@ -214,13 +213,17 @@ def pick_review_png():
 
 def main():
     # 1. Attach Build 19 & Version Metadata
-    c, b = api("PATCH", f"/v1/appStoreVersions/{VER_ID}/relationships/build", {
+    c, _ = api("PATCH", f"/v1/appStoreVersions/{VER_ID}/relationships/build", {
         "data": {"type": "builds", "id": BUILD_19_ID}
     })
     print("1. Attach Build 19:", c)
     if c == 403:
-        print("ERROR: Current key", KID, "is Developer-role only. Generate an Admin/App Manager .p8 key in App Store Connect -> Users and Access -> Integrations -> App Store Connect API, save to ~/Downloads, and re-run this script!")
+        print("ERROR: Current key", KID, "is Developer-role only. Generate an Admin/App Manager .p8 key in App Store Connect -> Users and Access -> Integrations -> App Store Connect API, save to ~/Downloads, and re-run!")
         raise SystemExit(2)
+
+    _, terr_res = api("GET", "/v1/territories?limit=200")
+    all_territories = [{"type": "territories", "id": x["id"]} for x in terr_res.get("data", [])]
+    print(f"Loaded {len(all_territories)} territories for global availability.")
 
     print("2. Categories:", api("PATCH", f"/v1/appInfos/{INFO_ID}", {
         "data": {
@@ -323,22 +326,16 @@ def main():
             }
         })[0])
 
-    # 8. Configure Subscription Group + 2 Subscriptions + 7 IAPs
+    # 8. Configure Subscription Group + 2 Subscriptions (Availability + 175 Global Equalized Prices + Screenshots)
     png = pick_review_png()
-    api("POST", "/v1/subscriptionGroupLocalizations", {
-        "data": {
-            "type": "subscriptionGroupLocalizations",
-            "attributes": {"name": "Daimon 聖殿陪伴方案", "customAppName": "Daimon", "locale": "zh-Hant"},
-            "relationships": {"subscriptionGroup": {"data": {"type": "subscriptionGroups", "id": SUB_GROUP_ID}}}
-        }
-    })
-    api("POST", "/v1/subscriptionGroupLocalizations", {
-        "data": {
-            "type": "subscriptionGroupLocalizations",
-            "attributes": {"name": "Daimon Sanctuary", "customAppName": "Daimon", "locale": "en-US"},
-            "relationships": {"subscriptionGroup": {"data": {"type": "subscriptionGroups", "id": SUB_GROUP_ID}}}
-        }
-    })
+    for loc, gname in [("zh-Hant", "Daimon 聖殿陪伴方案"), ("en-US", "Daimon Sanctuary")]:
+        api("POST", "/v1/subscriptionGroupLocalizations", {
+            "data": {
+                "type": "subscriptionGroupLocalizations",
+                "attributes": {"name": gname, "customAppName": "Daimon", "locale": loc},
+                "relationships": {"subscriptionGroup": {"data": {"type": "subscriptionGroups", "id": SUB_GROUP_ID}}}
+            }
+        })
 
     for s in SUBS:
         api("PATCH", f"/v1/subscriptions/{s['id']}", {
@@ -361,22 +358,44 @@ def main():
                     "relationships": {"subscription": {"data": {"type": "subscriptions", "id": s["id"]}}}
                 }
             })
-        _, pps = api("GET", f"/v1/subscriptions/{s['id']}/pricePoints?filter[territory]=USA&limit=200")
-        pp_id = next((x["id"] for x in pps.get("data", []) if x["attributes"].get("customerPrice") == s["usd"]), None)
-        if pp_id:
-            api("POST", "/v1/subscriptionPrices", {
+        if all_territories:
+            api("POST", "/v1/subscriptionAvailabilities", {
                 "data": {
-                    "type": "subscriptionPrices",
-                    "attributes": {"startDate": None, "preserveCurrentPrice": False},
+                    "type": "subscriptionAvailabilities",
+                    "attributes": {"availableInNewTerritories": True},
                     "relationships": {
                         "subscription": {"data": {"type": "subscriptions", "id": s["id"]}},
-                        "subscriptionPricePoint": {"data": {"type": "subscriptionPricePoints", "id": pp_id}},
+                        "availableTerritories": {"data": all_territories},
                     }
                 }
             })
+        _, pps = api("GET", f"/v1/subscriptions/{s['id']}/pricePoints?filter[territory]=USA&limit=200")
+        pp_id = next((x["id"] for x in pps.get("data", []) if x["attributes"].get("customerPrice") == s["usd"]), None)
+        if pp_id:
+            _, eq_res = api("GET", f"/v1/subscriptionPricePoints/{pp_id}/equalizations?limit=200")
+            all_pp_ids = [pp_id] + [x["id"] for x in eq_res.get("data", [])]
+            for pid in all_pp_ids:
+                api("POST", "/v1/subscriptionPrices", {
+                    "data": {
+                        "type": "subscriptionPrices",
+                        "attributes": {"startDate": None, "preserveCurrentPrice": False},
+                        "relationships": {
+                            "subscription": {"data": {"type": "subscriptions", "id": s["id"]}},
+                            "subscriptionPricePoint": {"data": {"type": "subscriptionPricePoints", "id": pid}},
+                        }
+                    }
+                })
         upload_review_asset("/v1/subscriptionAppStoreReviewScreenshots", "subscription", "subscriptions", s["id"], png)
-        print("Configured Subscription:", s["productId"])
+        api("POST", "/v1/subscriptionSubmissions", {
+            "data": {
+                "type": "subscriptionSubmissions",
+                "relationships": {"subscription": {"data": {"type": "subscriptions", "id": s["id"]}}}
+            }
+        })
+        _, s_chk = api("GET", f"/v1/subscriptions/{s['id']}")
+        print("Configured Subscription:", s["productId"], "->", s_chk.get("data", {}).get("attributes", {}).get("state"))
 
+    # 9. Configure 7 Non-Consumable IAPs (Availability + Global Price Schedule + Screenshots)
     for item in IAPS:
         api("PATCH", f"/v2/inAppPurchases/{item['id']}", {
             "data": {"type": "inAppPurchases", "id": item["id"], "attributes": {"reviewNote": item["note"]}}
@@ -387,6 +406,17 @@ def main():
                     "type": "inAppPurchaseLocalizations",
                     "attributes": {"name": nm, "description": ds, "locale": loc},
                     "relationships": {"inAppPurchaseV2": {"data": {"type": "inAppPurchases", "id": item["id"]}}}
+                }
+            })
+        if all_territories:
+            api("POST", "/v1/inAppPurchaseAvailabilities", {
+                "data": {
+                    "type": "inAppPurchaseAvailabilities",
+                    "attributes": {"availableInNewTerritories": True},
+                    "relationships": {
+                        "inAppPurchase": {"data": {"type": "inAppPurchases", "id": item["id"]}},
+                        "availableTerritories": {"data": all_territories},
+                    }
                 }
             })
         _, pps = api("GET", f"/v2/inAppPurchases/{item['id']}/pricePoints?filter[territory]=USA&limit=200")
@@ -412,9 +442,16 @@ def main():
                 }]
             })
         upload_review_asset("/v1/inAppPurchaseAppStoreReviewScreenshots", "inAppPurchaseV2", "inAppPurchases", item["id"], png)
-        print("Configured IAP:", item["productId"])
+        api("POST", "/v1/inAppPurchaseSubmissions", {
+            "data": {
+                "type": "inAppPurchaseSubmissions",
+                "relationships": {"inAppPurchaseV2": {"data": {"type": "inAppPurchases", "id": item["id"]}}}
+            }
+        })
+        _, i_chk = api("GET", f"/v2/inAppPurchases/{item['id']}")
+        print("Configured IAP:", item["productId"], "->", i_chk.get("data", {}).get("attributes", {}).get("state"))
 
-    # 9. Submit App Store Version 1.1 to App Review!
+    # 10. Submit App Store Version 1.1 to App Review!
     c_sub, res_sub = api("POST", "/v1/reviewSubmissions", {
         "data": {
             "type": "reviewSubmissions",
@@ -422,9 +459,13 @@ def main():
             "relationships": {"app": {"data": {"type": "apps", "id": APP_ID}}}
         }
     })
-    print("9. Create ReviewSubmission:", c_sub)
-    if c_sub == 200 and "data" in res_sub:
-        sub_id = res_sub["data"]["id"]
+    print("10. Create ReviewSubmission:", c_sub)
+    sub_id = res_sub.get("data", {}).get("id") if isinstance(res_sub, dict) else None
+    if not sub_id:
+        _, ex_subs = api("GET", f"/v1/apps/{APP_ID}/reviewSubmissions?filter[state]=READY_FOR_REVIEW")
+        if isinstance(ex_subs, dict) and ex_subs.get("data"):
+            sub_id = ex_subs["data"][0]["id"]
+    if sub_id:
         c_item, res_item = api("POST", "/v1/reviewSubmissionItems", {
             "data": {
                 "type": "reviewSubmissionItems",
@@ -434,11 +475,11 @@ def main():
                 }
             }
         })
-        print("10. Add Version 1.1 to ReviewSubmission:", c_item, res_item if c_item != 200 else "OK")
+        print("11. Add Version 1.1 to ReviewSubmission:", c_item, "OK" if c_item == 200 else res_item)
         c_go, res_go = api("PATCH", f"/v1/reviewSubmissions/{sub_id}", {
             "data": {"type": "reviewSubmissions", "id": sub_id, "attributes": {"submitted": True}}
         })
-        print("11. FINAL SUBMIT TO APP REVIEW:", c_go, res_go)
+        print("12. FINAL SUBMIT TO APP REVIEW:", c_go, res_go)
     else:
         print("ReviewSubmission detail:", res_sub)
 
