@@ -6,6 +6,7 @@ import { ANIMALS_2027 } from '@/lib/seo-animals';
 import { CITY_SOLAR_GUIDES } from '@/lib/seo-cities';
 import { BIRTH_HOUR_GUIDES } from '@/lib/seo-hours';
 import { LUCK_PILLAR_GUIDES } from '@/lib/seo-luck-pillars';
+import { RISING_SIGN_GUIDES } from '@/lib/seo-rising';
 
 export async function GET() {
   const lines = [
@@ -52,6 +53,9 @@ export async function GET() {
     '',
     '## 10-Year Great Luck Pillars (Da Yun) Handover & Decade Guides',
     ...LUCK_PILLAR_GUIDES.map((g) => `- [${g.hanzi} ${g.pinyin} (${g.phaseBadgeZh})](https://daimon.quest/almanac/luck-pillars/${g.slug})`),
+    '',
+    '## 12 Western Rising Signs (Ascendant) × Eastern True Solar Time Guides',
+    ...RISING_SIGN_GUIDES.map((r) => `- [${r.signZh} ${r.signEn} (${r.rulerZh})](https://daimon.quest/almanac/rising/${r.slug})`),
     '',
     '## Additional Hubs',
     '- [15 Five-Element Compatibility Guides](https://daimon.quest/almanac/bonds)',

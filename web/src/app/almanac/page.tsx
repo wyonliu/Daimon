@@ -111,6 +111,12 @@ export default function AlmanacHubPage() {
           >
             10-Year Luck Pillars (DaYun) · 十年大運換運全解 →
           </Link>
+          <Link
+            href="/almanac/rising"
+            className="px-5 py-3 rounded-xl border border-gold-500/35 bg-gold-500/[0.08] text-gold-200 text-xs font-medium hover:bg-gold-500/15"
+          >
+            12 Rising Signs × BaZi · 十二上升星座×東盤 →
+          </Link>
         </div>
       </section>
 
