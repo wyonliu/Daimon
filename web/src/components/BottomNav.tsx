@@ -88,7 +88,7 @@ export default function BottomNav() {
   const hideOnPaths = ['/pay', '/pricing', '/success', '/match/invite'];
   if (hideOnPaths.some((p) => pathname.startsWith(p))) return null;
   if (pathname === '/' && !profileReady) return null;
-  const showOnPaths = ['/', '/daily', '/journey', '/oracle', '/match', '/bond', '/decisions', '/naming', '/settings', '/reading'];
+  const showOnPaths = ['/', '/daily', '/journey', '/oracle', '/vows', '/match', '/bond', '/decisions', '/naming', '/settings', '/reading'];
   if (!showOnPaths.some((p) => (p === '/' ? pathname === '/' : pathname.startsWith(p)))) return null;
 
   return (

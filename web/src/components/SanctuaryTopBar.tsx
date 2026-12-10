@@ -57,6 +57,7 @@ export default function SanctuaryTopBar() {
         </Link>
 
         <div className="flex items-center gap-2">
+          <Link href="/vows" className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-gold-500/30 bg-white/[0.03] text-[11px] text-gold-200 hover:border-gold-400 transition-colors"><span>◈</span><span>{zh ? '心願聖殿' : 'Vows'}</span></Link>
           {loaded && signedIn ? (
             <Link
               href="/account"

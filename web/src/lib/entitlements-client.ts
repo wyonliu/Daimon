@@ -27,6 +27,7 @@ const EQUIVALENT_SKU_GROUPS: string[][] = [
   ['bond-deep', 'unlock-bond-synastry', 'report-relationship'],
   ['relationship-crossroads'],
   ['chat-pack'],
+  ['vow-atelier'],
   ['career-pivot', 'unlock-decision-dossier', 'timing'],
   ['annual-pivot', 'unlock-turning-point', 'report-annual'],
   ['naming-atelier', 'unlock-bilingual-naming', 'naming'],

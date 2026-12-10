@@ -46,8 +46,8 @@ export default function DailyCheckIn({
   const [walletBal, setWalletBal] = useState<number | null>(null);
 
   const quickMoments = zh
-    ? ['守住了原則與底線', '心很定，推進了關鍵事', '被突發情緒拉扯了一下', '看清了一個人的真實態度']
-    : ['Held a clean boundary', 'Deep quiet focus', 'Pulled into sudden friction', 'Saw someone’s true posture'];
+    ? ['守住了原則與底線', '心很定，推進了關鍵事', '為心願落下一子／捕捉到同步徵兆', '看清了一個人的真實態度']
+    : ['Held a clean boundary', 'Deep quiet focus', 'Placed one stone toward my Vow', 'Saw someone’s true posture'];
 
   useEffect(() => {
     const tk = todayKey();

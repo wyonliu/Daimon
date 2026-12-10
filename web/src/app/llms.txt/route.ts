@@ -59,7 +59,9 @@ export async function GET() {
     ...RISING_SIGN_GUIDES.map((r) => `- [${r.signZh} ${r.signEn} (${r.rulerZh})](https://daimon.quest/almanac/rising/${r.slug})`),
     '',
     '## Period-9 Li-Fire (2024–2043) 8-Direction Spatial & Wealth Compass Guides',
-    ...COMPASS_DIRECTION_GUIDES.map((d) => `- [${d.directionZh} ${d.directionEn} (${d.roleBadgeZh})](https://daimon.quest/almanac/compass/${d.slug})`),
+    ...COMPASS_DIRECTION_GUIDES.map((d) => `- [${d.directionZh} ${d.directionEn} (${d.roleBadgeZh})](https://daimon.quest/vows (Vow Sanctuary: WOOP 3-Question Ritual, 5-Element Procedural Soundscapes, Own-Voice Teleprompter & 30-Day True Solar Strike Windows)
+- https://daimon.quest/almanac/vows (Five-Element Vow Timing Guides)
+- https://daimon.quest/almanac/compass/${d.slug})`),
     '',
     '## Additional Hubs',
     '- [15 Five-Element Compatibility Guides](https://daimon.quest/almanac/bonds)',

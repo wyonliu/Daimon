@@ -50,6 +50,9 @@ public struct DailyWidgetSnapshot: Codable, Sendable, Equatable {
     public let interpersonalZh: String
     public let streakDays: Int
     public let shichenCurve: [IntradayShichenSlot]
+    public var activeVowWhisperEn: String? = nil
+    public var activeVowWhisperZh: String? = nil
+    public var activeVowStrikeSpan: String? = nil
 }
 
 public enum BondRelationshipMode: String, CaseIterable, Codable, Sendable {

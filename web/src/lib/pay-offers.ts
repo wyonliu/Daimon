@@ -73,6 +73,26 @@ export const OFFERS: Record<string, OfferMeta> = {
       '完整調用你的真太陽時本命盤、盲測印證與每日打卡記憶',
     ],
   },
+  'vow-atelier': {
+    sku: 'vow-atelier',
+    badgeEn: 'VOW SANCTUARY PASS',
+    badgeZh: '心願聖殿並行通行證',
+    titleEn: 'Multi-Vow Parallel Sanctuary & Evolving Echoes',
+    titleZh: '心願聖殿多願並行與流日演進迴響',
+    price: '$3.99',
+    periodEn: 'One-time unlock · Up to 5 parallel vows (or 60 ✦)',
+    periodZh: '一次性解鎖 · 支援 5 願並行與流日演進夜聽（或 60 ✦ 直兌）',
+    bulletsEn: [
+      'Hold up to 5 active vows simultaneously across Career, Love, Wealth & Home',
+      'Refresh bespoke Future-Self audio echoes as Solar Terms and Luck Pillars shift',
+      'Unlimited high-DPI 3:4 Obsidian-Gold Vow Talisman exports',
+    ],
+    bulletsZh: [
+      '同時開啟最多 5 樁並行心願（覆蓋事業、羈絆、財富、居所、身心）',
+      '隨節氣與流日推進無限次刷新守護靈未來迴響夜聽劇本',
+      '無限導出 3:4 博物館級黑曜金心願靈符卡',
+    ],
+  },
   'bond-deep': {
     sku: 'bond-deep',
     badgeEn: 'ONE-TIME MICRO-UNLOCK',

@@ -362,6 +362,7 @@ export default function Home() {
       <footer className="mt-auto pt-8 px-4 border-t border-white/[0.06] text-center text-xs text-paper-300/45 space-y-2">
         <div className="flex flex-wrap items-center justify-center gap-5">
           <Link href="/almanac" className="hover:text-gold-400">{zh ? '擇時年鑑' : '2026–2027 Almanac'}</Link>
+          <Link href="/vows" className="hover:text-gold-400 text-gold-300">{zh ? '心願聖殿' : 'Vow Sanctuary'}</Link>
           <Link href="/oracle" className="hover:text-gold-400">{zh ? '此刻問事' : 'Momentary Oracle'}</Link>
           <Link href="/bond" className="hover:text-gold-400">{zh ? '羈絆星圖' : 'Soul Roster'}</Link>
           <Link href="/decisions" className="hover:text-gold-400">{zh ? '重大抉擇' : 'Decisions'}</Link>

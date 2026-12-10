@@ -1,6 +1,6 @@
 name: Daimon
 options:
-  bundleIdPrefix: quest.daimon
+  bundleIdPrefix: com.moreal
   deploymentTarget:
     iOS: "17.0"
   xcodeVersion: "16.0"
@@ -11,9 +11,10 @@ packages:
 
 settings:
   base:
-    MARKETING_VERSION: "0.9.0"
-    CURRENT_PROJECT_VERSION: "90"
+    MARKETING_VERSION: "1.1"
+    CURRENT_PROJECT_VERSION: "19"
     SWIFT_VERSION: "6.0"
+    DEVELOPMENT_TEAM: "6N46DL7MAG"
 
 targets:
   DaimonApp:
@@ -26,28 +27,37 @@ targets:
           - "*.entitlements"
     dependencies:
       - package: DaimonCore
-      - target: DaimonWidgetExtension
     info:
       path: DaimonApp/Info.plist
       properties:
         CFBundleDisplayName: Daimon
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        ITSAppUsesNonExemptEncryption: false
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
+        "UISupportedInterfaceOrientations~ipad":
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
         LSApplicationCategoryType: public.app-category.lifestyle
         NSMotionUsageDescription: "Used for the live Period-9 Spatial Orientation Compass."
         NSLocationWhenInUseUsageDescription: "Used to calibrate True Heading for the Period-9 Spatial Compass."
+        NSMicrophoneUsageDescription: "Used only when you hold to record your own-voice Vow Affirmation privately on your device."
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: quest.daimon.app
+        PRODUCT_BUNDLE_IDENTIFIER: com.moreal.Daimon
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+      configs:
+        Release:
+          CODE_SIGN_STYLE: Manual
+          CODE_SIGN_IDENTITY: "Apple Distribution: DeepBean Limited (6N46DL7MAG)"
+          PROVISIONING_PROFILE_SPECIFIER: "Daimon App Store 20261111"
     entitlements:
       path: DaimonApp/DaimonApp.entitlements
-      properties:
-        com.apple.security.application-groups:
-          - group.quest.daimon.shared
-        com.apple.developer.associated-domains:
-          - applinks:daimon.quest
+      properties: {}
 
   DaimonWidgetExtension:
     type: app-extension
@@ -63,14 +73,10 @@ targets:
       path: DaimonWidgetExtension/Info.plist
       properties:
         CFBundleDisplayName: Daimon Talisman
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: quest.daimon.app
-        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon.widget
-    entitlements:
-      path: DaimonWidgetExtension/DaimonWidget.entitlements
-      properties:
-        com.apple.security.application-groups:
-          - group.quest.daimon.shared
+        PRODUCT_BUNDLE_IDENTIFIER: com.moreal.Daimon.widget

@@ -18,12 +18,67 @@ import DailyCheckIn from '@/components/DailyCheckIn';
 import { getCurrentStreak, getRecentEntries, getStats, RitualStats } from '@/lib/ritual';
 import { getAnonymousId, track } from '@/lib/analytics';
 import { buildClientSoulMemoryContext } from '@/lib/soul-memory';
+import { getPrimaryActiveVow, StoredVow } from '@/lib/vows-store';
 
 const TEN_GOD_ZH: Record<string, string> = { 劫财: '劫財', 伤官: '傷官', 偏财: '偏財', 正财: '正財', 七杀: '七殺' };
 const traditionalize = (value: string) => value
   .replaceAll('杨', '楊').replaceAll('钗', '釵').replaceAll('钏', '釧')
   .replaceAll('灯', '燈').replaceAll('头', '頭').replaceAll('蜡', '蠟').replaceAll('长', '長').replaceAll('驿', '驛')
   .replaceAll('财', '財').replaceAll('伤', '傷').replaceAll('杀', '殺').replaceAll('冲', '沖');
+
+
+function ActiveVowDailyBanner({ zh }: { zh: boolean }) {
+  const [vow, setVow] = useState<StoredVow | null>(null);
+  useEffect(() => {
+    setVow(getPrimaryActiveVow());
+  }, []);
+
+  if (!vow) {
+    return (
+      <Link
+        href="/vows"
+        className="glass-card rounded-2xl p-5 border border-gold-500/30 hover:border-gold-400/60 transition-all block"
+      >
+        <div className="flex items-center justify-between">
+          <span className="text-[10px] tracking-[0.2em] uppercase text-gold-400 font-semibold">
+            {zh ? '心願聖殿 · 迴響 (首願免費)' : 'VOW SANCTUARY · FUTURE ECHO (FREE)'}
+          </span>
+          <span className="text-xs font-mono text-gold-300">→</span>
+        </div>
+        <p className="font-display text-sm sm:text-base font-semibold text-paper-100 mt-1">
+          {zh ? '用 60 秒立下近期心願，鎖定本命五音聲場與未來 30 日破局吉時' : 'Cast a 60-second True Solar Vow with 5-Element Soundscape & 30-Day Strike Windows'}
+        </p>
+      </Link>
+    );
+  }
+
+  const nextWin = vow.plan.nextStrikeWindows[0];
+  return (
+    <Link
+      href="/vows"
+      className="glass-card rounded-2xl p-5 border border-gold-500/35 hover:border-gold-400/65 transition-all block space-y-2"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[10px] tracking-[0.2em] uppercase text-gold-400 font-semibold">
+          {zh ? '今日心願迴響 · ACTIVE VOW ALIGNMENT' : 'ACTIVE VOW ALIGNMENT'}
+        </span>
+        <span className="text-[11px] font-mono text-gold-300">
+          {vow.plan.todayPhase === 'strike'
+            ? (zh ? '天時破局日' : 'Strike Day')
+            : (zh ? '涵養蓄力期' : 'Gestation Day')}{' '}
+          · {nextWin ? `${nextWin.dateISO} ${nextWin.shichenSpan}` : ''}
+        </span>
+      </div>
+      <p className="font-serif text-sm text-gold-200 leading-relaxed">
+        “{zh ? vow.plan.threeAffirmationsZh[0] : vow.plan.threeAffirmationsEn[0]}”
+      </p>
+      <div className="text-xs text-paper-300/70 flex items-center justify-between">
+        <span className="truncate max-w-[75%]">{vow.desire}</span>
+        <span className="text-gold-300 font-medium">{zh ? '進入五音夜聽 →' : 'Listen 60s →'}</span>
+      </div>
+    </Link>
+  );
+}
 
 // ==================== 12-Shichen Intraday Energy Curve ====================
 
@@ -582,6 +637,9 @@ export default function DailyPage() {
 
         {/* 12-Shichen Intraday Curve */}
         <IntradayShichenCompass curve={daily.hourlyCurve} zh={zh} />
+
+        {/* Active Vow Alignment Banner */}
+        <ActiveVowDailyBanner zh={zh} />
 
         {/* Interpersonal Weather + Fast Link to Soul Roster & Momentary Oracle */}
         <div className="glass-card rounded-2xl p-5 space-y-3">

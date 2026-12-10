@@ -5,7 +5,9 @@ export type SoulMemoryKind =
   | 'decision'
   | 'blind_hit'
   | 'checkin'
-  | 'chat_question';
+  | 'chat_question'
+  | 'vow'
+  | 'vow_fulfilled';
 
 export interface SoulMemoryItem {
   id: string;
@@ -78,7 +80,11 @@ export function buildClientSoulMemoryContext(limit = 8): string {
               ? 'Past-Year Blind Verification'
               : m.kind === 'checkin'
                 ? 'Evening Lived Check-In'
-                : 'Seeker Question';
+                : m.kind === 'vow'
+                  ? 'Active Sanctuary Vow'
+                  : m.kind === 'vow_fulfilled'
+                    ? 'Fulfilled Sanctuary Vow'
+                    : 'Seeker Question';
       return `- [${m.dateISO}] (${tag}${m.ganZhi ? ` · ${m.ganZhi}` : ''}${m.verdict ? ` · ${m.verdict}` : ''}): ${m.summary}`;
     })
     .join('\n');

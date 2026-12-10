@@ -16,7 +16,6 @@
 		5579E06DF5EA6A640B6FDCD5 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 0FF91A244DF14D13E98722CE /* PrivacyInfo.xcprivacy */; };
 		59368F565F93F83DCD10E032 /* DaimonStoreManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 281C08512598C52E96E55EC1 /* DaimonStoreManager.swift */; };
 		5C898FEE7B4A9F6A7C8B40B4 /* MomentaryOracleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38EABB64136708C9B1BE7FDE /* MomentaryOracleView.swift */; };
-		66A4D1E153B73EFFEEB183B4 /* DaimonWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 0171B428300298275D16BF4C /* DaimonWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		749FD6E442DB2CBB3F6AEC3E /* DaimonTalismanWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B895E4F21BEBC21A6832961 /* DaimonTalismanWidget.swift */; };
 		7C67B5661B1D95570B12FDC0 /* DaimonCore in Frameworks */ = {isa = PBXBuildFile; productRef = 1A68224A9D4E8D1F9D855638 /* DaimonCore */; };
 		A112D05FB8E611FB8868F5D4 /* HapticsEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = C19758E33D20F5BCB0F84044 /* HapticsEngine.swift */; };
@@ -24,33 +23,10 @@
 		B00DFA1F97B77854676DB84E /* SoulPosterRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BE7295AB96BDC109DCA59F9 /* SoulPosterRenderer.swift */; };
 		C9B306DEC5B272BFB24DFAA0 /* BondSynastryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E08F7162129D77B34A4BEFB0 /* BondSynastryView.swift */; };
 		EE90CDA88695125CB18EB71E /* DaimonCore in Frameworks */ = {isa = PBXBuildFile; productRef = 07550C2B770E1C7E84883A5A /* DaimonCore */; };
+		F4B2D22504F78A87468FDFE1 /* VowSanctuaryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DB32837D9C16DD1A2D368D5 /* VowSanctuaryView.swift */; };
 		F74ED289ACF4DA1466049D5E /* RootSanctuaryTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AB3BA4A5E354FB4C604AFFC /* RootSanctuaryTabView.swift */; };
 		F9BDD2FADE26451692559A6C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 7E756E47FF3EE616A806CAB2 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
-
-/* Begin PBXContainerItemProxy section */
-		550AAB05409506AE3CE5089A /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 7C0ECA261AD0C40C8BE319DC /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 11E347B06E1F448377329DA2;
-			remoteInfo = DaimonWidgetExtension;
-		};
-/* End PBXContainerItemProxy section */
-
-/* Begin PBXCopyFilesBuildPhase section */
-		189DC6A5EDFBD3940AF38B8E /* Embed Foundation Extensions */ = {
-			isa = PBXCopyFilesBuildPhase;
-			buildActionMask = 2147483647;
-			dstPath = "";
-			dstSubfolderSpec = 13;
-			files = (
-				66A4D1E153B73EFFEEB183B4 /* DaimonWidgetExtension.appex in Embed Foundation Extensions */,
-			);
-			name = "Embed Foundation Extensions";
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		0171B428300298275D16BF4C /* DaimonWidgetExtension.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = DaimonWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -67,6 +43,7 @@
 		7D99A67578575F5E702A746C /* DaimonApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DaimonApp.swift; sourceTree = "<group>"; };
 		7E756E47FF3EE616A806CAB2 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		834752B37BC8E0F8F9A40DC3 /* DaimonApp.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = DaimonApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		8DB32837D9C16DD1A2D368D5 /* VowSanctuaryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VowSanctuaryView.swift; sourceTree = "<group>"; };
 		B52138D6A45E92A5C6E6FE5C /* DecisionStudioView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DecisionStudioView.swift; sourceTree = "<group>"; };
 		C19758E33D20F5BCB0F84044 /* HapticsEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HapticsEngine.swift; sourceTree = "<group>"; };
 		CF7B2DF45EB0E9233086AE13 /* QuietLuxuryTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuietLuxuryTheme.swift; sourceTree = "<group>"; };
@@ -104,6 +81,7 @@
 				38EABB64136708C9B1BE7FDE /* MomentaryOracleView.swift */,
 				E2422ECC3D51FA46E67E2D1F /* NatalAtlasTimelineView.swift */,
 				6AB3BA4A5E354FB4C604AFFC /* RootSanctuaryTabView.swift */,
+				8DB32837D9C16DD1A2D368D5 /* VowSanctuaryView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -220,12 +198,10 @@
 				8AC53BFEF22F9B10A3AC5630 /* Sources */,
 				0ABC413157D13B74D8DEFD56 /* Resources */,
 				4328DF62546565796BFAFE0D /* Frameworks */,
-				189DC6A5EDFBD3940AF38B8E /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-				87D7A2A016949DF5DD9003FA /* PBXTargetDependency */,
 			);
 			name = DaimonApp;
 			packageProductDependencies = (
@@ -244,6 +220,12 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
+					11E347B06E1F448377329DA2 = {
+						DevelopmentTeam = 6N46DL7MAG;
+					};
+					5574E6013077ACAC4282E5E6 = {
+						DevelopmentTeam = 6N46DL7MAG;
+					};
 				};
 			};
 			buildConfigurationList = CBED266B38E5DAFDA98700E2 /* Build configuration list for PBXProject "Daimon" */;
@@ -307,32 +289,23 @@
 				4B81F6D85C5FA57EC877E4B2 /* QuietLuxuryTheme.swift in Sources */,
 				F74ED289ACF4DA1466049D5E /* RootSanctuaryTabView.swift in Sources */,
 				B00DFA1F97B77854676DB84E /* SoulPosterRenderer.swift in Sources */,
+				F4B2D22504F78A87468FDFE1 /* VowSanctuaryView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
-/* Begin PBXTargetDependency section */
-		87D7A2A016949DF5DD9003FA /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 11E347B06E1F448377329DA2 /* DaimonWidgetExtension */;
-			targetProxy = 550AAB05409506AE3CE5089A /* PBXContainerItemProxy */;
-		};
-/* End PBXTargetDependency section */
-
 /* Begin XCBuildConfiguration section */
 		433123F45742867A773406BC /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon.widget;
-				CODE_SIGN_ENTITLEMENTS = DaimonWidgetExtension/DaimonWidget.entitlements;
 				INFOPLIST_FILE = DaimonWidgetExtension/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = quest.daimon.app;
+				PRODUCT_BUNDLE_IDENTIFIER = com.moreal.Daimon.widget;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -343,13 +316,15 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = DaimonApp/DaimonApp.entitlements;
-				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_IDENTITY = "Apple Distribution: DeepBean Limited (6N46DL7MAG)";
+				CODE_SIGN_STYLE = Manual;
 				INFOPLIST_FILE = DaimonApp/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = quest.daimon.app;
+				PRODUCT_BUNDLE_IDENTIFIER = com.moreal.Daimon;
+				PROVISIONING_PROFILE_SPECIFIER = "Daimon App Store 20261111";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -366,7 +341,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = quest.daimon.app;
+				PRODUCT_BUNDLE_IDENTIFIER = com.moreal.Daimon;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -406,8 +381,9 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 90;
+				CURRENT_PROJECT_VERSION = 19;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = 6N46DL7MAG;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -419,7 +395,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 0.9.0;
+				MARKETING_VERSION = 1.1;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -464,8 +440,9 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 90;
+				CURRENT_PROJECT_VERSION = 19;
 				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = 6N46DL7MAG;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -483,7 +460,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 0.9.0;
+				MARKETING_VERSION = 1.1;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -498,15 +475,13 @@
 		F28CE889200BEA9262E4AC79 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon.widget;
-				CODE_SIGN_ENTITLEMENTS = DaimonWidgetExtension/DaimonWidget.entitlements;
 				INFOPLIST_FILE = DaimonWidgetExtension/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = quest.daimon.app;
+				PRODUCT_BUNDLE_IDENTIFIER = com.moreal.Daimon.widget;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};

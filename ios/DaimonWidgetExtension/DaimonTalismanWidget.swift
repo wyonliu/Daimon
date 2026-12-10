@@ -21,7 +21,6 @@ public struct DaimonTalismanProvider: TimelineProvider {
     public func getTimeline(in context: Context, completion: @escaping (Timeline<DaimonTalismanEntry>) -> Void) {
         let now = Date()
         let entry = DaimonTalismanEntry(date: now, snapshot: loadSharedOrFallback(at: now))
-        // Refresh every 2 hours on exact Shichen rollover
         let nextRefresh = Calendar.current.date(byAdding: .hour, value: 2, to: now) ?? now.addingTimeInterval(7200)
         completion(Timeline(entries: [entry], policy: .after(nextRefresh)))
     }
@@ -32,10 +31,13 @@ public struct DaimonTalismanProvider: TimelineProvider {
            let decoded = try? JSONDecoder().decode(DailyWidgetSnapshot.self, from: raw) {
             return decoded
         }
+        if let raw = UserDefaults.standard.data(forKey: "daimon.widget.dailySnapshot"),
+           let decoded = try? JSONDecoder().decode(DailyWidgetSnapshot.self, from: raw) {
+            return decoded
+        }
         return fallbackSnapshot(at: date)
     }
 
-    /// Zero-config deterministic fallback so Lock Screen & Home Screen widgets work immediately upon install.
     private func fallbackSnapshot(at date: Date = Date()) -> DailyWidgetSnapshot {
         let defaultChart = BaZiEngine.calculate(year: 1994, month: 6, day: 15, hour: 10, minute: 30, gender: .female)
         return DaimonSynthesisEngine.buildDailyQiSnapshot(for: defaultChart, date: date, streakDays: 1)
@@ -68,10 +70,10 @@ public struct DaimonTalismanWidgetEntryView: View {
                 HStack(spacing: 6) {
                     Text("◈ \(entry.snapshot.dayGanZhi)")
                         .font(.system(size: 12, weight: .bold, design: .serif))
-                    Text("· \(entry.snapshot.tenGodEn)")
-                        .font(.system(size: 11, weight: .medium))
+                    Text("· \(entry.snapshot.activeVowStrikeSpan ?? entry.snapshot.tenGodEn)")
+                        .font(.system(size: 10, weight: .medium))
                 }
-                Text(entry.snapshot.actionAnchorEn)
+                Text(entry.snapshot.activeVowWhisperZh ?? entry.snapshot.activeVowWhisperEn ?? entry.snapshot.actionAnchorEn)
                     .font(.system(size: 11))
                     .lineLimit(2)
             }
@@ -97,7 +99,7 @@ public struct DaimonTalismanWidgetEntryView: View {
                         .foregroundStyle(Color(red: 0.788, green: 0.663, blue: 0.431))
                 }
 
-                Text(entry.snapshot.actionAnchorZh)
+                Text(entry.snapshot.activeVowWhisperZh ?? entry.snapshot.actionAnchorZh)
                     .font(.system(size: 11))
                     .foregroundStyle(Color(red: 0.769, green: 0.737, blue: 0.682))
                     .lineLimit(3)
@@ -118,8 +120,8 @@ public struct DaimonTalismanWidget: Widget {
         StaticConfiguration(kind: kind, provider: DaimonTalismanProvider()) { entry in
             DaimonTalismanWidgetEntryView(entry: entry)
         }
-        .configurationDisplayName("Daimon Daily Qi Talisman")
-        .description("Zero-setup daily stem-branch pulse, 12-shichen rhythm, and 1-line timing anchor.")
+        .configurationDisplayName("Daimon Daily Qi & Vow Talisman")
+        .description("Daily stem-branch pulse, 12-shichen strike window, and your active Vow affirmation.")
         .supportedFamilies([
             .accessoryCircular,
             .accessoryRectangular,

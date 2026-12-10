@@ -3,6 +3,7 @@ import DaimonCore
 
 public actor DaimonAPIClient {
     public static let shared = DaimonAPIClient()
+    public static let cloudAIConsentKey = "daimon.cloudAIConsent.v1"
 
     private let baseURL = URL(string: "https://daimon.quest")!
     private let session: URLSession
@@ -14,8 +15,18 @@ public actor DaimonAPIClient {
         self.session = URLSession(configuration: config)
     }
 
+    public nonisolated static var isCloudAIConsented: Bool {
+        UserDefaults.standard.bool(forKey: cloudAIConsentKey)
+    }
+
     public struct OracleResponseDTO: Decodable, Sendable {
         public let bespokeCounsel: String?
+    }
+
+    public struct VowSynthesisDTO: Decodable, Sendable {
+        public let futureNarrative: String?
+        public let threeAffirmations: [String]?
+        public let microAction: String?
     }
 
     public func fetchBespokeOracleCounsel(
@@ -28,6 +39,7 @@ public actor DaimonAPIClient {
         isZh: Bool,
         uncutMode: Bool
     ) async -> String? {
+        guard Self.isCloudAIConsented else { return nil }
         let trimmed = question.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmed.count >= 3 else { return nil }
 
@@ -62,6 +74,49 @@ public actor DaimonAPIClient {
         }
     }
 
+    public func fetchVowFutureEcho(
+        domain: String,
+        desire: String,
+        sensoryScene: String,
+        shadowBlock: String,
+        favorableElement: String,
+        strikeDateISO: String,
+        strikeGanZhi: String,
+        strikeSpan: String,
+        todayPhase: String,
+        isZh: Bool
+    ) async -> VowSynthesisDTO? {
+        guard Self.isCloudAIConsented else { return nil }
+        var request = URLRequest(url: baseURL.appendingPathComponent("/api/vows/synthesize"))
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("https://daimon.quest", forHTTPHeaderField: "Origin")
+
+        let payload: [String: Any] = [
+            "domain": domain,
+            "desire": desire,
+            "sensoryScene": sensoryScene,
+            "shadowBlock": shadowBlock,
+            "favorableElement": favorableElement,
+            "strikeDateISO": strikeDateISO,
+            "strikeGanZhi": strikeGanZhi,
+            "strikeSpan": strikeSpan,
+            "todayPhase": todayPhase,
+            "locale": isZh ? "zh-TW" : "en"
+        ]
+
+        do {
+            request.httpBody = try JSONSerialization.data(withJSONObject: payload)
+            let (data, response) = try await session.data(for: request)
+            guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
+                return nil
+            }
+            return try JSONDecoder().decode(VowSynthesisDTO.self, from: data)
+        } catch {
+            return nil
+        }
+    }
+
     public func fetchDaimonChatReply(
         baziSummary: String,
         westernSummary: String,
@@ -69,6 +124,7 @@ public actor DaimonAPIClient {
         isZh: Bool,
         uncutMode: Bool
     ) async -> String? {
+        guard Self.isCloudAIConsented else { return nil }
         var request = URLRequest(url: baseURL.appendingPathComponent("/api/chat"))
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")

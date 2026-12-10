@@ -740,3 +740,103 @@ export async function shareOrDownloadCanvas(canvas: HTMLCanvasElement, fileName:
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
 }
+
+
+// ==================== 5. 3:4 Vow Sanctuary Talisman Poster ====================
+
+export interface VowTalismanCardData {
+  domainLabel: string;
+  sigil: string;
+  favorableElementLabel: string;
+  createdGanZhi: string;
+  nextStrikeDate: string;
+  nextStrikeGanZhi: string;
+  nextStrikeSpan: string;
+  affirmationLine: string;
+  desireReveal?: string;
+  fulfilledStamp?: string;
+  locale?: string;
+}
+
+export async function generateVowTalismanCard(data: VowTalismanCardData): Promise<HTMLCanvasElement> {
+  await waitForFonts();
+  const W = 810;
+  const H = 1080;
+  const SCALE = 2;
+  const PAD = 64;
+  const canvas = document.createElement('canvas');
+  canvas.width = W * SCALE;
+  canvas.height = H * SCALE;
+  const ctx = canvas.getContext('2d')!;
+  ctx.scale(SCALE, SCALE);
+
+  drawEditorialFrame(ctx, W, H);
+  const zh = data.locale === 'zh-TW';
+
+  ctx.fillStyle = GOLD;
+  ctx.font = '600 13px Inter, sans-serif';
+  ctx.fillText(zh ? 'DAIMON · 心願聖殿天時靈符' : 'DAIMON · VOW SANCTUARY TALISMAN', PAD, 86);
+
+  ctx.fillStyle = XUAN_DIM;
+  ctx.font = '500 12px Inter, monospace';
+  ctx.fillText(`${data.sigil} ${data.domainLabel} · ${data.favorableElementLabel}`, PAD, 114);
+
+  ctx.save();
+  ctx.strokeStyle = 'rgba(201, 169, 110, 0.35)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.arc(W - PAD - 46, 102, 34, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = GOLD_BRIGHT;
+  ctx.font = '600 24px "Songti SC", Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(data.createdGanZhi, W - PAD - 46, 110);
+  ctx.restore();
+
+  ctx.fillStyle = XUAN;
+  ctx.font = '400 31px "Cormorant Garamond", "Songti SC", Georgia, serif';
+  const nextY = wrapText(ctx, `“${data.affirmationLine}”`, PAD, 235, W - PAD * 2, 50, 6);
+
+  if (data.desireReveal) {
+    ctx.fillStyle = XUAN_MUTED;
+    ctx.font = '400 16px "Songti SC", Georgia, serif';
+    wrapText(ctx, data.desireReveal, PAD, Math.min(580, nextY + 26), W - PAD * 2, 28, 2);
+  }
+
+  const boxY = 670;
+  roundRect(ctx, PAD, boxY, W - PAD * 2, 160, 16);
+  ctx.fillStyle = 'rgba(201, 169, 110, 0.08)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(201, 169, 110, 0.32)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  ctx.fillStyle = GOLD;
+  ctx.font = '600 12px Inter, sans-serif';
+  ctx.fillText(
+    data.fulfilledStamp
+      ? (zh ? '◈ 應驗還願印記 · FULFILLMENT SEAL' : '◈ VOW FULFILLMENT SEAL')
+      : (zh ? '◈ 真太陽時首選破局吉時 · PRIME STRIKE WINDOW' : '◈ TRUE SOLAR PRIME STRIKE WINDOW'),
+    PAD + 26,
+    boxY + 38,
+  );
+
+  ctx.fillStyle = XUAN;
+  ctx.font = '600 26px "Songti SC", Georgia, serif';
+  ctx.fillText(
+    data.fulfilledStamp || `${data.nextStrikeDate} · ${data.nextStrikeGanZhi} (${data.nextStrikeSpan})`,
+    PAD + 26,
+    boxY + 84,
+  );
+
+  ctx.fillStyle = XUAN_MUTED;
+  ctx.font = '400 14px Inter, "PingFang TC", sans-serif';
+  ctx.fillText(
+    zh ? '西盤照見內在卡點 · 東盤鎖定破局吉時' : 'Western Natal Psyche × Eastern True Solar Timing',
+    PAD + 26,
+    boxY + 124,
+  );
+
+  drawEditorialFooter(ctx, W, H, PAD, 'https://daimon.quest/vows');
+  return canvas;
+}

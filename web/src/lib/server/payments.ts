@@ -113,6 +113,16 @@ export const SKU_CATALOG: Record<string, SkuDef> = {
     kind: 'one-off',
     defaultDestination: '/decisions?tab=career',
   },
+  'vow-atelier': {
+    sku: 'vow-atelier',
+    appleProductId: 'quest.daimon.unlock.vow.atelier',
+    name: '心願聖殿多願並行與九十日破局曆',
+    nameEn: 'Vow Sanctuary Multi-Vow & 90-Day Strike Pass',
+    amountCents: 399,
+    currency: 'usd',
+    kind: 'one-off',
+    defaultDestination: '/vows',
+  },
   'naming-atelier': {
     sku: 'naming-atelier',
     appleProductId: 'quest.daimon.unlock.naming.atelier',

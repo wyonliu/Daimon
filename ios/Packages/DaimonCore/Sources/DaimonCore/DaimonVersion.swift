@@ -7,7 +7,9 @@ public enum DaimonReleaseInfo {
     public static let canonicalDomain = "https://daimon.quest"
     public static let bondBaseURL = "https://daimon.quest/bond"
     public static let appGroupIdentifier = "group.quest.daimon.shared"
-    public static let bundleIdentifier = "quest.daimon.app"
+    public static let bundleIdentifier = "com.moreal.Daimon"
+    public static let appStoreReleaseVersion = "1.1"
+    public static let appStoreBuildNumber = 19
 }
 
 public enum DaimonElement: Int, CaseIterable, Codable, Sendable {

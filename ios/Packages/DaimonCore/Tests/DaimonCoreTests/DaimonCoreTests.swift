@@ -111,4 +111,25 @@ struct DaimonCoreTests {
         #expect(compass.facing.directionEn == "South")
         #expect(compass.facing.tier == "prime")
     }
+
+    @Test("Vow Sanctuary 30-day True Solar timing engine, WOOP narrative, and 5-Element soundscape mapping")
+    func vowSanctuaryTimingAndNarrative() {
+        let chart = BaZiEngine.calculate(
+            year: 1993, month: 5, day: 20, hour: 10, minute: 15,
+            gender: .female, longitude: 114.1694, standardMeridian: 120,
+            timeZoneID: "Asia/Hong_Kong", applyTrueSolar: true
+        )
+        let plan = VowTimingEngine.buildTalisman(
+            chart: chart,
+            domain: .career,
+            desire: "Close seed round and launch v1.1 globally",
+            sensoryScene: "Quiet Tokyo morning seeing real users resonate with their future echo",
+            shadowBlock: "Fear of shipping without enough initial distribution"
+        )
+        #expect(plan.nextStrikeWindows.count == 3)
+        #expect(plan.threeAffirmationsZh.count == 3)
+        #expect(plan.threeAffirmationsEn.count == 3)
+        #expect(plan.baseFrequencyHz > 200.0)
+        #expect(plan.futureNarrativeEn.contains("Fear of shipping"))
+    }
 }

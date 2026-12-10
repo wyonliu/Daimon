@@ -20,6 +20,7 @@ export const CHAT_TURN_CREDIT_COST = 5;
 export const CENTS_PER_CREDIT = 2; // 50 ✦ = $1.00
 
 export const SKU_CREDIT_REDEEM_COST: Record<string, number> = {
+  'vow-atelier': 60,
   'bond-deep': 100,
   'relationship-crossroads': 120,
   'chat-pack': 150,
