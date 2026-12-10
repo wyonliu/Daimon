@@ -118,7 +118,19 @@ export default function AlmanacHubPage() {
             12 Rising Signs × BaZi · 十二上升星座×東盤 →
           </Link>
           <Link
-            href="/almanac/vows" className="glass-card rounded-2xl p-5 border border-gold-500/35 hover:border-gold-400 transition-all block mb-4"><div className="text-[10px] font-mono tracking-[0.2em] uppercase text-gold-400">VOW SANCTUARY · 五音天時立願</div><div className="font-display text-lg font-semibold text-paper-100 mt-1">五行五音環境聲場與真太陽時心願顯化指南 (5 Guides) →</div></Link><Link href="/almanac/compass"
+            href="/almanac/vows"
+            className="px-5 py-3 rounded-xl border border-gold-500/40 bg-gold-500/[0.1] text-gold-200 text-xs font-medium hover:bg-gold-500/20"
+          >
+            Vow Sanctuary · 五音天時立願 →
+          </Link>
+          <Link
+            href="/almanac/2027-dingwei"
+            className="px-5 py-3 rounded-xl border border-amber-400/45 bg-amber-500/[0.12] text-amber-200 text-xs font-medium hover:bg-amber-500/20"
+          >
+            2027 Ding-Wei 10 Day Masters · 2027 丁未十日主轉折 →
+          </Link>
+          <Link
+            href="/almanac/compass"
             className="px-5 py-3 rounded-xl border border-emerald-400/35 bg-emerald-500/[0.08] text-emerald-200 text-xs font-medium hover:bg-emerald-500/15"
           >
             Period-9 Spatial Compass · 九運八方財位羅盤 →

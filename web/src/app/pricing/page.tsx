@@ -24,6 +24,7 @@ export default function PricingPage() {
         'annual-pivot': hasSkuAccess('annual-pivot'),
         'career-pivot': hasSkuAccess('career-pivot'),
         'naming-atelier': hasSkuAccess('naming-atelier'),
+        'vow-atelier': hasSkuAccess('vow-atelier'),
       });
     };
     refresh();
@@ -201,6 +202,17 @@ export default function PricingPage() {
       desc: zh
         ? '單次買斷：依本命喜用神定製 8 組古雅中文名、高管英文名或九運品牌名'
         : 'One-time unlock: 8 favorable-element Chinese, executive English & Period-9 brand names',
+    },
+    {
+      sku: 'vow-atelier',
+      price: '$3.19',
+      origPrice: '$3.99',
+      creditCost: 60,
+      dest: '/vows',
+      title: zh ? '心願聖殿 · 無限鑄符與本我聲景金庫' : 'Vow Sanctuary · Unlimited Echo Vault',
+      desc: zh
+        ? '單次買斷：無限立願鑄符、未來 30 天天時吉日吉時精算、五行聲場與自錄本我言靈永久保存'
+        : 'One-time unlock: Unlimited WOOP vows, 30-day True Solar windows, 5-element soundscapes & own-voice echo vault',
     },
   ];
 

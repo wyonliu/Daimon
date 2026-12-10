@@ -8,6 +8,8 @@ import { BIRTH_HOUR_GUIDES } from '@/lib/seo-hours';
 import { LUCK_PILLAR_GUIDES } from '@/lib/seo-luck-pillars';
 import { RISING_SIGN_GUIDES } from '@/lib/seo-rising';
 import { COMPASS_DIRECTION_GUIDES } from '@/lib/seo-compass';
+import { ELEMENT_VOW_GUIDES } from '@/lib/seo-vows';
+import { DAY_MASTER_2027_GUIDES } from '@/lib/seo-2027-daymasters';
 
 export async function GET() {
   const lines = [
@@ -58,10 +60,15 @@ export async function GET() {
     '## 12 Western Rising Signs (Ascendant) × Eastern True Solar Time Guides',
     ...RISING_SIGN_GUIDES.map((r) => `- [${r.signZh} ${r.signEn} (${r.rulerZh})](https://daimon.quest/almanac/rising/${r.slug})`),
     '',
+    '## 2027 Fire Goat (Ding-Wei) 10 Day Masters Annual Timing Forecasts',
+    ...DAY_MASTER_2027_GUIDES.map((g) => `- [${g.hanzi} ${g.pinyin} (${g.tenGodThemeZh})](/almanac/2027-dingwei/${g.slug})`),
+    '',
+    '## Vow Sanctuary — Five-Element Soundscape & Manifestation Timing Guides',
+    '- [Vow Sanctuary Ritual & Soundscape Studio](/vows)',
+    ...ELEMENT_VOW_GUIDES.map((v) => `- [${v.titleZh} (${v.titleEn})](/almanac/vows/${v.slug})`),
+    '',
     '## Period-9 Li-Fire (2024–2043) 8-Direction Spatial & Wealth Compass Guides',
-    ...COMPASS_DIRECTION_GUIDES.map((d) => `- [${d.directionZh} ${d.directionEn} (${d.roleBadgeZh})](https://daimon.quest/vows (Vow Sanctuary: WOOP 3-Question Ritual, 5-Element Procedural Soundscapes, Own-Voice Teleprompter & 30-Day True Solar Strike Windows)
-- https://daimon.quest/almanac/vows (Five-Element Vow Timing Guides)
-- https://daimon.quest/almanac/compass/${d.slug})`),
+    ...COMPASS_DIRECTION_GUIDES.map((d) => `- [${d.directionZh} ${d.directionEn} (${d.roleBadgeZh})](/almanac/compass/${d.slug})`),
     '',
     '## Additional Hubs',
     '- [15 Five-Element Compatibility Guides](https://daimon.quest/almanac/bonds)',
