@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale } from '@/components/LocaleProvider';
 import { isPro, hasReport } from '@/lib/subscription';
+import { hasSkuAccess, isSanctuaryMember, syncServerEntitlements } from '@/lib/entitlements-client';
 import PremiumGate from '@/components/PremiumGate';
 import { CITIES } from '@/lib/bazi/cities';
 
@@ -49,7 +50,11 @@ export default function NamingPage() {
   const [error, setError] = useState('');
   const [unlocked, setUnlocked] = useState(false);
 
-  useEffect(() => { setUnlocked(isPro() || hasReport('naming')); }, []);
+  useEffect(() => {
+    const check = () => setUnlocked(isPro() || isSanctuaryMember() || hasReport('naming') || hasSkuAccess('naming-atelier'));
+    check();
+    void syncServerEntitlements().then(check);
+  }, []);
 
   const submit = async () => {
     if (!date) { setError(zh ? '請輸入寶寶生日' : 'Please enter the birth date'); return; }
@@ -235,10 +240,10 @@ export default function NamingPage() {
                 points={zh
                   ? ['8 個甄選好名（免費僅顯示 3 個）', '每個名字為何適合這個命盤：補益、音義、與姓氏搭配', '取名原理：喜用神與五行的完整推演', '可下載的完整 PDF 報告']
                   : ['All 8 curated names (free shows 3)', 'Why each name fits this chart: element, sound, surname pairing', 'The naming principle: favorable elements explained', 'Full downloadable PDF report']}
-                price="$99"
-                priceNote={zh ? '一次性 · 海外華人同類服務 S$188 起' : 'One-time · comparable services from S$188'}
-                cta={zh ? '解鎖完整報告' : 'Unlock full report'}
-                onUnlock={() => router.push('/pay?plan=naming&returnUrl=' + encodeURIComponent('/naming'))}
+                price="$7.19"
+                priceNote={zh ? '首發 8 折（原價 $8.99 · 碼 DAIMON20）· 或 220 ✦ 積分全額免付' : '20% off launch price ($8.99 · DAIMON20) · or redeem with 220 ✦ Credits'}
+                cta={zh ? '首發 8 折解鎖完整賜名報告 ($7.19) →' : 'Unlock Full Naming Dossier ($7.19 · 20% Off) →'}
+                onUnlock={() => router.push('/pay?sku=naming-atelier&promo=DAIMON20&returnUrl=' + encodeURIComponent('/naming'))}
               />
             )}
           </>

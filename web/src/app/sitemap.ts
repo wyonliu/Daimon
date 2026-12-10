@@ -11,6 +11,7 @@ import { CITY_SOLAR_GUIDES } from '@/lib/seo-cities';
 import { BIRTH_HOUR_GUIDES } from '@/lib/seo-hours';
 import { LUCK_PILLAR_GUIDES } from '@/lib/seo-luck-pillars';
 import { RISING_SIGN_GUIDES } from '@/lib/seo-rising';
+import { COMPASS_DIRECTION_GUIDES } from '@/lib/seo-compass';
 
 const ZODIAC_SIGNS = [
   'aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo',
@@ -36,6 +37,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/almanac/hours`, lastModified: now, changeFrequency: 'weekly', priority: 0.94 },
     { url: `${base}/almanac/luck-pillars`, lastModified: now, changeFrequency: 'weekly', priority: 0.95 },
     { url: `${base}/almanac/rising`, lastModified: now, changeFrequency: 'weekly', priority: 0.94 },
+    { url: `${base}/almanac/compass`, lastModified: now, changeFrequency: 'weekly', priority: 0.94 },
     { url: `${base}/llms.txt`, lastModified: now, changeFrequency: 'weekly', priority: 0.85 },
     { url: `${base}/daily`, lastModified: now, changeFrequency: 'daily', priority: 0.95 },
     { url: `${base}/oracle`, lastModified: now, changeFrequency: 'daily', priority: 0.9 },
@@ -134,6 +136,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.9,
   }));
 
+  const compassPages: MetadataRoute.Sitemap = COMPASS_DIRECTION_GUIDES.map((d) => ({
+    url: `${base}/almanac/compass/${d.slug}`,
+    lastModified: now,
+    changeFrequency: 'weekly',
+    priority: 0.9,
+  }));
+
   const zodiacPages: MetadataRoute.Sitemap = ZODIAC_SIGNS.map((sign) => ({
     url: `${base}/zodiac/${sign}`,
     lastModified: now,
@@ -167,6 +176,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...birthHourPages,
     ...luckPillarPages,
     ...risingSignPages,
+    ...compassPages,
     ...zodiacPages,
     ...fortunePages,
   ];

@@ -7,6 +7,7 @@ import { CITY_SOLAR_GUIDES } from '@/lib/seo-cities';
 import { BIRTH_HOUR_GUIDES } from '@/lib/seo-hours';
 import { LUCK_PILLAR_GUIDES } from '@/lib/seo-luck-pillars';
 import { RISING_SIGN_GUIDES } from '@/lib/seo-rising';
+import { COMPASS_DIRECTION_GUIDES } from '@/lib/seo-compass';
 
 export async function GET() {
   const lines = [
@@ -56,6 +57,9 @@ export async function GET() {
     '',
     '## 12 Western Rising Signs (Ascendant) × Eastern True Solar Time Guides',
     ...RISING_SIGN_GUIDES.map((r) => `- [${r.signZh} ${r.signEn} (${r.rulerZh})](https://daimon.quest/almanac/rising/${r.slug})`),
+    '',
+    '## Period-9 Li-Fire (2024–2043) 8-Direction Spatial & Wealth Compass Guides',
+    ...COMPASS_DIRECTION_GUIDES.map((d) => `- [${d.directionZh} ${d.directionEn} (${d.roleBadgeZh})](https://daimon.quest/almanac/compass/${d.slug})`),
     '',
     '## Additional Hubs',
     '- [15 Five-Element Compatibility Guides](https://daimon.quest/almanac/bonds)',

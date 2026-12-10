@@ -117,6 +117,12 @@ export default function AlmanacHubPage() {
           >
             12 Rising Signs × BaZi · 十二上升星座×東盤 →
           </Link>
+          <Link
+            href="/almanac/compass"
+            className="px-5 py-3 rounded-xl border border-emerald-400/35 bg-emerald-500/[0.08] text-emerald-200 text-xs font-medium hover:bg-emerald-500/15"
+          >
+            Period-9 Spatial Compass · 九運八方財位羅盤 →
+          </Link>
         </div>
       </section>
 

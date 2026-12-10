@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale } from '@/components/LocaleProvider';
 import { isPro, hasReport } from '@/lib/subscription';
+import { hasSkuAccess, isSanctuaryMember, syncServerEntitlements } from '@/lib/entitlements-client';
 import PremiumGate from '@/components/PremiumGate';
 import { SHICHEN } from '@/lib/bazi/shichen';
 import { CITIES } from '@/lib/bazi/cities';
@@ -59,7 +60,9 @@ export default function TimingPage() {
     const k = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     setStartDate(k(now));
     setEndDate(k(plus));
-    setUnlocked(isPro() || hasReport('timing'));
+    const check = () => setUnlocked(isPro() || isSanctuaryMember() || hasReport('timing') || hasSkuAccess('annual-pivot'));
+    check();
+    void syncServerEntitlements().then(check);
   }, []);
 
   const toggleShichen = (b: string) => {
@@ -184,7 +187,7 @@ export default function TimingPage() {
                 <span className="text-gray-600 text-sm">→</span>
                 <input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className="flex-1 bg-void-lighter/60 border border-gray-700/60 rounded-lg px-3 py-2 text-sm text-gray-200 focus:border-gold-500/40 focus:outline-none" />
               </div>
-              <p className="text-[11px] text-gray-600 mt-1.5">{zh ? '最多 90 天。系統會逐時辰推算排序。' : 'Up to 90 days. Every 时辰 is computed and ranked.'}</p>
+              <p className="text-[11px] text-gray-600 mt-1.5">{zh ? '最多 90 天。系統會逐時辰推算排序。' : 'Up to 90 days. Every 2-hour Shichen window is computed and ranked.'}</p>
             </div>
 
             {/* Gender */}
@@ -213,10 +216,10 @@ export default function TimingPage() {
                     <option value="">{zh ? '不校正（按時鐘時間）' : 'No correction (clock time)'}</option>
                     {CITIES.map(c => <option key={c.key} value={c.key}>{zh ? c.zh : c.en}</option>)}
                   </select>
-                  <p className="text-[11px] text-gray-600 mt-1">{zh ? '真太陽時可能改變時柱，影響排盤精度。' : 'True solar time can shift the Hour pillar — it matters most near a 时辰 boundary.'}</p>
+                  <p className="text-[11px] text-gray-600 mt-1">{zh ? '真太陽時可能改變時柱，影響排盤精度。' : 'True solar time can shift the Hour pillar — it matters most near a 2-hour Shichen boundary.'}</p>
                 </div>
                 <div>
-                  <label className="text-xs text-gray-400 block mb-2">{zh ? '限定可行時辰（預設全選）' : 'Feasible 时辰 (all by default)'}</label>
+                  <label className="text-xs text-gray-400 block mb-2">{zh ? '限定可行時辰（預設全選）' : 'Feasible 2-hour Shichen windows (all by default)'}</label>
                   <div className="grid grid-cols-4 gap-1.5">
                     {SHICHEN.map(sc => (
                       <button key={sc.branch} onClick={() => toggleShichen(sc.branch)} className={`py-1.5 rounded-md border text-[11px] transition-all press-effect ${shichenSel.has(sc.branch) ? 'bg-gold-500/12 border-gold-500/30 text-gold-500/90' : 'bg-white/[0.02] border-gray-800 text-gray-600'}`}>
@@ -269,7 +272,7 @@ export default function TimingPage() {
               <span className="text-2xl chinese-char text-gold-500 animate-pulse-slow">{'擇'}</span>
             </div>
             <p className="text-gray-400 text-sm mb-1">{zh ? '正在推算每一個時辰的命盤…' : 'Computing every candidate chart…'}</p>
-            <p className="text-xs text-gray-600">{zh ? '逐時辰排盤打分，需要片刻' : 'Ranking each 时辰 by quality'}</p>
+            <p className="text-xs text-gray-600">{zh ? '逐時辰排盤打分，需要片刻' : 'Ranking each 2-hour Shichen window by chart quality'}</p>
           </div>
         )}
 
@@ -333,10 +336,10 @@ export default function TimingPage() {
                 points={zh
                   ? ['8 個最佳時辰完整排名（免費僅顯示前 3）', '每個時辰命盤的逐項解析：日主、格局、用神、貴人', '第一、二、三選的取捨與理由', '可下載的完整 PDF 報告']
                   : ['All 8 ranked moments (free shows top 3)', 'Per-chart analysis: Day Master, pattern, favorable element, noble stars', 'Trade-offs between the top choices', 'Full downloadable PDF report']}
-                price="$399"
-                priceNote={zh ? '一次性 · 線下大師同類服務 S$2,888 起' : 'One-time · offline masters charge from S$2,888'}
-                cta={zh ? '解鎖完整報告' : 'Unlock full report'}
-                onUnlock={() => router.push('/pay?plan=timing&returnUrl=' + encodeURIComponent('/timing'))}
+                price="$4.79"
+                priceNote={zh ? '首發 8 折（原價 $5.99 · 碼 DAIMON20）· 或 150 ✦ 積分全額免付' : '20% off launch price ($5.99 · DAIMON20) · or redeem with 150 ✦ Credits'}
+                cta={zh ? '首發 8 折解鎖完整擇時報告 ($4.79) →' : 'Unlock Full Timing Dossier ($4.79 · 20% Off) →'}
+                onUnlock={() => router.push('/pay?sku=annual-pivot&promo=DAIMON20&returnUrl=' + encodeURIComponent('/timing'))}
               />
             )}
           </>
