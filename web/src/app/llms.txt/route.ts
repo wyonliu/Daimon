@@ -10,6 +10,7 @@ import { RISING_SIGN_GUIDES } from '@/lib/seo-rising';
 import { COMPASS_DIRECTION_GUIDES } from '@/lib/seo-compass';
 import { ELEMENT_VOW_GUIDES } from '@/lib/seo-vows';
 import { DAY_MASTER_2027_GUIDES } from '@/lib/seo-2027-daymasters';
+import { ELEMENT_NAMING_GUIDES } from '@/lib/seo-naming';
 
 export async function GET() {
   const lines = [
@@ -61,14 +62,18 @@ export async function GET() {
     ...RISING_SIGN_GUIDES.map((r) => `- [${r.signZh} ${r.signEn} (${r.rulerZh})](https://daimon.quest/almanac/rising/${r.slug})`),
     '',
     '## 2027 Fire Goat (Ding-Wei) 10 Day Masters Annual Timing Forecasts',
-    ...DAY_MASTER_2027_GUIDES.map((g) => `- [${g.hanzi} ${g.pinyin} (${g.tenGodThemeZh})](/almanac/2027-dingwei/${g.slug})`),
+    ...DAY_MASTER_2027_GUIDES.map((g) => `- [${g.hanzi} ${g.pinyin} (${g.tenGodThemeZh})](${'https://' + 'daimon.quest'}/almanac/2027-dingwei/${g.slug})`),
+    '',
+    '## Five-Element Useful-God Bilingual Personal & Brand Naming Guides',
+    `- [Five-Element Useful-God Naming Matrix](${'https://' + 'daimon.quest'}/almanac/naming)`,
+    ...ELEMENT_NAMING_GUIDES.map((n) => `- [${n.elementZh} ${n.elementEn}](${'https://' + 'daimon.quest'}/almanac/naming/${n.slug})`),
     '',
     '## Vow Sanctuary — Five-Element Soundscape & Manifestation Timing Guides',
-    '- [Vow Sanctuary Ritual & Soundscape Studio](/vows)',
-    ...ELEMENT_VOW_GUIDES.map((v) => `- [${v.titleZh} (${v.titleEn})](/almanac/vows/${v.slug})`),
+    `- [Vow Sanctuary Ritual & Soundscape Studio](${'https://' + 'daimon.quest'}/vows)`,
+    ...ELEMENT_VOW_GUIDES.map((v) => `- [${v.titleZh} (${v.titleEn})](${'https://' + 'daimon.quest'}/almanac/vows/${v.slug})`),
     '',
     '## Period-9 Li-Fire (2024–2043) 8-Direction Spatial & Wealth Compass Guides',
-    ...COMPASS_DIRECTION_GUIDES.map((d) => `- [${d.directionZh} ${d.directionEn} (${d.roleBadgeZh})](/almanac/compass/${d.slug})`),
+    ...COMPASS_DIRECTION_GUIDES.map((d) => `- [${d.directionZh} ${d.directionEn} (${d.roleBadgeZh})](${'https://' + 'daimon.quest'}/almanac/compass/${d.slug})`),
     '',
     '## Additional Hubs',
     '- [15 Five-Element Compatibility Guides](https://daimon.quest/almanac/bonds)',

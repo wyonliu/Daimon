@@ -130,6 +130,12 @@ export default function AlmanacHubPage() {
             2027 Ding-Wei 10 Day Masters · 2027 丁未十日主轉折 →
           </Link>
           <Link
+            href="/almanac/naming"
+            className="px-5 py-3 rounded-xl border border-gold-500/45 bg-gold-500/[0.12] text-gold-200 text-xs font-medium hover:bg-gold-500/20"
+          >
+            5-Element Bilingual Naming · 五行喜用雙語起名 →
+          </Link>
+          <Link
             href="/almanac/compass"
             className="px-5 py-3 rounded-xl border border-emerald-400/35 bg-emerald-500/[0.08] text-emerald-200 text-xs font-medium hover:bg-emerald-500/15"
           >
