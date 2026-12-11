@@ -19,6 +19,7 @@ import { SPOUSE_PALACE_2027_GUIDES } from '@/lib/seo-spouse-2027';
 import { HOROSCOPE_2027_GUIDES } from '@/lib/seo-horoscope-2027';
 import { INDUSTRY_2027_GUIDES } from '@/lib/seo-industries-2027';
 import { ECLIPSE_2027_GUIDES } from '@/lib/seo-eclipses-2027';
+import { SHENSHA_2027_GUIDES } from '@/lib/seo-shensha-2027';
 
 const ZODIAC_SIGNS = [
   'aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo',
@@ -52,6 +53,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/almanac/horoscope-2027`, lastModified: now, changeFrequency: 'weekly', priority: 0.96 },
     { url: `${base}/almanac/industries-2027`, lastModified: now, changeFrequency: 'weekly', priority: 0.96 },
     { url: `${base}/almanac/eclipses-2027`, lastModified: now, changeFrequency: 'weekly', priority: 0.96 },
+    { url: `${base}/almanac/shensha-2027`, lastModified: now, changeFrequency: 'weekly', priority: 0.96 },
     { url: `${base}/vows`, lastModified: now, changeFrequency: 'daily', priority: 0.96 },
     { url: `${base}/llms.txt`, lastModified: now, changeFrequency: 'weekly', priority: 0.85 },
     { url: `${base}/daily`, lastModified: now, changeFrequency: 'daily', priority: 0.95 },
@@ -207,6 +209,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.92,
   }));
 
+  const shensha2027Pages: MetadataRoute.Sitemap = SHENSHA_2027_GUIDES.map((s) => ({
+    url: `${base}/almanac/shensha-2027/${s.slug}`,
+    lastModified: now,
+    changeFrequency: 'weekly',
+    priority: 0.92,
+  }));
+
   const zodiacPages: MetadataRoute.Sitemap = ZODIAC_SIGNS.map((sign) => ({
     url: `${base}/zodiac/${sign}`,
     lastModified: now,
@@ -248,6 +257,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...horoscope2027Pages,
     ...industry2027Pages,
     ...eclipse2027Pages,
+    ...shensha2027Pages,
     ...zodiacPages,
     ...fortunePages,
   ];

@@ -160,6 +160,12 @@ export default function AlmanacHubPage() {
             2027 Eclipses &amp; Mercury Rx · 2027 日月食與水逆 →
           </Link>
           <Link
+            href="/almanac/shensha-2027"
+            className="px-5 py-3 rounded-xl border border-amber-400/45 bg-amber-500/[0.12] text-amber-200 text-xs font-medium hover:bg-amber-500/20"
+          >
+            2027 Shen Sha &amp; Nobleman · 2027 八大神煞貴人星 →
+          </Link>
+          <Link
             href="/almanac/compass"
             className="px-5 py-3 rounded-xl border border-emerald-400/35 bg-emerald-500/[0.08] text-emerald-200 text-xs font-medium hover:bg-emerald-500/15"
           >
