@@ -154,6 +154,12 @@ export default function AlmanacHubPage() {
             2027 Period-9 Industries · 2027 九運八大行業擇時 →
           </Link>
           <Link
+            href="/almanac/eclipses-2027"
+            className="px-5 py-3 rounded-xl border border-gold-400/45 bg-gold-500/[0.12] text-gold-200 text-xs font-medium hover:bg-gold-500/20"
+          >
+            2027 Eclipses &amp; Mercury Rx · 2027 日月食與水逆 →
+          </Link>
+          <Link
             href="/almanac/compass"
             className="px-5 py-3 rounded-xl border border-emerald-400/35 bg-emerald-500/[0.08] text-emerald-200 text-xs font-medium hover:bg-emerald-500/15"
           >

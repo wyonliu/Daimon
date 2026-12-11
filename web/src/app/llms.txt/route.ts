@@ -14,6 +14,7 @@ import { ELEMENT_NAMING_GUIDES } from '@/lib/seo-naming';
 import { SPOUSE_PALACE_2027_GUIDES } from '@/lib/seo-spouse-2027';
 import { HOROSCOPE_2027_GUIDES } from '@/lib/seo-horoscope-2027';
 import { INDUSTRY_2027_GUIDES } from '@/lib/seo-industries-2027';
+import { ECLIPSE_2027_GUIDES } from '@/lib/seo-eclipses-2027';
 
 export async function GET() {
   const lines = [
@@ -78,6 +79,10 @@ export async function GET() {
     '## 2027 Period-9 & Ding-Wei 8-Industry Wealth & Career Timing Guides',
     `- [2027 Period-9 8-Industry Timing Hub](${'https://' + 'daimon.quest'}/almanac/industries-2027)`,
     ...INDUSTRY_2027_GUIDES.map((i) => `- [${i.nameZh} (${i.nameEn}) — ${i.elementEn}](${'https://' + 'daimon.quest'}/almanac/industries-2027/${i.slug})`),
+    '',
+    '## 2027 Eclipses, Mercury Retrogrades & East-West Critical Turning Windows',
+    `- [2027 Eclipses & Mercury Retrograde Hub](${'https://' + 'daimon.quest'}/almanac/eclipses-2027)`,
+    ...ECLIPSE_2027_GUIDES.map((e) => `- [${e.dateIso} ${e.eventZh} (${e.eventEn})](${'https://' + 'daimon.quest'}/almanac/eclipses-2027/${e.slug})`),
     '',
     '## Five-Element Useful-God Bilingual Personal & Brand Naming Guides',
     `- [Five-Element Useful-God Naming Matrix](${'https://' + 'daimon.quest'}/almanac/naming)`,
