@@ -142,6 +142,12 @@ export default function AlmanacHubPage() {
             2027 Spouse Palace Synastry · 2027 夫妻宮十二日支合盤 →
           </Link>
           <Link
+            href="/almanac/horoscope-2027"
+            className="px-5 py-3 rounded-xl border border-gold-400/45 bg-gold-500/[0.12] text-gold-200 text-xs font-medium hover:bg-gold-500/20"
+          >
+            2027 12 Zodiac × Ding-Wei · 2027 十二星座東西合參 →
+          </Link>
+          <Link
             href="/almanac/compass"
             className="px-5 py-3 rounded-xl border border-emerald-400/35 bg-emerald-500/[0.08] text-emerald-200 text-xs font-medium hover:bg-emerald-500/15"
           >

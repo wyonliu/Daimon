@@ -12,6 +12,7 @@ import { ELEMENT_VOW_GUIDES } from '@/lib/seo-vows';
 import { DAY_MASTER_2027_GUIDES } from '@/lib/seo-2027-daymasters';
 import { ELEMENT_NAMING_GUIDES } from '@/lib/seo-naming';
 import { SPOUSE_PALACE_2027_GUIDES } from '@/lib/seo-spouse-2027';
+import { HOROSCOPE_2027_GUIDES } from '@/lib/seo-horoscope-2027';
 
 export async function GET() {
   const lines = [
@@ -68,6 +69,10 @@ export async function GET() {
     '## 2027 Fire Goat (Ding-Wei) 12 Spouse-Palace Day Branches & 10-Year Synastry Guides',
     `- [2027 Spouse Palace & Decade Synastry Hub](${'https://' + 'daimon.quest'}/almanac/synastry-2027)`,
     ...SPOUSE_PALACE_2027_GUIDES.map((s) => `- [${s.branchZh} — ${s.relation2027Zh}](${'https://' + 'daimon.quest'}/almanac/synastry-2027/${s.slug})`),
+    '',
+    '## 2027 12 Western Zodiac Signs × Ding-Wei Fire-Goat East-West Timing Forecasts',
+    `- [2027 12 Zodiac East-West Horoscope Hub](${'https://' + 'daimon.quest'}/almanac/horoscope-2027)`,
+    ...HOROSCOPE_2027_GUIDES.map((h) => `- [${h.signZh} ${h.signEn} — ${h.themeBadgeEn}](${'https://' + 'daimon.quest'}/almanac/horoscope-2027/${h.slug})`),
     '',
     '## Five-Element Useful-God Bilingual Personal & Brand Naming Guides',
     `- [Five-Element Useful-God Naming Matrix](${'https://' + 'daimon.quest'}/almanac/naming)`,
