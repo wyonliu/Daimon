@@ -13,6 +13,7 @@ import { DAY_MASTER_2027_GUIDES } from '@/lib/seo-2027-daymasters';
 import { ELEMENT_NAMING_GUIDES } from '@/lib/seo-naming';
 import { SPOUSE_PALACE_2027_GUIDES } from '@/lib/seo-spouse-2027';
 import { HOROSCOPE_2027_GUIDES } from '@/lib/seo-horoscope-2027';
+import { INDUSTRY_2027_GUIDES } from '@/lib/seo-industries-2027';
 
 export async function GET() {
   const lines = [
@@ -73,6 +74,10 @@ export async function GET() {
     '## 2027 12 Western Zodiac Signs × Ding-Wei Fire-Goat East-West Timing Forecasts',
     `- [2027 12 Zodiac East-West Horoscope Hub](${'https://' + 'daimon.quest'}/almanac/horoscope-2027)`,
     ...HOROSCOPE_2027_GUIDES.map((h) => `- [${h.signZh} ${h.signEn} — ${h.themeBadgeEn}](${'https://' + 'daimon.quest'}/almanac/horoscope-2027/${h.slug})`),
+    '',
+    '## 2027 Period-9 & Ding-Wei 8-Industry Wealth & Career Timing Guides',
+    `- [2027 Period-9 8-Industry Timing Hub](${'https://' + 'daimon.quest'}/almanac/industries-2027)`,
+    ...INDUSTRY_2027_GUIDES.map((i) => `- [${i.nameZh} (${i.nameEn}) — ${i.elementEn}](${'https://' + 'daimon.quest'}/almanac/industries-2027/${i.slug})`),
     '',
     '## Five-Element Useful-God Bilingual Personal & Brand Naming Guides',
     `- [Five-Element Useful-God Naming Matrix](${'https://' + 'daimon.quest'}/almanac/naming)`,

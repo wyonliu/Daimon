@@ -148,6 +148,12 @@ export default function AlmanacHubPage() {
             2027 12 Zodiac × Ding-Wei · 2027 十二星座東西合參 →
           </Link>
           <Link
+            href="/almanac/industries-2027"
+            className="px-5 py-3 rounded-xl border border-amber-400/45 bg-amber-500/[0.12] text-amber-200 text-xs font-medium hover:bg-amber-500/20"
+          >
+            2027 Period-9 Industries · 2027 九運八大行業擇時 →
+          </Link>
+          <Link
             href="/almanac/compass"
             className="px-5 py-3 rounded-xl border border-emerald-400/35 bg-emerald-500/[0.08] text-emerald-200 text-xs font-medium hover:bg-emerald-500/15"
           >
