@@ -15,6 +15,7 @@ import { COMPASS_DIRECTION_GUIDES } from '@/lib/seo-compass';
 import { ELEMENT_VOW_GUIDES } from '@/lib/seo-vows';
 import { DAY_MASTER_2027_GUIDES } from '@/lib/seo-2027-daymasters';
 import { ELEMENT_NAMING_GUIDES } from '@/lib/seo-naming';
+import { SPOUSE_PALACE_2027_GUIDES } from '@/lib/seo-spouse-2027';
 
 const ZODIAC_SIGNS = [
   'aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo',
@@ -44,6 +45,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/almanac/vows`, lastModified: now, changeFrequency: 'weekly', priority: 0.95 },
     { url: `${base}/almanac/2027-dingwei`, lastModified: now, changeFrequency: 'weekly', priority: 0.96 },
     { url: `${base}/almanac/naming`, lastModified: now, changeFrequency: 'weekly', priority: 0.95 },
+    { url: `${base}/almanac/synastry-2027`, lastModified: now, changeFrequency: 'weekly', priority: 0.96 },
     { url: `${base}/vows`, lastModified: now, changeFrequency: 'daily', priority: 0.96 },
     { url: `${base}/llms.txt`, lastModified: now, changeFrequency: 'weekly', priority: 0.85 },
     { url: `${base}/daily`, lastModified: now, changeFrequency: 'daily', priority: 0.95 },
@@ -171,6 +173,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.91,
   }));
 
+  const spouse2027Pages: MetadataRoute.Sitemap = SPOUSE_PALACE_2027_GUIDES.map((s) => ({
+    url: `${base}/almanac/synastry-2027/${s.slug}`,
+    lastModified: now,
+    changeFrequency: 'weekly',
+    priority: 0.92,
+  }));
+
   const zodiacPages: MetadataRoute.Sitemap = ZODIAC_SIGNS.map((sign) => ({
     url: `${base}/zodiac/${sign}`,
     lastModified: now,
@@ -208,6 +217,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...vowPages,
     ...dayMaster2027Pages,
     ...namingPages,
+    ...spouse2027Pages,
     ...zodiacPages,
     ...fortunePages,
   ];

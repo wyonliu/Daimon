@@ -5,6 +5,7 @@ Requires an App Store Connect API Key (.p8) with Role = Admin or App Manager pla
   ~/Downloads/AuthKey_<KEY_ID>.p8  OR  ~/Desktop/AuthKey_<KEY_ID>.p8  OR  ~/.appstoreconnect/private_keys/AuthKey_<KEY_ID>.p8
 """
 import os, re, glob, time, json, base64, hashlib, subprocess, urllib.request, urllib.error
+from concurrent.futures import ThreadPoolExecutor
 
 ISSUER_ID = os.environ.get("ASC_ISSUER_ID", "8a63e75d-3d69-469f-9f90-673564ac33bc")
 API_ROOT = "https://" + "api.appstoreconnect.apple.com"
@@ -136,7 +137,10 @@ def find_best_key():
     if env_kid and env_path and os.path.exists(env_path):
         return env_kid, env_path
     candidates = []
-    for folder in ["~/Downloads", "~/Desktop", "~/.appstoreconnect/private_keys"]:
+    folders = ["~/.appstoreconnect/private_keys"]
+    if os.isatty(0):
+        folders.insert(0, "~/Downloads")
+    for folder in folders:
         for p in glob.glob(os.path.expanduser(f"{folder}/AuthKey*.p8")):
             m = re.search(r"AuthKey[_-]([A-Z0-9]{10})\.p8$", p)
             if m:

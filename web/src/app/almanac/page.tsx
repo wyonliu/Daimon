@@ -136,6 +136,12 @@ export default function AlmanacHubPage() {
             5-Element Bilingual Naming · 五行喜用雙語起名 →
           </Link>
           <Link
+            href="/almanac/synastry-2027"
+            className="px-5 py-3 rounded-xl border border-rose-400/40 bg-rose-500/[0.10] text-rose-200 text-xs font-medium hover:bg-rose-500/20"
+          >
+            2027 Spouse Palace Synastry · 2027 夫妻宮十二日支合盤 →
+          </Link>
+          <Link
             href="/almanac/compass"
             className="px-5 py-3 rounded-xl border border-emerald-400/35 bg-emerald-500/[0.08] text-emerald-200 text-xs font-medium hover:bg-emerald-500/15"
           >
