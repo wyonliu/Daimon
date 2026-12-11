@@ -124,3 +124,4 @@ web/output/
 web/.wrangler/
 test-results/
 playwright-report/
+__pycache__/
