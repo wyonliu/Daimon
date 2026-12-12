@@ -172,6 +172,18 @@ export default function AlmanacHubPage() {
             12 Western Houses × BaZi · 十二宮位東西合參 →
           </Link>
           <Link
+            href="/almanac/aspects"
+            className="px-5 py-3 rounded-xl border border-rose-400/45 bg-rose-500/[0.12] text-rose-200 text-xs font-medium hover:bg-rose-500/20"
+          >
+            6 Aspects × BaZi Clashes · 占星相位與刑沖合害 →
+          </Link>
+          <Link
+            href="/almanac/aspects"
+            className="px-5 py-3 rounded-xl border border-rose-400/45 bg-rose-500/[0.12] text-rose-200 text-xs font-medium hover:bg-rose-500/20"
+          >
+            6 Aspects × BaZi Clashes · 占星相位與刑沖合害 →
+          </Link>
+          <Link
             href="/almanac/compass"
             className="px-5 py-3 rounded-xl border border-emerald-400/35 bg-emerald-500/[0.08] text-emerald-200 text-xs font-medium hover:bg-emerald-500/15"
           >
