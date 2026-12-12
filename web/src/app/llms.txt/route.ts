@@ -19,6 +19,7 @@ import { SHENSHA_2027_GUIDES } from '@/lib/seo-shensha-2027';
 import { HOUSE_EAST_WEST_GUIDES } from '@/lib/seo-houses';
 import { ASPECT_EAST_WEST_GUIDES } from '@/lib/seo-aspects';
 import { MONTHS_2027_GUIDES } from '@/lib/seo-months-2027';
+import { MOON_SIGN_GUIDES } from '@/lib/seo-moon-signs';
 
 export async function GET() {
   const lines = [
@@ -103,6 +104,10 @@ export async function GET() {
     '## 2027 Ding-Wei Fire-Goat 12 Solar Months East-West Timing Almanac',
     `- [2027 12 Solar Months Timing Hub](${'https://' + 'daimon.quest'}/almanac/months-2027)`,
     ...MONTHS_2027_GUIDES.map((m) => `- [M${String(m.monthIndex).padStart(2, '0')} ${m.pillarZh} (${m.pillarEn}) — ${m.titleZh}](${'https://' + 'daimon.quest'}/almanac/months-2027/${m.slug})`),
+    '',
+    '## 12 Moon Signs × Eastern BaZi Day Branch Emotional & 2027 Guides',
+    `- [12 Moon Signs × BaZi Hub](${'https://' + 'daimon.quest'}/almanac/moon-signs)`,
+    ...MOON_SIGN_GUIDES.map((m) => `- [${m.signZh} (${m.signEn}) — ${m.baziMirrorZh}](${'https://' + 'daimon.quest'}/almanac/moon-signs/${m.slug})`),
     '',
     '## Five-Element Useful-God Bilingual Personal & Brand Naming Guides',
     `- [Five-Element Useful-God Naming Matrix](${'https://' + 'daimon.quest'}/almanac/naming)`,

@@ -184,6 +184,12 @@ export default function AlmanacHubPage() {
             2027 12 Solar Months · 2027丁未十二流月節氣曆 →
           </Link>
           <Link
+            href="/almanac/moon-signs"
+            className="px-5 py-3 rounded-xl border border-indigo-400/45 bg-indigo-500/[0.12] text-indigo-200 text-xs font-medium hover:bg-indigo-500/20"
+          >
+            12 Moon Signs × BaZi · 十二月亮星座×日支情緒 →
+          </Link>
+          <Link
             href="/almanac/compass"
             className="px-5 py-3 rounded-xl border border-emerald-400/35 bg-emerald-500/[0.08] text-emerald-200 text-xs font-medium hover:bg-emerald-500/15"
           >
