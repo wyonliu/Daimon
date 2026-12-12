@@ -178,10 +178,10 @@ export default function AlmanacHubPage() {
             6 Aspects × BaZi Clashes · 占星相位與刑沖合害 →
           </Link>
           <Link
-            href="/almanac/aspects"
-            className="px-5 py-3 rounded-xl border border-rose-400/45 bg-rose-500/[0.12] text-rose-200 text-xs font-medium hover:bg-rose-500/20"
+            href="/almanac/months-2027"
+            className="px-5 py-3 rounded-xl border border-amber-400/50 bg-amber-500/[0.14] text-amber-200 text-xs font-medium hover:bg-amber-500/20"
           >
-            6 Aspects × BaZi Clashes · 占星相位與刑沖合害 →
+            2027 12 Solar Months · 2027丁未十二流月節氣曆 →
           </Link>
           <Link
             href="/almanac/compass"

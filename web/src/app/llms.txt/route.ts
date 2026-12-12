@@ -18,6 +18,7 @@ import { ECLIPSE_2027_GUIDES } from '@/lib/seo-eclipses-2027';
 import { SHENSHA_2027_GUIDES } from '@/lib/seo-shensha-2027';
 import { HOUSE_EAST_WEST_GUIDES } from '@/lib/seo-houses';
 import { ASPECT_EAST_WEST_GUIDES } from '@/lib/seo-aspects';
+import { MONTHS_2027_GUIDES } from '@/lib/seo-months-2027';
 
 export async function GET() {
   const lines = [
@@ -98,6 +99,10 @@ export async function GET() {
     '## 6 Western Planetary Aspects Mapped to Eastern BaZi Clashes, Harmonies & 2027 Pivots',
     `- [6 Planetary Aspects × BaZi Hub](${'https://' + 'daimon.quest'}/almanac/aspects)`,
     ...ASPECT_EAST_WEST_GUIDES.map((a) => `- [${a.angle} ${a.aspectZh} (${a.aspectEn}) — ${a.baziMirrorZh}](${'https://' + 'daimon.quest'}/almanac/aspects/${a.slug})`),
+    '',
+    '## 2027 Ding-Wei Fire-Goat 12 Solar Months East-West Timing Almanac',
+    `- [2027 12 Solar Months Timing Hub](${'https://' + 'daimon.quest'}/almanac/months-2027)`,
+    ...MONTHS_2027_GUIDES.map((m) => `- [M${String(m.monthIndex).padStart(2, '0')} ${m.pillarZh} (${m.pillarEn}) — ${m.titleZh}](${'https://' + 'daimon.quest'}/almanac/months-2027/${m.slug})`),
     '',
     '## Five-Element Useful-God Bilingual Personal & Brand Naming Guides',
     `- [Five-Element Useful-God Naming Matrix](${'https://' + 'daimon.quest'}/almanac/naming)`,
