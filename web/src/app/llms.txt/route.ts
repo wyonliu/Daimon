@@ -16,6 +16,7 @@ import { HOROSCOPE_2027_GUIDES } from '@/lib/seo-horoscope-2027';
 import { INDUSTRY_2027_GUIDES } from '@/lib/seo-industries-2027';
 import { ECLIPSE_2027_GUIDES } from '@/lib/seo-eclipses-2027';
 import { SHENSHA_2027_GUIDES } from '@/lib/seo-shensha-2027';
+import { HOUSE_EAST_WEST_GUIDES } from '@/lib/seo-houses';
 
 export async function GET() {
   const lines = [
@@ -88,6 +89,10 @@ export async function GET() {
     '## 2027 Ding-Wei 8 Classical BaZi Shen Sha & Nobleman Star Guides',
     `- [2027 Shen Sha & Nobleman Stars Hub](${'https://' + 'daimon.quest'}/almanac/shensha-2027)`,
     ...SHENSHA_2027_GUIDES.map((s) => `- [${s.starZh} (${s.starEn}) — ${s.archetypeEn}](${'https://' + 'daimon.quest'}/almanac/shensha-2027/${s.slug})`),
+    '',
+    '## 12 Western Astrological Houses Mapped to Eastern BaZi Four Pillars (2027 Timing)',
+    `- [12 Western Houses × BaZi Hub](${'https://' + 'daimon.quest'}/almanac/houses)`,
+    ...HOUSE_EAST_WEST_GUIDES.map((h) => `- [${h.houseZh} (${h.houseEn}) — ${h.baziMirrorZh}](${'https://' + 'daimon.quest'}/almanac/houses/${h.slug})`),
     '',
     '## Five-Element Useful-God Bilingual Personal & Brand Naming Guides',
     `- [Five-Element Useful-God Naming Matrix](${'https://' + 'daimon.quest'}/almanac/naming)`,
