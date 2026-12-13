@@ -208,6 +208,12 @@ export default function AlmanacHubPage() {
             12 Mercury Signs × 2027 Rx · 十二水星思維與水逆避坑 →
           </Link>
           <Link
+            href="/almanac/saturn-signs"
+            className="px-5 py-3 rounded-xl border border-stone-400/45 bg-stone-500/[0.14] text-stone-200 text-xs font-medium hover:bg-stone-500/20"
+          >
+            12 Saturn Signs × Return · 十二土星回歸與三十而立 →
+          </Link>
+          <Link
             href="/almanac/compass"
             className="px-5 py-3 rounded-xl border border-emerald-400/35 bg-emerald-500/[0.08] text-emerald-200 text-xs font-medium hover:bg-emerald-500/15"
           >

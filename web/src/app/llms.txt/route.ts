@@ -23,6 +23,7 @@ import { MOON_SIGN_GUIDES } from '@/lib/seo-moon-signs';
 import { VENUS_SIGN_GUIDES } from '@/lib/seo-venus-signs';
 import { MARS_SIGN_GUIDES } from '@/lib/seo-mars-signs';
 import { MERCURY_SIGN_GUIDES } from '@/lib/seo-mercury-signs';
+import { SATURN_SIGN_GUIDES } from '@/lib/seo-saturn-signs';
 
 export async function GET() {
   const lines = [
@@ -123,6 +124,10 @@ export async function GET() {
     '## 12 Mercury Signs × Eastern BaZi Intellect & 2027 Triple Mercury Retrograde Shield',
     `- [12 Mercury Signs × BaZi Hub](${'https://' + 'daimon.quest'}/almanac/mercury-signs)`,
     ...MERCURY_SIGN_GUIDES.map((m) => `- [${m.signZh} (${m.signEn}) — ${m.baziMirrorZh}](${'https://' + 'daimon.quest'}/almanac/mercury-signs/${m.slug})`),
+    '',
+    '## 12 Saturn Signs × Eastern BaZi Karma Mastery & 2027 Saturn Return Guides',
+    `- [12 Saturn Signs × BaZi Hub](${'https://' + 'daimon.quest'}/almanac/saturn-signs)`,
+    ...SATURN_SIGN_GUIDES.map((s) => `- [${s.signZh} (${s.signEn}) — ${s.baziMirrorZh}](${'https://' + 'daimon.quest'}/almanac/saturn-signs/${s.slug})`),
     '',
     '## Five-Element Useful-God Bilingual Personal & Brand Naming Guides',
     `- [Five-Element Useful-God Naming Matrix](${'https://' + 'daimon.quest'}/almanac/naming)`,
