@@ -21,6 +21,7 @@ import { ASPECT_EAST_WEST_GUIDES } from '@/lib/seo-aspects';
 import { MONTHS_2027_GUIDES } from '@/lib/seo-months-2027';
 import { MOON_SIGN_GUIDES } from '@/lib/seo-moon-signs';
 import { VENUS_SIGN_GUIDES } from '@/lib/seo-venus-signs';
+import { MARS_SIGN_GUIDES } from '@/lib/seo-mars-signs';
 
 export async function GET() {
   const lines = [
@@ -113,6 +114,10 @@ export async function GET() {
     '## 12 Venus Signs × Eastern BaZi Love Magnetism & Wealth Style (2027 Guides)',
     `- [12 Venus Signs × BaZi Hub](${'https://' + 'daimon.quest'}/almanac/venus-signs)`,
     ...VENUS_SIGN_GUIDES.map((v) => `- [${v.signZh} (${v.signEn}) — ${v.baziMirrorZh}](${'https://' + 'daimon.quest'}/almanac/venus-signs/${v.slug})`),
+    '',
+    '## 12 Mars Signs × Eastern BaZi Seven-Killings Action Drive & 2027 Strike Guides',
+    `- [12 Mars Signs × BaZi Hub](${'https://' + 'daimon.quest'}/almanac/mars-signs)`,
+    ...MARS_SIGN_GUIDES.map((m) => `- [${m.signZh} (${m.signEn}) — ${m.baziMirrorZh}](${'https://' + 'daimon.quest'}/almanac/mars-signs/${m.slug})`),
     '',
     '## Five-Element Useful-God Bilingual Personal & Brand Naming Guides',
     `- [Five-Element Useful-God Naming Matrix](${'https://' + 'daimon.quest'}/almanac/naming)`,

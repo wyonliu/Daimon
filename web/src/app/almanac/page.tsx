@@ -196,6 +196,12 @@ export default function AlmanacHubPage() {
             12 Venus Signs × Wealth &amp; Love · 十二金星桃花與財運 →
           </Link>
           <Link
+            href="/almanac/mars-signs"
+            className="px-5 py-3 rounded-xl border border-orange-400/45 bg-orange-500/[0.12] text-orange-200 text-xs font-medium hover:bg-orange-500/20"
+          >
+            12 Mars Signs × Action Drive · 十二火星七殺行動力 →
+          </Link>
+          <Link
             href="/almanac/compass"
             className="px-5 py-3 rounded-xl border border-emerald-400/35 bg-emerald-500/[0.08] text-emerald-200 text-xs font-medium hover:bg-emerald-500/15"
           >
