@@ -214,6 +214,12 @@ export default function AlmanacHubPage() {
             12 Saturn Signs × Return · 十二土星回歸與三十而立 →
           </Link>
           <Link
+            href="/almanac/jupiter-signs"
+            className="px-5 py-3 rounded-xl border border-yellow-400/45 bg-yellow-500/[0.12] text-yellow-200 text-xs font-medium hover:bg-yellow-500/20"
+          >
+            12 Jupiter Signs × Wealth · 十二木星貴人與2027擴張 →
+          </Link>
+          <Link
             href="/almanac/compass"
             className="px-5 py-3 rounded-xl border border-emerald-400/35 bg-emerald-500/[0.08] text-emerald-200 text-xs font-medium hover:bg-emerald-500/15"
           >
