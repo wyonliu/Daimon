@@ -202,6 +202,12 @@ export default function AlmanacHubPage() {
             12 Mars Signs × Action Drive · 十二火星七殺行動力 →
           </Link>
           <Link
+            href="/almanac/mercury-signs"
+            className="px-5 py-3 rounded-xl border border-cyan-400/45 bg-cyan-500/[0.12] text-cyan-200 text-xs font-medium hover:bg-cyan-500/20"
+          >
+            12 Mercury Signs × 2027 Rx · 十二水星思維與水逆避坑 →
+          </Link>
+          <Link
             href="/almanac/compass"
             className="px-5 py-3 rounded-xl border border-emerald-400/35 bg-emerald-500/[0.08] text-emerald-200 text-xs font-medium hover:bg-emerald-500/15"
           >

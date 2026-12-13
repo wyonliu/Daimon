@@ -26,6 +26,7 @@ import { MONTHS_2027_GUIDES } from '@/lib/seo-months-2027';
 import { MOON_SIGN_GUIDES } from '@/lib/seo-moon-signs';
 import { VENUS_SIGN_GUIDES } from '@/lib/seo-venus-signs';
 import { MARS_SIGN_GUIDES } from '@/lib/seo-mars-signs';
+import { MERCURY_SIGN_GUIDES } from '@/lib/seo-mercury-signs';
 
 const ZODIAC_SIGNS = [
   'aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo',
@@ -66,6 +67,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/almanac/moon-signs`, lastModified: now, changeFrequency: 'weekly', priority: 0.97 },
     { url: `${base}/almanac/venus-signs`, lastModified: now, changeFrequency: 'weekly', priority: 0.97 },
     { url: `${base}/almanac/mars-signs`, lastModified: now, changeFrequency: 'weekly', priority: 0.97 },
+    { url: `${base}/almanac/mercury-signs`, lastModified: now, changeFrequency: 'weekly', priority: 0.97 },
     { url: `${base}/vows`, lastModified: now, changeFrequency: 'daily', priority: 0.96 },
     { url: `${base}/llms.txt`, lastModified: now, changeFrequency: 'weekly', priority: 0.85 },
     { url: `${base}/daily`, lastModified: now, changeFrequency: 'daily', priority: 0.95 },
@@ -270,6 +272,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.93,
   }));
 
+  const mercurySignPages: MetadataRoute.Sitemap = MERCURY_SIGN_GUIDES.map((m) => ({
+    url: `${base}/almanac/mercury-signs/${m.slug}`,
+    lastModified: now,
+    changeFrequency: 'weekly',
+    priority: 0.93,
+  }));
+
   const zodiacPages: MetadataRoute.Sitemap = ZODIAC_SIGNS.map((sign) => ({
     url: `${base}/zodiac/${sign}`,
     lastModified: now,
@@ -318,6 +327,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...moonSignPages,
     ...venusSignPages,
     ...marsSignPages,
+    ...mercurySignPages,
     ...zodiacPages,
     ...fortunePages,
   ];
