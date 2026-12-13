@@ -220,6 +220,12 @@ export default function AlmanacHubPage() {
             12 Jupiter Signs × Wealth · 十二木星貴人與2027擴張 →
           </Link>
           <Link
+            href="/almanac/north-nodes"
+            className="px-5 py-3 rounded-xl border border-violet-400/45 bg-violet-500/[0.12] text-violet-200 text-xs font-medium hover:bg-violet-500/20"
+          >
+            12 North Nodes × Destiny · 十二北交點天命與交點軸 →
+          </Link>
+          <Link
             href="/almanac/compass"
             className="px-5 py-3 rounded-xl border border-emerald-400/35 bg-emerald-500/[0.08] text-emerald-200 text-xs font-medium hover:bg-emerald-500/15"
           >
