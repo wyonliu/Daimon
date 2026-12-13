@@ -190,6 +190,12 @@ export default function AlmanacHubPage() {
             12 Moon Signs × BaZi · 十二月亮星座×日支情緒 →
           </Link>
           <Link
+            href="/almanac/venus-signs"
+            className="px-5 py-3 rounded-xl border border-rose-400/45 bg-rose-500/[0.12] text-rose-200 text-xs font-medium hover:bg-rose-500/20"
+          >
+            12 Venus Signs × Wealth &amp; Love · 十二金星桃花與財運 →
+          </Link>
+          <Link
             href="/almanac/compass"
             className="px-5 py-3 rounded-xl border border-emerald-400/35 bg-emerald-500/[0.08] text-emerald-200 text-xs font-medium hover:bg-emerald-500/15"
           >
