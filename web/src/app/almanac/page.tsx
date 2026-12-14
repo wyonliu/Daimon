@@ -232,6 +232,12 @@ export default function AlmanacHubPage() {
             12 Chiron Signs × Healing · 十二凱龍星治癒與2027換座 →
           </Link>
           <Link
+            href="/almanac/midheaven-signs"
+            className="px-5 py-3 rounded-xl border border-amber-300/45 bg-amber-400/[0.12] text-amber-100 text-xs font-medium hover:bg-amber-400/20"
+          >
+            12 Midheaven (MC) × Career · 十二中天事業天頂與躍遷 →
+          </Link>
+          <Link
             href="/almanac/compass"
             className="px-5 py-3 rounded-xl border border-emerald-400/35 bg-emerald-500/[0.08] text-emerald-200 text-xs font-medium hover:bg-emerald-500/15"
           >

@@ -27,6 +27,7 @@ import { SATURN_SIGN_GUIDES } from '@/lib/seo-saturn-signs';
 import { JUPITER_SIGN_GUIDES } from '@/lib/seo-jupiter-signs';
 import { NORTH_NODE_GUIDES } from '@/lib/seo-north-nodes';
 import { CHIRON_SIGN_GUIDES } from '@/lib/seo-chiron-signs';
+import { MIDHEAVEN_SIGN_GUIDES } from '@/lib/seo-midheaven-signs';
 
 export async function GET() {
   const lines = [
@@ -143,6 +144,10 @@ export async function GET() {
     '## 12 Chiron Signs × Eastern BaZi Shadow-to-Gift Healing & 2027 Taurus Ingress',
     `- [12 Chiron Signs × BaZi Hub](${'https://' + 'daimon.quest'}/almanac/chiron-signs)`,
     ...CHIRON_SIGN_GUIDES.map((c) => `- [${c.chironZh} (${c.chironEn}) — ${c.baziMirrorZh}](${'https://' + 'daimon.quest'}/almanac/chiron-signs/${c.slug})`),
+    '',
+    '## 12 Midheaven (MC) Signs × Eastern BaZi Career Peak & 2027 Pivot',
+    `- [12 Midheaven Signs × BaZi Career Hub](${'https://' + 'daimon.quest'}/almanac/midheaven-signs)`,
+    ...MIDHEAVEN_SIGN_GUIDES.map((m) => `- [${m.mcZh} (${m.mcEn}) — ${m.baziMirrorZh}](${'https://' + 'daimon.quest'}/almanac/midheaven-signs/${m.slug})`),
     '',
     '## Five-Element Useful-God Bilingual Personal & Brand Naming Guides',
     `- [Five-Element Useful-God Naming Matrix](${'https://' + 'daimon.quest'}/almanac/naming)`,
