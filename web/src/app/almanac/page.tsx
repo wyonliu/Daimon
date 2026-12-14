@@ -226,6 +226,12 @@ export default function AlmanacHubPage() {
             12 North Nodes × Destiny · 十二北交點天命與交點軸 →
           </Link>
           <Link
+            href="/almanac/chiron-signs"
+            className="px-5 py-3 rounded-xl border border-teal-400/45 bg-teal-500/[0.12] text-teal-200 text-xs font-medium hover:bg-teal-500/20"
+          >
+            12 Chiron Signs × Healing · 十二凱龍星治癒與2027換座 →
+          </Link>
+          <Link
             href="/almanac/compass"
             className="px-5 py-3 rounded-xl border border-emerald-400/35 bg-emerald-500/[0.08] text-emerald-200 text-xs font-medium hover:bg-emerald-500/15"
           >

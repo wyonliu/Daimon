@@ -26,6 +26,7 @@ import { MERCURY_SIGN_GUIDES } from '@/lib/seo-mercury-signs';
 import { SATURN_SIGN_GUIDES } from '@/lib/seo-saturn-signs';
 import { JUPITER_SIGN_GUIDES } from '@/lib/seo-jupiter-signs';
 import { NORTH_NODE_GUIDES } from '@/lib/seo-north-nodes';
+import { CHIRON_SIGN_GUIDES } from '@/lib/seo-chiron-signs';
 
 export async function GET() {
   const lines = [
@@ -138,6 +139,10 @@ export async function GET() {
     '## 12 North Node Signs × Eastern BaZi Destiny Axis & 2027 Aquarius–Leo Nodal Shift',
     `- [12 North Node Signs × BaZi Hub](${'https://' + 'daimon.quest'}/almanac/north-nodes)`,
     ...NORTH_NODE_GUIDES.map((n) => `- [${n.nodeZh} (${n.nodeEn}) — ${n.baziMirrorZh}](${'https://' + 'daimon.quest'}/almanac/north-nodes/${n.slug})`),
+    '',
+    '## 12 Chiron Signs × Eastern BaZi Shadow-to-Gift Healing & 2027 Taurus Ingress',
+    `- [12 Chiron Signs × BaZi Hub](${'https://' + 'daimon.quest'}/almanac/chiron-signs)`,
+    ...CHIRON_SIGN_GUIDES.map((c) => `- [${c.chironZh} (${c.chironEn}) — ${c.baziMirrorZh}](${'https://' + 'daimon.quest'}/almanac/chiron-signs/${c.slug})`),
     '',
     '## Five-Element Useful-God Bilingual Personal & Brand Naming Guides',
     `- [Five-Element Useful-God Naming Matrix](${'https://' + 'daimon.quest'}/almanac/naming)`,
