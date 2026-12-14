@@ -28,6 +28,7 @@ import { JUPITER_SIGN_GUIDES } from '@/lib/seo-jupiter-signs';
 import { NORTH_NODE_GUIDES } from '@/lib/seo-north-nodes';
 import { CHIRON_SIGN_GUIDES } from '@/lib/seo-chiron-signs';
 import { MIDHEAVEN_SIGN_GUIDES } from '@/lib/seo-midheaven-signs';
+import { LILITH_SIGN_GUIDES } from '@/lib/seo-lilith-signs';
 
 export async function GET() {
   const lines = [
@@ -148,6 +149,10 @@ export async function GET() {
     '## 12 Midheaven (MC) Signs × Eastern BaZi Career Peak & 2027 Pivot',
     `- [12 Midheaven Signs × BaZi Career Hub](${'https://' + 'daimon.quest'}/almanac/midheaven-signs)`,
     ...MIDHEAVEN_SIGN_GUIDES.map((m) => `- [${m.mcZh} (${m.mcEn}) — ${m.baziMirrorZh}](${'https://' + 'daimon.quest'}/almanac/midheaven-signs/${m.slug})`),
+    '',
+    '## 12 Black Moon Lilith Signs × Eastern BaZi Magnetism & 2027 Sparks',
+    `- [12 Black Moon Lilith × BaZi Hub](${'https://' + 'daimon.quest'}/almanac/lilith-signs)`,
+    ...LILITH_SIGN_GUIDES.map((l) => `- [${l.lilithZh} (${l.lilithEn}) — ${l.baziMirrorZh}](${'https://' + 'daimon.quest'}/almanac/lilith-signs/${l.slug})`),
     '',
     '## Five-Element Useful-God Bilingual Personal & Brand Naming Guides',
     `- [Five-Element Useful-God Naming Matrix](${'https://' + 'daimon.quest'}/almanac/naming)`,

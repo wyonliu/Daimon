@@ -32,6 +32,7 @@ import { JUPITER_SIGN_GUIDES } from '@/lib/seo-jupiter-signs';
 import { NORTH_NODE_GUIDES } from '@/lib/seo-north-nodes';
 import { CHIRON_SIGN_GUIDES } from '@/lib/seo-chiron-signs';
 import { MIDHEAVEN_SIGN_GUIDES } from '@/lib/seo-midheaven-signs';
+import { LILITH_SIGN_GUIDES } from '@/lib/seo-lilith-signs';
 
 const ZODIAC_SIGNS = [
   'aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo',
@@ -78,6 +79,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/almanac/north-nodes`, lastModified: now, changeFrequency: 'weekly', priority: 0.97 },
     { url: `${base}/almanac/chiron-signs`, lastModified: now, changeFrequency: 'weekly', priority: 0.97 },
     { url: `${base}/almanac/midheaven-signs`, lastModified: now, changeFrequency: 'weekly', priority: 0.97 },
+    { url: `${base}/almanac/lilith-signs`, lastModified: now, changeFrequency: 'weekly', priority: 0.97 },
     { url: `${base}/vows`, lastModified: now, changeFrequency: 'daily', priority: 0.96 },
     { url: `${base}/llms.txt`, lastModified: now, changeFrequency: 'weekly', priority: 0.85 },
     { url: `${base}/daily`, lastModified: now, changeFrequency: 'daily', priority: 0.95 },
@@ -324,6 +326,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.93,
   }));
 
+  const lilithSignPages: MetadataRoute.Sitemap = LILITH_SIGN_GUIDES.map((l) => ({
+    url: `${base}/almanac/lilith-signs/${l.slug}`,
+    lastModified: now,
+    changeFrequency: 'weekly',
+    priority: 0.93,
+  }));
+
   const zodiacPages: MetadataRoute.Sitemap = ZODIAC_SIGNS.map((sign) => ({
     url: `${base}/zodiac/${sign}`,
     lastModified: now,
@@ -378,6 +387,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...northNodePages,
     ...chironSignPages,
     ...midheavenSignPages,
+    ...lilithSignPages,
     ...zodiacPages,
     ...fortunePages,
   ];

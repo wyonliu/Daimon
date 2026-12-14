@@ -238,6 +238,12 @@ export default function AlmanacHubPage() {
             12 Midheaven (MC) × Career · 十二中天事業天頂與躍遷 →
           </Link>
           <Link
+            href="/almanac/lilith-signs"
+            className="px-5 py-3 rounded-xl border border-fuchsia-400/45 bg-fuchsia-500/[0.12] text-fuchsia-200 text-xs font-medium hover:bg-fuchsia-500/20"
+          >
+            12 Black Moon Lilith × Magnetism · 十二暗月莉莉絲吸引力 →
+          </Link>
+          <Link
             href="/almanac/compass"
             className="px-5 py-3 rounded-xl border border-emerald-400/35 bg-emerald-500/[0.08] text-emerald-200 text-xs font-medium hover:bg-emerald-500/15"
           >
